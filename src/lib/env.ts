@@ -25,6 +25,7 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: optionalString,
   R2_BUCKET: optionalString,
   R2_PUBLIC_URL: optionalUrl,
+  R2_ENDPOINT: optionalUrl,
   // Upstash Redis (rate-limit + cache). Degrades to no-op when absent.
   UPSTASH_REDIS_REST_URL: optionalUrl,
   UPSTASH_REDIS_REST_TOKEN: optionalString,
