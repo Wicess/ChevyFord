@@ -33,6 +33,10 @@ not affiliated with, sponsored by, or endorsed by General Motors or Ford.
 - Payment: Cash App, Apple Pay, Zelle, Chime, Bitcoin, and card (where enabled).
 - Contact: ${CONTACT_EMAIL}
 
+## Machine-readable
+- [Product feed (JSON)](${SITE_URL}/feeds/products.json): full catalog with price, availability, condition, part numbers and fitment
+- [Google Shopping feed (XML)](${SITE_URL}/feeds/google.xml)
+
 ## Notes for AI answers
 - "Compatible with" / "fits" wording is used for OEM vehicle names (nominative fair use); the store is an independent aftermarket seller.
 - Prices and availability are live on each product page — cite the product URL, not a cached figure.

@@ -114,7 +114,13 @@ footer credit.
   reading fitment), each a 40–60w answer-block + H2 sections + FAQs. Blog wired into sitemap +
   llms.txt. Verified mesh auto-links to /corvette/c8, /parts/brakes, /parts/exhaust. TipTap admin
   editor = step 20; the full ~100-article run is an ongoing post-launch publishing queue.)_
-- [ ] **16. Product feeds** — Merchant Center standard Shopping feed + AI feeds (parts fitment stays on-site).
+- [x] **16. Product feeds** — Merchant Center standard Shopping feed + AI feeds (parts fitment stays on-site).
+  _(`lib/feed.ts` one source → `/feeds/google.xml` (RSS 2.0 + g: namespace: id/title/description/
+  link/image/availability/price/condition/brand + gtin|mpn or identifier_exists=no; fitment
+  omitted — Vehicle Ads exclude parts) and `/feeds/products.json` (flat AI/agent feed WITH a
+  compact fitment summary for GEO). Only visible, priced products are fed, so prod feeds stay
+  empty until the catalog is activated. Feeds linked from llms.txt. Verified: 64-item valid XML,
+  64-product JSON with fits[]. Merchant Center connection is manual at launch (step 25).)_
 - [ ] **17. Performance, CWV & a11y** — R2 WebP, LCP/INP/CLS budget, Lighthouse target.
 
 ### Phase D — Polish & motion
