@@ -131,6 +131,35 @@ export function productSchema(part: ProductPart) {
   return schema;
 }
 
+type ArticleInput = {
+  title: string;
+  slug: string;
+  description?: string | null;
+  image?: string | null;
+  datePublished?: Date | string | null;
+  dateModified?: Date | string | null;
+};
+
+/** BlogPosting for a guide/article. Publisher = the store Organization. */
+export function articleSchema(a: ArticleInput) {
+  const iso = (d?: Date | string | null) =>
+    d ? (typeof d === "string" ? d : d.toISOString()) : undefined;
+  const schema: Record<string, unknown> = {
+    "@type": "BlogPosting",
+    "@id": `${SITE_URL}/blog/${a.slug}/#article`,
+    headline: a.title,
+    url: abs(`/blog/${a.slug}`),
+    mainEntityOfPage: abs(`/blog/${a.slug}`),
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    author: { "@type": "Organization", name: SITE.name, url: SITE_URL },
+  };
+  if (a.description) schema.description = a.description;
+  if (a.image) schema.image = abs(a.image);
+  if (iso(a.datePublished)) schema.datePublished = iso(a.datePublished);
+  if (iso(a.dateModified ?? a.datePublished)) schema.dateModified = iso(a.dateModified ?? a.datePublished);
+  return schema;
+}
+
 /** Wrap one or more node objects in a schema.org @graph document. */
 export function graph(...nodes: object[]) {
   return { "@context": "https://schema.org", "@graph": nodes };

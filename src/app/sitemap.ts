@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { visibilityWhere } from "@/lib/catalog";
 import { listGenerationSummaries } from "@/lib/fitment-pages";
+import { listPublishedSlugs } from "@/lib/blog";
 import {
   SITE_URL,
   PART_CATEGORIES,
@@ -26,9 +27,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url("/corvette"),
     url("/mustang"),
     url("/fitment"),
+    url("/blog"),
     url("/parts/chevrolet"),
     url("/parts/ford"),
   ];
+
+  // Published guides.
+  const posts = await listPublishedSlugs();
+  for (const p of posts) entries.push(url(`/blog/${p.slug}`, p.updatedAt));
 
   // Category + collection hubs.
   for (const name of [...PART_CATEGORIES, ...PART_COLLECTIONS]) {

@@ -25,6 +25,7 @@ not affiliated with, sponsored by, or endorsed by General Motors or Ford.
 - [Corvette parts by generation](${SITE_URL}/corvette): C1 through the mid-engine C8
 - [Mustang parts by generation](${SITE_URL}/mustang): classic through S650
 - [Shop by vehicle (year / make / model)](${SITE_URL}/fitment)
+- [Guides & resources](${SITE_URL}/blog): buyer's guides, fitment help and upgrade walkthroughs
 
 ## Key facts
 - Fitment: each product page carries a visible year/make/model fitment table and Product + fitment structured data.

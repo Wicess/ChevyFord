@@ -106,7 +106,14 @@ footer credit.
   blog/admin, step 15/20). `middleware.ts` noindexes non-canonical hosts (previews/backup).
   DeletedSlug→410 edge check deferred to step 23/24 (needs Upstash + live domains) — TODO in
   middleware. Verified robots, 94-URL sitemap (C1 excluded), llms.txt, 404 key, preview noindex.)_
-- [ ] **15. Content + internal-link mesh** — ~100 articles split Chevy/Ford, answer-blocks, dense linking.
+- [x] **15. Content + internal-link mesh** — ~100 articles split Chevy/Ford, answer-blocks, dense linking.
+  _(Public blog: `/blog` index + `/blog/[slug]` (prose, BlogPosting+Breadcrumb JSON-LD, related
+  reading), `lib/blog.ts` queries (published-only). `lib/internal-links.ts` auto-links the first
+  mention of any generation/model/category to its hub at render time — once per term, never in
+  anchors/headings — the #1 ranking lever. 3 cornerstone guides seeded (C8 mods, Fox-body 5.0,
+  reading fitment), each a 40–60w answer-block + H2 sections + FAQs. Blog wired into sitemap +
+  llms.txt. Verified mesh auto-links to /corvette/c8, /parts/brakes, /parts/exhaust. TipTap admin
+  editor = step 20; the full ~100-article run is an ongoing post-launch publishing queue.)_
 - [ ] **16. Product feeds** — Merchant Center standard Shopping feed + AI feeds (parts fitment stays on-site).
 - [ ] **17. Performance, CWV & a11y** — R2 WebP, LCP/INP/CLS budget, Lighthouse target.
 
