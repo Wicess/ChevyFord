@@ -3,6 +3,7 @@ import { ArrowRight, Gauge, Wrench, PackageCheck, MapPin } from "lucide-react";
 import { SITE, BRAND_PROMISE, CORVETTE_GENERATIONS, MUSTANG_GENERATIONS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { YmmSelector } from "@/components/fitment/ymm-selector";
 
 /**
  * Homepage (Step 5 app-shell milestone). The real YMM fitment selector takes
@@ -29,17 +30,15 @@ export default function HomePage() {
             {BRAND_PROMISE} Road-tested performance and restoration parts for Corvette, Camaro,
             Silverado, Mustang, F-150 and more — matched to your exact year, make and model.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href="/fitment">
-                Find parts for my vehicle
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="chrome">
-              <Link href="/parts">Shop all parts</Link>
-            </Button>
-          </div>
+          <YmmSelector className="mt-9 w-full max-w-3xl bg-background/95 backdrop-blur" />
+
+          <Link
+            href="/parts"
+            className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-brand-chrome transition-colors hover:text-white"
+          >
+            Or browse all parts
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </section>
 

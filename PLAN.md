@@ -38,7 +38,14 @@ footer credit.
   service worker (network-first navs, SWR assets, never-cache api/account/cart), offline fallback,
   prod-only SW registration, generated placeholder icons. Premium carbon homepage with hero +
   trust strip + generation-hub grids (internal-link mesh seeded). _(build green)_
-- [ ] **6. YMM fitment selector** — Year/Make/Model/(Engine) picker, saved vehicle, "fits your…" badges.
+- [x] **6. YMM fitment selector** — Make→Model→Year picker (client-safe reference data from
+  constants: generation-accurate year bounds for Corvette/Mustang, broad range elsewhere; exact
+  bounds refined at vehicle-seed time). Saved vehicle persists in the `amp_vehicle` garage cookie
+  (180-day, tolerant parse, server+client safe); submit routes to the generation hub (Corvette/
+  Mustang) or make/model hub. Selector is the homepage hero centerpiece + powers the `/fitment`
+  "Shop by Vehicle" page (marque/model/generation internal-link mesh + fitment FAQ). Added shadcn
+  Select primitive. "Fits your vehicle" product badges activate once the catalog is seeded (Step 4).
+  _(build green)_
 - [ ] **7. Catalog / category / search** — faceted grids, canonicalized filters.
 - [ ] **8. Product detail page** — gallery, visible fitment table, trust signals, related parts.
 - [ ] **9. Cart + checkout** — persisted cart, 50-state shipping, totals, order lifecycle.
