@@ -53,6 +53,9 @@ const envSchema = z.object({
   NEXT_PUBLIC_FREE_SHIPPING_THRESHOLD_CENTS: z.coerce.number().default(9900),
   CRON_SECRET: optionalString,
   REVALIDATE_SECRET: optionalString,
+  // IndexNow key — pings Bing/Yandex/etc. on publish. No-op without it. The key
+  // is also served at /indexnow.txt as the keyLocation.
+  INDEXNOW_KEY: optionalString,
   ADMIN_EMAIL: optionalString,
   ADMIN_PASSWORD: optionalString,
   NEXT_PUBLIC_ENABLE_DARK_MODE: z.string().default("true"),

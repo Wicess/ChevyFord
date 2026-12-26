@@ -97,7 +97,15 @@ footer credit.
   + `BreadcrumbList`; CatalogBrowse (make/category/model/all-parts) emits BreadcrumbList; hubs
   keep their Breadcrumb+FAQPage from step 11. No AggregateRating yet — gated on real reviews
   (step 22). Verified: all JSON-LD blocks parse; types present on home/product/category.)_
-- [ ] **14. Crawl surfaces** — robots (AI bots allowed), sitemap index, llms.txt, IndexNow, 410/301.
+- [x] **14. Crawl surfaces** — robots (AI bots allowed), sitemap index, llms.txt, IndexNow, 410/301.
+  _(`robots.ts` allows `*` + named AI crawlers (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot,
+  Google/Applebot-Extended), disallows admin/api/cart/checkout/orders/search. `sitemap.ts`
+  (revalidate 3600) lists only indexable URLs — products + hubs that clear the ≥3 gate + model
+  hubs with parts — so thin pages and the draft catalog stay out until activated. `/llms.txt`
+  AEO index; `lib/indexnow.ts` + `/indexnow.txt` key file (ping-on-publish wires in with the
+  blog/admin, step 15/20). `middleware.ts` noindexes non-canonical hosts (previews/backup).
+  DeletedSlug→410 edge check deferred to step 23/24 (needs Upstash + live domains) — TODO in
+  middleware. Verified robots, 94-URL sitemap (C1 excluded), llms.txt, 404 key, preview noindex.)_
 - [ ] **15. Content + internal-link mesh** — ~100 articles split Chevy/Ford, answer-blocks, dense linking.
 - [ ] **16. Product feeds** — Merchant Center standard Shopping feed + AI feeds (parts fitment stays on-site).
 - [ ] **17. Performance, CWV & a11y** — R2 WebP, LCP/INP/CLS budget, Lighthouse target.
