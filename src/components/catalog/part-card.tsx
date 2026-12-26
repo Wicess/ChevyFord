@@ -17,7 +17,7 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
   return (
     <Link
       href={`/parts/${part.slug}`}
-      className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-primary/40 hover:shadow-md"
+      className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-[transform,border-color,box-shadow] duration-200 ease-smooth hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
     >
       <div className="relative aspect-square overflow-hidden bg-muted">
         {part.image ? (
@@ -27,7 +27,7 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
             fill
             sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw"
             priority={priority}
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+            className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">

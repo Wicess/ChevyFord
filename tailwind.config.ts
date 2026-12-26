@@ -84,6 +84,14 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // Strong custom easing curves — the built-in CSS easings are too weak to
+      // feel intentional. `smooth` = responsive ease-out for enter/hover/press;
+      // `move` = ease-in-out for on-screen motion; `drawer` = iOS sheet curve.
+      transitionTimingFunction: {
+        smooth: "cubic-bezier(0.23, 1, 0.32, 1)",
+        move: "cubic-bezier(0.77, 0, 0.175, 1)",
+        drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

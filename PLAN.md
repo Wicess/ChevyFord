@@ -131,7 +131,12 @@ footer credit.
   Query caching (unstable_cache/Upstash) left for later to avoid stale-content on catalog activation.)_
 
 ### Phase D — Polish & motion
-- [ ] **18. Motion/animation pass** — hero, transitions, micro-interactions (reduced-motion safe).
+- [x] **18. Motion/animation pass** — hero, transitions, micro-interactions (reduced-motion safe).
+  _(Emil-design principles applied: added strong custom easing tokens (smooth/move/drawer) to
+  tailwind; Button now transitions named properties with ease-smooth + active:scale-[0.97] (was
+  transition-all); PartCard uses property-scoped transition + ease-smooth + a subtle hover lift;
+  add-to-cart gets a 1.4s "Added ✓" success state that transitions to emerald. All gated by the
+  global prefers-reduced-motion block; only transform/opacity/color animate. Build verified.)_
 - [ ] **19. UI polish + responsive QA** — every breakpoint, professional proportions.
 
 ### Phase E — Admin, analytics, trust (full WHAM parity)

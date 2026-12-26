@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, Minus, Plus, ShoppingCart } from "lucide-react";
 import { addToCart, type CartItem } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
 
@@ -15,7 +15,11 @@ export function AddToCart({
   inStock: boolean;
 }) {
   const [qty, setQty] = React.useState(1);
+  const [justAdded, setJustAdded] = React.useState(false);
   const max = item.maxStock || 1;
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   function add() {
     addToCart(item, qty);
@@ -23,6 +27,9 @@ export function AddToCart({
       description: item.name,
       action: { label: "View cart", onClick: () => (window.location.href = "/cart") },
     });
+    setJustAdded(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setJustAdded(false), 1400);
   }
 
   if (!inStock) {
@@ -59,9 +66,24 @@ export function AddToCart({
         </button>
       </div>
 
-      <Button size="lg" onClick={add} className="flex-1 sm:flex-none">
-        <ShoppingCart className="h-4 w-4" />
-        Add to cart
+      <Button
+        size="lg"
+        onClick={add}
+        aria-live="polite"
+        className="flex-1 sm:flex-none data-[added=true]:bg-emerald-600 data-[added=true]:hover:bg-emerald-600"
+        data-added={justAdded}
+      >
+        {justAdded ? (
+          <>
+            <Check className="h-4 w-4" />
+            Added
+          </>
+        ) : (
+          <>
+            <ShoppingCart className="h-4 w-4" />
+            Add to cart
+          </>
+        )}
       </Button>
 
       <Button size="lg" variant="outline" asChild className="flex-1 sm:flex-none">
