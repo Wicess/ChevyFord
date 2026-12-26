@@ -1,28 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { env } from "@/lib/env";
+import { requireAdmin } from "@/auth";
 import { alertOwner } from "@/lib/alerts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Owner confirms (or rejects) a manual payment.
+ * Owner confirms (or rejects) a manual payment, driving the lifecycle
+ * AWAITING_DETAILS → DETAILS_SENT → PROOF_SUBMITTED → PAID | REJECTED.
  *
- * TEMPORARY guard: a bearer token equal to ADMIN_PASSWORD. This exists so the
- * manual-rail lifecycle (AWAITING_DETAILS → DETAILS_SENT → PROOF_SUBMITTED →
- * PAID | REJECTED) can complete end-to-end now. Step 20 replaces this with the
- * full Auth.js v5 RBAC admin, at which point this route moves behind
- * requireAdmin() and the token check is removed.
+ * Gated by requireAdmin() (Auth.js v5 session). The admin order-detail UI calls
+ * the equivalent server action (orders/actions.ts); this route exists for
+ * programmatic/automation use and shares the same guard.
  */
 const schema = z.object({ decision: z.enum(["PAID", "REJECTED"]) });
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ number: string }> }) {
   const { number } = await ctx.params;
 
-  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!env.ADMIN_PASSWORD || token !== env.ADMIN_PASSWORD) {
+  try {
+    await requireAdmin();
+  } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

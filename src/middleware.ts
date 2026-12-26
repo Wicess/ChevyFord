@@ -12,6 +12,25 @@ import { SITE_DOMAIN } from "@/lib/constants";
  * edge-readable lookup) and any 301s for removed URLs that had traffic.
  */
 export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  // ── Cheap admin gate (edge, no DB) ──────────────────────────────────────
+  // Presence check only: redirect to the login page when there's no session
+  // cookie at all. Real role/area enforcement is done in the admin layout
+  // (requireAdmin + canAccessAdminPath) which can read the DB/session. This
+  // just avoids rendering the admin shell for logged-out visitors.
+  if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
+    const hasSession =
+      req.cookies.has("authjs.session-token") ||
+      req.cookies.has("__Secure-authjs.session-token");
+    if (!hasSession) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/admin/login";
+      url.searchParams.set("from", pathname);
+      return NextResponse.redirect(url);
+    }
+  }
+
   const res = NextResponse.next();
 
   const host = req.headers.get("host")?.split(":")[0]?.toLowerCase() ?? "";

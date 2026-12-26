@@ -1,0 +1,155 @@
+import NextAuth, { type DefaultSession, type NextAuthConfig } from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import { PrismaAdapter } from "@auth/prisma-adapter";
+import bcrypt from "bcryptjs";
+import { db } from "@/lib/db";
+import { signInSchema } from "@/lib/validators";
+import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
+import { canAccessAdminPath, firstAllowedAdminPath } from "@/lib/admin-areas";
+import type { UserRole } from "@prisma/client";
+
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id: string;
+      role: UserRole;
+      adminAreas: string[];
+    } & DefaultSession["user"];
+  }
+  interface User {
+    role: UserRole;
+    adminAreas?: string[];
+  }
+}
+
+type TokenWithRole = {
+  id?: string;
+  role?: UserRole;
+  adminAreas?: string[];
+} & Record<string, unknown>;
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  // PrismaAdapter type drifts between @auth/core minor versions; runtime shape
+  // is compatible.
+  adapter: PrismaAdapter(db) as NextAuthConfig["adapter"],
+  // JWT sessions last 90 days and slide: every session read re-signs the token
+  // with a fresh 90 days, keeping the same id/role/adminAreas. Rotating
+  // AUTH_SECRET signs every device out at once. Cookie stays SameSite=Lax so an
+  // admin link opened from an ntfy/Telegram notification still carries it.
+  session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 90, updateAge: 60 * 60 * 24 },
+  pages: { signIn: "/admin/login", error: "/admin/login" },
+  trustHost: true,
+  secret: process.env.AUTH_SECRET,
+  providers: [
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(raw) {
+        const parsed = signInSchema.safeParse(raw);
+        if (!parsed.success) return null;
+        const { email, password } = parsed.data;
+
+        // ── Brute-force protection (no-ops without Upstash) ───────────────
+        const ip = await getClientIp().catch(() => "unknown");
+        const ipLimit = await enforceRateLimit({
+          name: "auth-signin-ip",
+          identifier: `ip:${ip}`,
+          requests: 8,
+          window: "15 m",
+        });
+        if (!ipLimit.success) {
+          throw new Error("Too many sign-in attempts. Try again in 15 minutes.");
+        }
+        const emailLimit = await enforceRateLimit({
+          name: "auth-signin-email",
+          identifier: `email:${email}`,
+          requests: 5,
+          window: "15 m",
+        });
+        if (!emailLimit.success) {
+          throw new Error("Too many sign-in attempts for this account. Try again later.");
+        }
+
+        const user = await db.user.findUnique({ where: { email } });
+        if (!user?.hashedPassword) return null;
+
+        const valid = await bcrypt.compare(password, user.hashedPassword);
+        if (!valid) return null;
+
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+          role: user.role,
+          adminAreas: user.adminAreas,
+        };
+      },
+    }),
+  ],
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        const t = token as TokenWithRole;
+        t.id = user.id;
+        t.role = user.role;
+        t.adminAreas = (user as { adminAreas?: string[] }).adminAreas ?? [];
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token && session.user) {
+        const t = token as TokenWithRole;
+        session.user.id = t.id ?? "";
+        session.user.role = (t.role ?? "CUSTOMER") as UserRole;
+        session.user.adminAreas = t.adminAreas ?? [];
+      }
+      return session;
+    },
+    async authorized({ auth, request }) {
+      const path = request.nextUrl.pathname;
+      if (!path.startsWith("/admin") || path === "/admin/login") return true;
+
+      const role = auth?.user?.role ?? "";
+      const areas = auth?.user?.adminAreas ?? [];
+      if (canAccessAdminPath(role, areas, path)) return true;
+
+      // Logged-in admin hitting a section they lack → bounce to a page they CAN
+      // see (ADMIN → dashboard; STAFF → their first granted section). Anyone
+      // else → deny, which redirects to the login page.
+      if (role === "ADMIN" && path !== "/admin") {
+        return Response.redirect(new URL("/admin", request.nextUrl));
+      }
+      if (role === "STAFF") {
+        const dest = firstAllowedAdminPath(areas);
+        if (dest !== path) return Response.redirect(new URL(dest, request.nextUrl));
+      }
+      return false;
+    },
+  },
+});
+
+export async function requireUser() {
+  const session = await auth();
+  if (!session?.user) throw new Error("UNAUTHENTICATED");
+  return session.user;
+}
+
+/** STAFF/ADMIN/SUPERADMIN — any admin-panel user. Area-level checks still apply
+ *  per route via canAccessAdminPath / the middleware. */
+export async function requireAdmin() {
+  const user = await requireUser();
+  if (!["ADMIN", "SUPERADMIN", "STAFF"].includes(user.role)) {
+    throw new Error("FORBIDDEN");
+  }
+  return user;
+}
+
+/** Only the owner (SUPERADMIN) — used for user management. */
+export async function requireSuperAdmin() {
+  const user = await requireUser();
+  if (user.role !== "SUPERADMIN") throw new Error("FORBIDDEN");
+  return user;
+}
