@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Search, ShoppingCart, User, ChevronDown } from "lucide-react";
+import { Menu, Search, User, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, type NavItem } from "@/lib/nav";
 import { Wordmark } from "./wordmark";
+import { CartBadge } from "@/components/cart/cart-badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -72,11 +73,7 @@ export function Header() {
               <User className="h-5 w-5" />
             </Link>
           </Button>
-          <Button variant="ghost" size="icon" asChild aria-label="Cart">
-            <Link href="/cart">
-              <ShoppingCart className="h-5 w-5" />
-            </Link>
-          </Button>
+          <CartBadge />
         </div>
       </div>
     </header>

@@ -57,7 +57,11 @@ footer credit.
   Add-to-Cart (localStorage cart store, full cart in step 9), trust row, brand/OEM/MPN meta,
   description, specs table, **visible fitment table**, non-affiliation disclaimer, related parts.
   _(product page renders name/price/fitment on real data; bad slug → 404)_
-- [ ] **9. Cart + checkout** — persisted cart, 50-state shipping, totals, order lifecycle.
+- [x] **9. Cart + checkout** — persisted cart, 50-state shipping, totals, order lifecycle.
+  _(localStorage cart + header badge; server-authoritative repricing in `lib/checkout.ts`;
+  `POST /api/checkout` validates US state + non-empty cart, creates Order
+  AWAITING_DETAILS; `/orders/[number]` confirmation. Smoke-tested end-to-end: order created,
+  bad state/empty cart → 400.)_
 - [ ] **10. Payments** — manual rails (default) + Stripe backup toggle; proof upload; owner confirm.
 
 ### Phase C — SEO / GEO / AIO engine
