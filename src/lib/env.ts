@@ -1,0 +1,84 @@
+import { z } from "zod";
+
+// Treat empty strings the same as undefined for URL/optional fields so that
+// uncommented-but-blank `.env.local` rows don't trip URL validation.
+const optionalUrl = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : undefined))
+  .pipe(z.string().url().optional());
+
+const optionalString = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : undefined));
+
+const envSchema = z.object({
+  DATABASE_URL: z.string().url(),
+  DIRECT_URL: optionalUrl,
+  AUTH_SECRET: z.string().min(16),
+  NEXTAUTH_URL: optionalUrl,
+  // Cloudflare R2 (part photos). All optional — the app runs on DATABASE_URL +
+  // AUTH_SECRET alone; uploads no-op without these.
+  R2_ACCOUNT_ID: optionalString,
+  R2_ACCESS_KEY_ID: optionalString,
+  R2_SECRET_ACCESS_KEY: optionalString,
+  R2_BUCKET: optionalString,
+  R2_PUBLIC_URL: optionalUrl,
+  // Upstash Redis (rate-limit + cache). Degrades to no-op when absent.
+  UPSTASH_REDIS_REST_URL: optionalUrl,
+  UPSTASH_REDIS_REST_TOKEN: optionalString,
+  // Email (Resend). No-ops when absent.
+  RESEND_API_KEY: optionalString,
+  RESEND_FROM_EMAIL: optionalString,
+  RESEND_REPLY_TO: optionalString,
+  // Stripe — the SECONDARY/backup card rail (manual rails are the default).
+  // Checkout works with manual rails alone when these are unset.
+  STRIPE_SECRET_KEY: optionalString,
+  STRIPE_WEBHOOK_SECRET: optionalString,
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optionalString,
+  // Owner alert channels — both optional, both no-op without config.
+  NTFY_TOPIC: optionalString,
+  TELEGRAM_BOT_TOKEN: optionalString,
+  TELEGRAM_CHAT_ID: optionalString,
+  // Canonical public origin. Set this to relocate the whole site to a new
+  // domain. See SITE_URL in lib/constants.ts.
+  NEXT_PUBLIC_SITE_URL: optionalUrl,
+  NEXT_PUBLIC_CONTACT_EMAIL: optionalString,
+  NEXT_PUBLIC_BTC_ADDRESS: optionalString,
+  // Legacy origin fallback for NEXT_PUBLIC_SITE_URL.
+  NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_APP_NAME: z.string().default("American Muscle Parts Direct"),
+  NEXT_PUBLIC_FREE_SHIPPING_THRESHOLD_CENTS: z.coerce.number().default(9900),
+  CRON_SECRET: optionalString,
+  REVALIDATE_SECRET: optionalString,
+  ADMIN_EMAIL: optionalString,
+  ADMIN_PASSWORD: optionalString,
+  NEXT_PUBLIC_ENABLE_DARK_MODE: z.string().default("true"),
+  NEXT_PUBLIC_ENABLE_PWA: z.string().default("true"),
+  NEXT_PUBLIC_ENABLE_CHECKOUT: z.string().default("true"),
+  NEXT_PUBLIC_ENABLE_STRIPE: z.string().default("false"),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success && process.env.NODE_ENV !== "production") {
+  // eslint-disable-next-line no-console
+  console.warn(
+    "⚠️  Invalid env detected — falling back to process.env. Errors:",
+    parsed.error.flatten().fieldErrors,
+  );
+}
+
+export const env = parsed.success
+  ? parsed.data
+  : (process.env as unknown as z.infer<typeof envSchema>);
+
+export const featureFlags = {
+  darkMode: env.NEXT_PUBLIC_ENABLE_DARK_MODE !== "false",
+  pwa: env.NEXT_PUBLIC_ENABLE_PWA !== "false",
+  // Checkout is ON by default; orders go through the manual payment-rail flow.
+  checkout: env.NEXT_PUBLIC_ENABLE_CHECKOUT !== "false",
+  // Stripe card rail is OFF until an owner enables it (manual rails are default).
+  stripe: env.NEXT_PUBLIC_ENABLE_STRIPE === "true",
+} as const;

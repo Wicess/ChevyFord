@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Design tokens — premium automotive.
+ * Light is clean showroom white/paper; dark is carbon. Signature accent is a
+ * restrained torch red used for primary actions and highlights only.
+ */
+@layer base {
+  :root {
+    --background: 220 20% 99%;
+    --foreground: 220 18% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 18% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 18% 11%;
+
+    --primary: 351 74% 48%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 18% 14%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 44%;
+
+    --accent: 220 14% 95%;
+    --accent-foreground: 220 18% 14%;
+
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 13% 90%;
+    --input: 220 13% 90%;
+    --ring: 351 74% 48%;
+
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    --background: 222 16% 7%;
+    --foreground: 210 20% 96%;
+
+    --card: 222 14% 10%;
+    --card-foreground: 210 20% 96%;
+
+    --popover: 222 14% 10%;
+    --popover-foreground: 210 20% 96%;
+
+    --primary: 351 82% 56%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 222 12% 16%;
+    --secondary-foreground: 210 20% 96%;
+
+    --muted: 222 12% 15%;
+    --muted-foreground: 220 11% 64%;
+
+    --accent: 222 12% 17%;
+    --accent-foreground: 210 20% 96%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 222 12% 18%;
+    --input: 222 12% 18%;
+    --ring: 351 82% 56%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer utilities {
+  /* Metallic chrome sheen for the developer credit + premium display text. */
+  .chrome-text {
+    background-image: theme("backgroundImage.chrome-sheen");
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .animate-sheen.chrome-text {
+    animation: sheen 6s linear infinite;
+  }
+}
+
+/* Respect reduced-motion everywhere: no sheen, no long transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

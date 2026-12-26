@@ -1,0 +1,514 @@
+// Vette & Chevy Parts — full e-commerce + admin schema
+// Postgres on Neon. Prisma 6. Money is stored as integer cents everywhere.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearchPostgres"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────────────────────
+// AUTH / USERS
+// ─────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  STAFF
+  ADMIN
+  SUPERADMIN
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  emailVerified  DateTime?
+  hashedPassword String?
+  name           String?
+  phone          String?
+  image          String?
+  role           UserRole  @default(CUSTOMER)
+  // STAFF only: admin-area slugs they may enter (see lib/admin-areas).
+  // Empty = no admin access. Ignored for ADMIN/SUPERADMIN (full access).
+  adminAreas     String[]  @default([])
+  smsConsent     Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  accounts  Account[]
+  sessions  Session[]
+  orders    Order[]
+  addresses Address[]
+  reviews   Review[]
+
+  @@index([role])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Address {
+  id         String  @id @default(cuid())
+  userId     String?
+  user       User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName   String
+  line1      String
+  line2      String?
+  city       String
+  state      String
+  postalCode String
+  country    String  @default("US")
+  phone      String?
+  isDefault  Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────
+// CATALOG — PARTS, VEHICLES, FITMENT
+// ─────────────────────────────────────────
+
+enum PartCondition {
+  NEW
+  OEM
+  REMANUFACTURED
+  USED
+}
+
+model PartCategory {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+  heroImageUrl    String?
+  sortOrder   Int     @default(0)
+  parts       Part[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Part {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  sku         String?       @unique
+  mpn           String? // manufacturer part number (PIES)
+  oemPartNumber String? // GM/OEM part number (distinct from mpn) for OE searches
+  gtin          String? // UPC/EAN
+  brand         String? // part brand (e.g. ACDelco, Bilstein)
+  condition   PartCondition @default(NEW)
+  // Pricing in cents.
+  priceCents     Int
+  compareAtCents Int?
+  costCents      Int?
+  stock       Int           @default(0)
+  active       Boolean      @default(true)
+  featured     Boolean      @default(false)
+  // Shipping / handling.
+  weightGrams Int?
+  oversized   Boolean       @default(false)
+  // Compliance: some performance/emissions parts are off-road-only or CARB-
+  // regulated. Flag + optional CARB Executive Order number (for CA street use).
+  offRoadOnly Boolean       @default(false)
+  carbEo      String?
+  // Content.
+  shortDescription String?
+  description      String? // long HTML/markdown
+  specs            Json? // key/value attribute map (PIES-style)
+  installNotes     String? // fitment/installation guidance shown on the product page
+  warranty         String?
+  // SEO.
+  metaTitle       String?
+  metaDescription String?
+
+  categoryId String?
+  category   PartCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  images     PartImage[]
+  fitments   Fitment[]
+  orderItems OrderItem[]
+  reviews    Review[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active])
+  @@index([categoryId])
+  @@index([featured])
+}
+
+model PartImage {
+  id       String  @id @default(cuid())
+  partId   String
+  part     Part    @relation(fields: [partId], references: [id], onDelete: Cascade)
+  url      String
+  alt      String?
+  position Int     @default(0)
+
+  @@index([partId])
+}
+
+// A vehicle variant for fitment (ACES-style). A row is a make/model/year/
+// (engine/trim) target. Parts link to many vehicles via Fitment.
+model Vehicle {
+  id       String  @id @default(cuid())
+  make     String // "Chevrolet"
+  model    String // "Corvette", "Silverado 1500"
+  year     Int
+  generation String? // "C8" etc. (Corvette)
+  engine   String? // "6.2L V8"
+  trim     String? // "Stingray", "Z06"
+  slug     String  @unique // e.g. "chevrolet-corvette-2022"
+
+  fitments Fitment[]
+
+  @@unique([make, model, year, engine, trim])
+  @@index([make, model])
+  @@index([year])
+}
+
+model Fitment {
+  id        String  @id @default(cuid())
+  partId    String
+  part      Part    @relation(fields: [partId], references: [id], onDelete: Cascade)
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  notes     String? // position/qualifier, e.g. "Front", "with Z51 package"
+
+  @@unique([partId, vehicleId])
+  @@index([vehicleId])
+  @@index([partId])
+}
+
+// ─────────────────────────────────────────
+// ORDERS & PAYMENTS (manual rails default + Stripe backup)
+// ─────────────────────────────────────────
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+// Manual-rail lifecycle (default path), mirrors WHAM.
+enum PaymentDetailsState {
+  AWAITING_DETAILS
+  DETAILS_SENT
+  PROOF_SUBMITTED
+  PAID
+  REJECTED
+}
+
+enum PaymentRail {
+  MANUAL_CASHAPP
+  MANUAL_APPLEPAY
+  MANUAL_ZELLE
+  MANUAL_CHIME
+  MANUAL_BITCOIN
+  STRIPE_CARD
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      String      @unique
+  userId      String?
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email       String
+  phone       String?
+  sessionId   String? // anonymous cart cookie, for guest → account stitching
+
+  status      OrderStatus @default(PENDING)
+
+  // Totals in cents.
+  subtotalCents Int
+  shippingCents Int     @default(0)
+  taxCents      Int     @default(0)
+  discountCents Int     @default(0)
+  totalCents    Int
+
+  // Payment.
+  rail                PaymentRail?
+  paymentDetailsState PaymentDetailsState @default(AWAITING_DETAILS)
+  paymentInstructions Json? // snapshotted rail instructions at send time
+  proofImageUrl       String?
+  stripePaymentIntent String?
+  paidAt              DateTime?
+
+  // Shipping snapshot.
+  shipFullName String?
+  shipLine1    String?
+  shipLine2    String?
+  shipCity     String?
+  shipState    String?
+  shipPostal   String?
+  shipCountry  String? @default("US")
+  // Fulfillment / tracking.
+  carrier        String?
+  trackingNumber String?
+  shippedAt      DateTime?
+
+  items    OrderItem[]
+  payments PaymentRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([email])
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partId    String?
+  part      Part?  @relation(fields: [partId], references: [id], onDelete: SetNull)
+  // Snapshot so line items survive catalog edits.
+  name      String
+  sku       String?
+  priceCents Int
+  quantity  Int    @default(1)
+
+  @@index([orderId])
+  @@index([partId])
+}
+
+model PaymentRecord {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rail      PaymentRail
+  amountCents Int
+  reference String? // Stripe id, manual transaction note, etc.
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+}
+
+// ─────────────────────────────────────────
+// REVIEWS (owner-approved only)
+// ─────────────────────────────────────────
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Review {
+  id        String       @id @default(cuid())
+  partId    String?
+  part      Part?        @relation(fields: [partId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  authorName String
+  rating    Int // 1..5
+  title     String?
+  body      String?
+  status    ReviewStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+
+  @@index([partId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────
+// ANALYTICS / CRM
+// ─────────────────────────────────────────
+
+model Visitor {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique // durable cart cookie
+  email       String?
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  ipCity      String?
+  ipRegion    String?
+  ipCountry   String?
+  userAgent   String?
+  isBot       Boolean  @default(false)
+  isVpn       Boolean  @default(false)
+
+  pageViews PageView[]
+
+  @@index([email])
+  @@index([lastSeenAt])
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  visitorId String
+  visitor   Visitor  @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  path      String
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  @@index([visitorId])
+  @@index([createdAt])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  active    Boolean  @default(true)
+  source    String?
+  createdAt DateTime @default(now())
+}
+
+// ─────────────────────────────────────────
+// CHAT (one thread per person; unify by email)
+// ─────────────────────────────────────────
+
+model ChatThread {
+  id                 String   @id @default(cuid())
+  publicId           String   @unique
+  userId             String?
+  email              String?
+  sessionId          String?
+  name               String?
+  unreadForCustomer  Int      @default(0)
+  unreadForAdmin     Int      @default(0)
+  lastMessageAt      DateTime @default(now())
+  customerLastSeenAt DateTime?
+  customerChatOpenAt DateTime?
+  hidden             Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  messages ChatMessage[]
+
+  @@index([email])
+  @@index([userId])
+  @@index([sessionId])
+  @@index([lastMessageAt])
+}
+
+enum ChatSender {
+  CUSTOMER
+  ADMIN
+  SYSTEM
+}
+
+model ChatMessage {
+  id             String     @id @default(cuid())
+  threadId       String
+  thread         ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender         ChatSender
+  body           String
+  attachmentUrl  String?
+  attachmentType String?
+  attachmentName String?
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime   @default(now())
+
+  @@index([threadId])
+  @@index([createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  sessionId String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+// ─────────────────────────────────────────
+// BLOG / CMS
+// ─────────────────────────────────────────
+
+model BlogPost {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  excerpt         String?
+  contentJson     Json?
+  contentHtml     String?
+  heroImageUrl    String?
+  heroImageAlt    String?
+  published       Boolean   @default(false)
+  publishedAt     DateTime?
+  metaTitle       String?
+  metaDescription String?
+  tags            String[]  @default([])
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([published, publishedAt])
+}
+
+// ─────────────────────────────────────────
+// SETTINGS + SEO TOMBSTONES
+// ─────────────────────────────────────────
+
+// Admin-editable key/value config (payment rails, shipping, copy, toggles).
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// Deleting a part/category writes a tombstone; middleware serves 410 Gone.
+model DeletedSlug {
+  slug      String   @id
+  kind      String // "part" | "category" | "vehicle"
+  createdAt DateTime @default(now())
+}
