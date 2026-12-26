@@ -49,8 +49,14 @@ footer credit.
   "Shop by Vehicle" page (marque/model/generation internal-link mesh + fitment FAQ). Added shadcn
   Select primitive. "Fits your vehicle" product badges activate once the catalog is seeded (Step 4).
   _(build green)_
-- [ ] **7. Catalog / category / search** — faceted grids, canonicalized filters.
-- [ ] **8. Product detail page** — gallery, visible fitment table, trust signals, related parts.
+- [x] **7. Catalog / category / search** — `src/lib/catalog.ts` (server-only queries, visibility
+  gated by CATALOG_PREVIEW), shared `CatalogBrowse` surface with faceted filters (category/
+  condition/price), search, sort, pagination. Routes: `/parts`, `/parts/[seg]` (make | category |
+  product dispatch), `/parts/[seg]/[model]` make/model hub, `/search` (noindex). _(smoke-tested)_
+- [x] **8. Product detail page** — gallery (thumbnails), price/condition/stock, quantity +
+  Add-to-Cart (localStorage cart store, full cart in step 9), trust row, brand/OEM/MPN meta,
+  description, specs table, **visible fitment table**, non-affiliation disclaimer, related parts.
+  _(product page renders name/price/fitment on real data; bad slug → 404)_
 - [ ] **9. Cart + checkout** — persisted cart, 50-state shipping, totals, order lifecycle.
 - [ ] **10. Payments** — manual rails (default) + Stripe backup toggle; proof upload; owner confirm.
 

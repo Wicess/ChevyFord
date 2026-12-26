@@ -1,0 +1,264 @@
+import "server-only";
+import { Prisma, PartCondition } from "@prisma/client";
+import { db } from "@/lib/db";
+import { featureFlags } from "@/lib/env";
+import { slugify } from "@/lib/utils";
+import { MAKES, PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
+
+/**
+ * Public catalog queries. Visibility is gated: only `active` (owner-approved)
+ * parts are public, unless CATALOG_PREVIEW is on (private draft preview).
+ */
+function visibilityWhere(): Prisma.PartWhereInput {
+  return featureFlags.catalogPreview ? {} : { active: true };
+}
+
+export type SortKey = "newest" | "price-asc" | "price-desc" | "name";
+
+export type ListOpts = {
+  q?: string;
+  categorySlug?: string;
+  make?: string;
+  model?: string;
+  generation?: string;
+  conditions?: string[];
+  minCents?: number;
+  maxCents?: number;
+  sort?: SortKey;
+  page?: number;
+  pageSize?: number;
+};
+
+const PAGE_SIZE = 24;
+
+export type PartCard = {
+  id: string;
+  slug: string;
+  name: string;
+  priceCents: number;
+  compareAtCents: number | null;
+  condition: string;
+  image: { url: string; alt: string } | null;
+  fitmentLabel: string | null;
+};
+
+function orderBy(sort: SortKey = "newest"): Prisma.PartOrderByWithRelationInput {
+  switch (sort) {
+    case "price-asc":
+      return { priceCents: "asc" };
+    case "price-desc":
+      return { priceCents: "desc" };
+    case "name":
+      return { name: "asc" };
+    default:
+      return { createdAt: "desc" };
+  }
+}
+
+function buildWhere(opts: ListOpts): Prisma.PartWhereInput {
+  const and: Prisma.PartWhereInput[] = [visibilityWhere()];
+
+  if (opts.q?.trim()) {
+    const q = opts.q.trim();
+    and.push({
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { brand: { contains: q, mode: "insensitive" } },
+        { oemPartNumber: { contains: q, mode: "insensitive" } },
+        { mpn: { contains: q, mode: "insensitive" } },
+      ],
+    });
+  }
+  if (opts.categorySlug) and.push({ category: { slug: opts.categorySlug } });
+  if (opts.conditions?.length) {
+    const valid = opts.conditions.filter((c): c is PartCondition =>
+      (Object.values(PartCondition) as string[]).includes(c),
+    );
+    if (valid.length) and.push({ condition: { in: valid } });
+  }
+  if (opts.minCents != null) and.push({ priceCents: { gte: opts.minCents } });
+  if (opts.maxCents != null) and.push({ priceCents: { lte: opts.maxCents } });
+
+  // Fitment-based filters (make/model/generation) go through the join.
+  const vehicle: Prisma.VehicleWhereInput = {};
+  if (opts.make) vehicle.make = { equals: opts.make, mode: "insensitive" };
+  if (opts.model) vehicle.model = { equals: opts.model, mode: "insensitive" };
+  if (opts.generation) vehicle.generation = { equals: opts.generation, mode: "insensitive" };
+  if (Object.keys(vehicle).length) and.push({ fitments: { some: { vehicle } } });
+
+  return { AND: and };
+}
+
+/** Compact "2014–2019 Corvette" style label from a part's fitments. */
+function fitmentLabel(
+  fitments: { vehicle: { make: string; model: string; year: number } }[],
+): string | null {
+  if (!fitments.length) return null;
+  // Pick the most common model.
+  const byModel = new Map<string, { make: string; years: number[] }>();
+  for (const f of fitments) {
+    const key = f.vehicle.model;
+    const e = byModel.get(key) ?? { make: f.vehicle.make, years: [] };
+    e.years.push(f.vehicle.year);
+    byModel.set(key, e);
+  }
+  const top = [...byModel.entries()].sort((a, b) => b[1].years.length - a[1].years.length)[0];
+  const [model, { years }] = top;
+  const lo = Math.min(...years);
+  const hi = Math.max(...years);
+  const range = lo === hi ? `${lo}` : `${lo}–${hi}`;
+  const extra = byModel.size > 1 ? ` +${byModel.size - 1} more` : "";
+  return `${range} ${model}${extra}`;
+}
+
+export async function listParts(opts: ListOpts): Promise<{
+  parts: PartCard[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}> {
+  const page = Math.max(1, opts.page ?? 1);
+  const pageSize = opts.pageSize ?? PAGE_SIZE;
+  const where = buildWhere(opts);
+
+  const [rows, total] = await Promise.all([
+    db.part.findMany({
+      where,
+      orderBy: orderBy(opts.sort),
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        priceCents: true,
+        compareAtCents: true,
+        condition: true,
+        images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+        fitments: { select: { vehicle: { select: { make: true, model: true, year: true } } } },
+      },
+    }),
+    db.part.count({ where }),
+  ]);
+
+  const parts: PartCard[] = rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    priceCents: r.priceCents,
+    compareAtCents: r.compareAtCents,
+    condition: r.condition,
+    image: r.images[0] ? { url: r.images[0].url, alt: r.images[0].alt ?? r.name } : null,
+    fitmentLabel: fitmentLabel(r.fitments),
+  }));
+
+  return { parts, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+export async function getPartBySlug(slug: string) {
+  const part = await db.part.findFirst({
+    where: { slug, ...visibilityWhere() },
+    include: {
+      category: true,
+      images: { orderBy: { position: "asc" } },
+      fitments: {
+        include: { vehicle: true },
+        orderBy: [{ vehicle: { make: "asc" } }, { vehicle: { model: "asc" } }, { vehicle: { year: "desc" } }],
+      },
+    },
+  });
+  return part;
+}
+
+export async function getRelatedParts(partId: string, categoryId: string | null, limit = 4) {
+  if (!categoryId) return [];
+  const rows = await db.part.findMany({
+    where: { ...visibilityWhere(), categoryId, NOT: { id: partId } },
+    take: limit,
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      priceCents: true,
+      compareAtCents: true,
+      condition: true,
+      images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+      fitments: { select: { vehicle: { select: { make: true, model: true, year: true } } } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    priceCents: r.priceCents,
+    compareAtCents: r.compareAtCents,
+    condition: r.condition,
+    image: r.images[0] ? { url: r.images[0].url, alt: r.images[0].alt ?? r.name } : null,
+    fitmentLabel: fitmentLabel(r.fitments),
+  })) as PartCard[];
+}
+
+/** Categories that actually have visible parts, with counts (for filter UI). */
+export async function getCategoriesWithCounts() {
+  const cats = await db.partCategory.findMany({ orderBy: { name: "asc" } });
+  const counts = await db.part.groupBy({
+    by: ["categoryId"],
+    where: visibilityWhere(),
+    _count: { _all: true },
+  });
+  const countMap = new Map(counts.map((c) => [c.categoryId, c._count._all]));
+  return cats
+    .map((c) => ({ name: c.name, slug: c.slug, count: countMap.get(c.id) ?? 0 }))
+    .filter((c) => c.count > 0);
+}
+
+/* ---- segment resolution for /parts/[seg] ---- */
+
+const MAKE_SLUGS = new Set(MAKES.map((m) => slugify(m)));
+const CATEGORY_SLUGS = new Set([...PART_CATEGORIES, ...PART_COLLECTIONS].map((c) => slugify(c)));
+
+export type Segment =
+  | { type: "make"; make: string; makeSlug: string }
+  | { type: "category"; slug: string }
+  | { type: "product"; slug: string }
+  | { type: "unknown" };
+
+export function classifySegment(seg: string): Segment {
+  const s = seg.toLowerCase();
+  if (MAKE_SLUGS.has(s)) {
+    const make = MAKES.find((m) => slugify(m) === s)!;
+    return { type: "make", make, makeSlug: s };
+  }
+  if (CATEGORY_SLUGS.has(s)) return { type: "category", slug: s };
+  return { type: "product", slug: seg };
+}
+
+export function makeFromSlug(slug: string): string | null {
+  return MAKES.find((m) => slugify(m) === slug.toLowerCase()) ?? null;
+}
+
+/** Build ListOpts from raw URL search params (query-string facets). */
+export function optsFromSearchParams(
+  sp: Record<string, string | string[] | undefined>,
+): ListOpts {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const toCents = (v: string | undefined) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : undefined;
+  };
+  const sort = one(sp.sort);
+  return {
+    q: one(sp.q) || undefined,
+    categorySlug: one(sp.category) || undefined,
+    conditions: (one(sp.condition) ?? "").split(",").filter(Boolean),
+    minCents: toCents(one(sp.min)),
+    maxCents: toCents(one(sp.max)),
+    sort: (["newest", "price-asc", "price-desc", "name"].includes(sort ?? "")
+      ? sort
+      : "newest") as SortKey,
+    page: Math.max(1, Number(one(sp.page)) || 1),
+  };
+}

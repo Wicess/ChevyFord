@@ -1,0 +1,72 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { Minus, Plus, ShoppingCart } from "lucide-react";
+import { addToCart, type CartItem } from "@/lib/cart-store";
+import { Button } from "@/components/ui/button";
+
+export function AddToCart({
+  item,
+  inStock,
+}: {
+  item: Omit<CartItem, "qty">;
+  inStock: boolean;
+}) {
+  const [qty, setQty] = React.useState(1);
+  const max = item.maxStock || 1;
+
+  function add() {
+    addToCart(item, qty);
+    toast.success(`Added to cart`, {
+      description: item.name,
+      action: { label: "View cart", onClick: () => (window.location.href = "/cart") },
+    });
+  }
+
+  if (!inStock) {
+    return (
+      <Button size="lg" disabled className="w-full sm:w-auto">
+        Out of stock
+      </Button>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex h-12 items-center rounded-md border border-input">
+        <button
+          type="button"
+          onClick={() => setQty((q) => Math.max(1, q - 1))}
+          className="flex h-full w-11 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+          disabled={qty <= 1}
+          aria-label="Decrease quantity"
+        >
+          <Minus className="h-4 w-4" />
+        </button>
+        <span className="w-8 text-center font-mono text-sm tabular-nums" aria-live="polite">
+          {qty}
+        </span>
+        <button
+          type="button"
+          onClick={() => setQty((q) => Math.min(max, q + 1))}
+          className="flex h-full w-11 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+          disabled={qty >= max}
+          aria-label="Increase quantity"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+
+      <Button size="lg" onClick={add} className="flex-1 sm:flex-none">
+        <ShoppingCart className="h-4 w-4" />
+        Add to cart
+      </Button>
+
+      <Button size="lg" variant="outline" asChild className="flex-1 sm:flex-none">
+        <Link href="/cart">View cart</Link>
+      </Button>
+    </div>
+  );
+}

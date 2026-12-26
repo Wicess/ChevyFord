@@ -59,6 +59,10 @@ const envSchema = z.object({
   NEXT_PUBLIC_ENABLE_PWA: z.string().default("true"),
   NEXT_PUBLIC_ENABLE_CHECKOUT: z.string().default("true"),
   NEXT_PUBLIC_ENABLE_STRIPE: z.string().default("false"),
+  // When "true", the storefront also shows DRAFT (inactive) parts — a private
+  // preview of the un-reviewed catalog. OFF in production so only owner-approved
+  // (active) parts are ever public. Set locally to preview the full import.
+  CATALOG_PREVIEW: z.string().default("false"),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -82,4 +86,6 @@ export const featureFlags = {
   checkout: env.NEXT_PUBLIC_ENABLE_CHECKOUT !== "false",
   // Stripe card rail is OFF until an owner enables it (manual rails are default).
   stripe: env.NEXT_PUBLIC_ENABLE_STRIPE === "true",
+  // Show draft parts in the storefront (private catalog preview). OFF in prod.
+  catalogPreview: env.CATALOG_PREVIEW === "true",
 } as const;

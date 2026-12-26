@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { CatalogBrowse } from "@/components/catalog/catalog-browse";
+import { optsFromSearchParams } from "@/lib/catalog";
+
+export const metadata: Metadata = {
+  title: "All Parts — Chevrolet & Ford Performance & Restoration",
+  description:
+    "Browse road-tested Chevrolet and Ford parts — Corvette, Camaro, Silverado, Mustang, F-150 and more. Filter by category, condition and price. Verified fitment, ships to all 50 states.",
+  alternates: { canonical: "/parts" },
+};
+
+type SP = Record<string, string | string[] | undefined>;
+
+export default async function PartsPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  return (
+    <CatalogBrowse
+      eyebrow="Shop"
+      heading="All Parts"
+      description="Every Chevrolet and Ford part in stock. Filter by category, condition or price, or search by name or OEM part number."
+      crumbs={[{ label: "Home", href: "/" }, { label: "Parts" }]}
+      opts={optsFromSearchParams(sp)}
+    />
+  );
+}

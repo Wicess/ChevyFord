@@ -1,0 +1,267 @@
+import Link from "next/link";
+import { Car, PackageCheck, MapPin, ShieldCheck, RotateCcw, AlertTriangle } from "lucide-react";
+import type { Part, PartCategory, PartImage, Fitment, Vehicle } from "@prisma/client";
+import { formatPrice } from "@/lib/utils";
+import { TRADEMARK_DISCLAIMER } from "@/lib/constants";
+import { Badge } from "@/components/ui/badge";
+import { PartGallery } from "./part-gallery";
+import { AddToCart } from "./add-to-cart";
+import { PartCard } from "./part-card";
+import type { PartCard as PartCardData } from "@/lib/catalog";
+
+type FullPart = Part & {
+  category: PartCategory | null;
+  images: PartImage[];
+  fitments: (Fitment & { vehicle: Vehicle })[];
+};
+
+const CONDITION_LABEL: Record<string, string> = {
+  NEW: "New",
+  OEM: "OEM",
+  REMANUFACTURED: "Remanufactured",
+  USED: "Used",
+};
+
+export function ProductDetail({ part, related }: { part: FullPart; related: PartCardData[] }) {
+  const inStock = part.stock > 0;
+  const onSale = part.compareAtCents != null && part.compareAtCents > part.priceCents;
+  const specs = (part.specs ?? null) as Record<string, string> | null;
+  const primaryModel = part.fitments[0]?.vehicle;
+
+  return (
+    <div className="container py-6 md:py-10">
+      {/* Breadcrumb */}
+      <nav className="mb-5 text-xs text-muted-foreground" aria-label="Breadcrumb">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li><Link href="/" className="hover:text-foreground">Home</Link></li>
+          <li>/</li>
+          <li><Link href="/parts" className="hover:text-foreground">Parts</Link></li>
+          {part.category && (
+            <>
+              <li>/</li>
+              <li>
+                <Link href={`/parts/${part.category.slug}`} className="hover:text-foreground">
+                  {part.category.name}
+                </Link>
+              </li>
+            </>
+          )}
+        </ol>
+      </nav>
+
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+        <PartGallery images={part.images} name={part.name} />
+
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={part.condition === "NEW" ? "torch" : "default"}>
+              {CONDITION_LABEL[part.condition] ?? part.condition}
+            </Badge>
+            {part.category && (
+              <Link href={`/parts/${part.category.slug}`}>
+                <Badge variant="outline">{part.category.name}</Badge>
+              </Link>
+            )}
+            {part.offRoadOnly && (
+              <Badge variant="muted" className="gap-1">
+                <AlertTriangle className="h-3 w-3" /> Off-road use only
+              </Badge>
+            )}
+          </div>
+
+          <h1 className="mt-3 font-display text-2xl font-bold leading-tight md:text-3xl">
+            {part.name}
+          </h1>
+
+          {primaryModel && (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Car className="h-4 w-4 text-primary" />
+              Fits {primaryModel.make} {primaryModel.model}
+              {part.fitments.length > 1 && " and more — see fitment below"}
+            </p>
+          )}
+
+          <div className="mt-4 flex items-baseline gap-3">
+            <span className="font-display text-3xl font-bold">{formatPrice(part.priceCents)}</span>
+            {onSale && (
+              <span className="text-base text-muted-foreground line-through">
+                {formatPrice(part.compareAtCents!)}
+              </span>
+            )}
+          </div>
+
+          <p className="mt-1 text-sm">
+            {inStock ? (
+              <span className="font-medium text-emerald-600">In stock — ready to ship</span>
+            ) : (
+              <span className="font-medium text-muted-foreground">Currently unavailable</span>
+            )}
+          </p>
+
+          {part.shortDescription && (
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              {part.shortDescription}
+            </p>
+          )}
+
+          <div className="mt-6">
+            <AddToCart
+              inStock={inStock}
+              item={{
+                slug: part.slug,
+                name: part.name,
+                priceCents: part.priceCents,
+                image: part.images[0]?.url ?? null,
+                maxStock: part.stock,
+              }}
+            />
+          </div>
+
+          {/* Trust row */}
+          <div className="mt-6 grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-4 text-sm">
+            <Trust icon={PackageCheck} text="Verified fitment" />
+            <Trust icon={MapPin} text="Ships to all 50 states" />
+            <Trust icon={ShieldCheck} text="Inspected & guaranteed" />
+            <Trust icon={RotateCcw} text="Hassle-free returns" />
+          </div>
+
+          {/* Part meta */}
+          {(part.brand || part.oemPartNumber || part.mpn || part.sku) && (
+            <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              {part.brand && <MetaRow label="Brand" value={part.brand} />}
+              {part.oemPartNumber && <MetaRow label="OEM part #" value={part.oemPartNumber} mono />}
+              {part.mpn && <MetaRow label="MPN" value={part.mpn} mono />}
+              {part.sku && <MetaRow label="SKU" value={part.sku} mono />}
+            </dl>
+          )}
+        </div>
+      </div>
+
+      {/* Description */}
+      {part.description && (
+        <section className="mt-12 max-w-3xl">
+          <h2 className="font-display text-xl font-bold uppercase">Description</h2>
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+            {part.description}
+          </p>
+        </section>
+      )}
+
+      {/* Specs */}
+      {specs && Object.keys(specs).length > 0 && (
+        <section className="mt-10 max-w-3xl">
+          <h2 className="font-display text-xl font-bold uppercase">Specifications</h2>
+          <dl className="mt-3 divide-y divide-border rounded-lg border border-border">
+            {Object.entries(specs).map(([k, v]) => (
+              <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-2.5 text-sm">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="font-medium">{String(v)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {/* Visible fitment table (helps buyers + AI more than markup alone) */}
+      {part.fitments.length > 0 && <FitmentTable fitments={part.fitments} />}
+
+      {/* Non-affiliation disclaimer */}
+      <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+        {TRADEMARK_DISCLAIMER}
+      </p>
+
+      {/* Related */}
+      {related.length > 0 && (
+        <section className="mt-14">
+          <h2 className="mb-5 font-display text-xl font-bold uppercase">Related parts</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+            {related.map((p) => (
+              <PartCard key={p.id} part={p} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Trust({ icon: Icon, text }: { icon: React.ComponentType<{ className?: string }>; text: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Icon className="h-4 w-4 shrink-0 text-primary" />
+      <span>{text}</span>
+    </div>
+  );
+}
+
+function MetaRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={mono ? "font-mono text-xs" : ""}>{value}</dd>
+    </>
+  );
+}
+
+function FitmentTable({ fitments }: { fitments: (Fitment & { vehicle: Vehicle })[] }) {
+  // Group by make+model, collect years + generation + notes.
+  const groups = new Map<
+    string,
+    { make: string; model: string; years: number[]; generations: Set<string>; notes: Set<string> }
+  >();
+  for (const f of fitments) {
+    const key = `${f.vehicle.make}|${f.vehicle.model}`;
+    const g = groups.get(key) ?? {
+      make: f.vehicle.make,
+      model: f.vehicle.model,
+      years: [],
+      generations: new Set<string>(),
+      notes: new Set<string>(),
+    };
+    g.years.push(f.vehicle.year);
+    if (f.vehicle.generation) g.generations.add(f.vehicle.generation);
+    if (f.notes) g.notes.add(f.notes);
+    groups.set(key, g);
+  }
+  const rows = [...groups.values()].map((g) => {
+    const lo = Math.min(...g.years);
+    const hi = Math.max(...g.years);
+    return {
+      vehicle: `${g.make} ${g.model}`,
+      years: lo === hi ? `${lo}` : `${lo}–${hi}`,
+      generation: [...g.generations].join(", ") || "—",
+      notes: [...g.notes].join(", ") || "—",
+    };
+  });
+
+  return (
+    <section className="mt-10 max-w-3xl">
+      <h2 className="font-display text-xl font-bold uppercase">Vehicle fitment</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        This part is confirmed to fit the following vehicles.
+      </p>
+      <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border bg-muted/50 text-left">
+              <th className="px-4 py-2.5 font-medium">Vehicle</th>
+              <th className="px-4 py-2.5 font-medium">Years</th>
+              <th className="px-4 py-2.5 font-medium">Generation</th>
+              <th className="px-4 py-2.5 font-medium">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className="border-b border-border last:border-0">
+                <td className="px-4 py-2.5 font-medium">{r.vehicle}</td>
+                <td className="px-4 py-2.5 font-mono text-xs tabular-nums">{r.years}</td>
+                <td className="px-4 py-2.5">{r.generation}</td>
+                <td className="px-4 py-2.5 text-muted-foreground">{r.notes}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
