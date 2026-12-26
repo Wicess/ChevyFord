@@ -90,7 +90,13 @@ footer credit.
   `productSeoTitle()` builds "[Product] for [Years] [Make] [Model]" but defers to an owner-set
   metaTitle and never double-names the model. Twitter default added to the root layout; `constants`
   stays the single origin. Verified rendered canonical/OG/Twitter on product + hub + home.)_
-- [ ] **13. Structured data** — Product/Offer/Vehicle, Org/WebSite, Breadcrumb, FAQ, Review (eligible only).
+- [x] **13. Structured data** — Product/Offer/Vehicle, Org/WebSite, Breadcrumb, FAQ, Review (eligible only).
+  _(`lib/schema.ts` builders + `<JsonLd>` component. Sitewide `AutoPartsStore` + `WebSite`
+  (with SearchAction) graph in the layout; product pages emit `Product` + `Offer`
+  (price/availability/condition/seller) + `isAccessoryOrSparePartFor` → `Car` fitment targets
+  + `BreadcrumbList`; CatalogBrowse (make/category/model/all-parts) emits BreadcrumbList; hubs
+  keep their Breadcrumb+FAQPage from step 11. No AggregateRating yet — gated on real reviews
+  (step 22). Verified: all JSON-LD blocks parse; types present on home/product/category.)_
 - [ ] **14. Crawl surfaces** — robots (AI bots allowed), sitemap index, llms.txt, IndexNow, 410/301.
 - [ ] **15. Content + internal-link mesh** — ~100 articles split Chevy/Ford, answer-blocks, dense linking.
 - [ ] **16. Product feeds** — Merchant Center standard Shopping feed + AI feeds (parts fitment stays on-site).

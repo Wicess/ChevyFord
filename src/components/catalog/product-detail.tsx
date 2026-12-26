@@ -8,6 +8,8 @@ import { PartGallery } from "./part-gallery";
 import { AddToCart } from "./add-to-cart";
 import { PartCard } from "./part-card";
 import type { PartCard as PartCardData } from "@/lib/catalog";
+import { JsonLd } from "@/components/seo/json-ld";
+import { graph, productSchema, breadcrumbSchema, type BreadcrumbItem } from "@/lib/schema";
 
 type FullPart = Part & {
   category: PartCategory | null;
@@ -28,8 +30,16 @@ export function ProductDetail({ part, related }: { part: FullPart; related: Part
   const specs = (part.specs ?? null) as Record<string, string> | null;
   const primaryModel = part.fitments[0]?.vehicle;
 
+  const crumbs: BreadcrumbItem[] = [
+    { name: "Home", path: "/" },
+    { name: "Parts", path: "/parts" },
+    ...(part.category ? [{ name: part.category.name, path: `/parts/${part.category.slug}` }] : []),
+    { name: part.name, path: `/parts/${part.slug}` },
+  ];
+
   return (
     <div className="container py-6 md:py-10">
+      <JsonLd data={graph(productSchema(part), breadcrumbSchema(crumbs))} />
       {/* Breadcrumb */}
       <nav className="mb-5 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1.5">

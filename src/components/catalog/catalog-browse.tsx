@@ -4,6 +4,8 @@ import { listParts, getCategoriesWithCounts, type ListOpts } from "@/lib/catalog
 import { PartCard } from "./part-card";
 import { CatalogToolbar, CatalogSidebar } from "./catalog-controls";
 import { Pagination } from "./pagination";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export type Crumb = { label: string; href?: string };
 
@@ -34,6 +36,9 @@ export async function CatalogBrowse({
 
   return (
     <div className="container py-8 md:py-10">
+      {crumbs && crumbs.length > 0 && (
+        <JsonLd data={breadcrumbSchema(crumbs.map((c) => ({ name: c.label, path: c.href })))} />
+      )}
       {crumbs && crumbs.length > 0 && (
         <nav className="mb-4 text-xs text-muted-foreground" aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1.5">
