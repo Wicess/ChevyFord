@@ -27,9 +27,12 @@ footer credit.
 - [x] **3. Data model** — full Prisma schema with ACES-style fitment (Part/Vehicle/Fitment,
   +oemPartNumber/installNotes), orders + manual-rail lifecycle + Stripe-backup, chat/analytics/
   CRM/blog/settings for WHAM-parity admin. _(pushed to Neon)_
-- [ ] **4. Catalog intake pipeline** — `import-catalog.ts` (parts + fitment + images→R2) +
-  `seed-vehicles.ts` (Corvette C1–C8, Mustang Fox-body→S650, Chevy/Ford models). _Blocked on:
-  Telegram catalog export + R2 write token._
+- [x] **4. Catalog intake pipeline** — `import-catalog.ts` ingests the Telegram Desktop export:
+  groups album photos into products, dedupes repeats, drops non-Chevy/Ford, parses captions
+  (name/price/condition/make/model/generation/year-range/category/OEM#/specs), uploads all images
+  to R2 as WebP, seeds **64 draft parts + 336 images + 83 vehicles + 371 fitment rows** (+ 13
+  categories) into Neon. All `active:false` pending owner review; `scripts/catalog-review.csv`
+  lists parsed fields + flags. R2 public serving verified (HTTP 200). _(done)_
 
 ### Phase B — Storefront
 - [x] **5. App shell + PWA** — sticky header (desktop mega-menu + mobile sheet, marque/generation
