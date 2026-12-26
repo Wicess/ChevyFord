@@ -72,7 +72,17 @@ footer credit.
   Owner-confirm uses a temporary ADMIN_PASSWORD bearer — Step 20 moves it behind Auth.js RBAC.)_
 
 ### Phase C — SEO / GEO / AIO engine
-- [ ] **11. Programmatic hubs** — `/corvette/[gen]`, `/mustang/[gen]`, make/model/year, category (demand + ≥3 parts only).
+- [x] **11. Programmatic hubs** — `/corvette/[gen]`, `/mustang/[gen]`, make/model/year, category (demand + ≥3 parts only).
+  _(Marque landings `/corvette` + `/mustang` and 15 generation hubs `/corvette/[c1..c8]`,
+  `/mustang/[gen-1,mustang-ii,fox-body,sn95,s197,s550,s650]`, each with hand-written unique
+  content (intro answer-block, "known for", FAQs) in `generation-content.ts`. `fitment-pages.ts`
+  joins Part↔Vehicle↔Fitment by generation year-range under catalog visibility; a hub is only
+  indexable at ≥3 visible fitting parts (`MIN_HUB_PARTS`) — below that it renders but noindex, so
+  nothing thin gets indexed and in prod nothing indexes until the catalog is activated. Hubs link
+  to flat `/parts/[slug]` product URLs (canonical), sibling generations, category facets and the
+  model hub; BreadcrumbList + FAQPage JSON-LD inline. Nav already pointed here. Smoke-tested:
+  C7 (32 parts) indexable, C1 (0) noindex, bad slug 404. make/model exists (step 7); the
+  make/model/YEAR + vehicle×category matrix is deferred until catalog depth clears the ≥3 gate.)_
 - [ ] **12. Metadata system** — keyword-first titles, canonical, OG; product title template.
 - [ ] **13. Structured data** — Product/Offer/Vehicle, Org/WebSite, Breadcrumb, FAQ, Review (eligible only).
 - [ ] **14. Crawl surfaces** — robots (AI bots allowed), sitemap index, llms.txt, IndexNow, 410/301.

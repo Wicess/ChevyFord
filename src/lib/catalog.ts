@@ -9,7 +9,7 @@ import { MAKES, PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
  * Public catalog queries. Visibility is gated: only `active` (owner-approved)
  * parts are public, unless CATALOG_PREVIEW is on (private draft preview).
  */
-function visibilityWhere(): Prisma.PartWhereInput {
+export function visibilityWhere(): Prisma.PartWhereInput {
   return featureFlags.catalogPreview ? {} : { active: true };
 }
 
@@ -91,7 +91,44 @@ function buildWhere(opts: ListOpts): Prisma.PartWhereInput {
 }
 
 /** Compact "2014–2019 Corvette" style label from a part's fitments. */
-function fitmentLabel(
+/** Prisma select producing exactly the fields a PartCard needs. */
+export const PART_CARD_SELECT = {
+  id: true,
+  slug: true,
+  name: true,
+  priceCents: true,
+  compareAtCents: true,
+  condition: true,
+  images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+  fitments: { select: { vehicle: { select: { make: true, model: true, year: true } } } },
+} satisfies Prisma.PartSelect;
+
+type PartCardRow = {
+  id: string;
+  slug: string;
+  name: string;
+  priceCents: number;
+  compareAtCents: number | null;
+  condition: string;
+  images: { url: string; alt: string | null }[];
+  fitments: { vehicle: { make: string; model: string; year: number } }[];
+};
+
+/** Map a PART_CARD_SELECT row to the client PartCard shape. */
+export function toPartCard(r: PartCardRow): PartCard {
+  return {
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    priceCents: r.priceCents,
+    compareAtCents: r.compareAtCents,
+    condition: r.condition,
+    image: r.images[0] ? { url: r.images[0].url, alt: r.images[0].alt ?? r.name } : null,
+    fitmentLabel: fitmentLabel(r.fitments),
+  };
+}
+
+export function fitmentLabel(
   fitments: { vehicle: { make: string; model: string; year: number } }[],
 ): string | null {
   if (!fitments.length) return null;
@@ -129,30 +166,12 @@ export async function listParts(opts: ListOpts): Promise<{
       orderBy: orderBy(opts.sort),
       skip: (page - 1) * pageSize,
       take: pageSize,
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        priceCents: true,
-        compareAtCents: true,
-        condition: true,
-        images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
-        fitments: { select: { vehicle: { select: { make: true, model: true, year: true } } } },
-      },
+      select: PART_CARD_SELECT,
     }),
     db.part.count({ where }),
   ]);
 
-  const parts: PartCard[] = rows.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    priceCents: r.priceCents,
-    compareAtCents: r.compareAtCents,
-    condition: r.condition,
-    image: r.images[0] ? { url: r.images[0].url, alt: r.images[0].alt ?? r.name } : null,
-    fitmentLabel: fitmentLabel(r.fitments),
-  }));
+  const parts: PartCard[] = rows.map(toPartCard);
 
   return { parts, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
@@ -178,27 +197,9 @@ export async function getRelatedParts(partId: string, categoryId: string | null,
     where: { ...visibilityWhere(), categoryId, NOT: { id: partId } },
     take: limit,
     orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      priceCents: true,
-      compareAtCents: true,
-      condition: true,
-      images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
-      fitments: { select: { vehicle: { select: { make: true, model: true, year: true } } } },
-    },
+    select: PART_CARD_SELECT,
   });
-  return rows.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    priceCents: r.priceCents,
-    compareAtCents: r.compareAtCents,
-    condition: r.condition,
-    image: r.images[0] ? { url: r.images[0].url, alt: r.images[0].alt ?? r.name } : null,
-    fitmentLabel: fitmentLabel(r.fitments),
-  })) as PartCard[];
+  return rows.map(toPartCard);
 }
 
 /** Categories that actually have visible parts, with counts (for filter UI). */
