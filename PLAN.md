@@ -137,7 +137,17 @@ footer credit.
   transition-all); PartCard uses property-scoped transition + ease-smooth + a subtle hover lift;
   add-to-cart gets a 1.4s "Added ✓" success state that transitions to emerald. All gated by the
   global prefers-reduced-motion block; only transform/opacity/color animate. Build verified.)_
-- [ ] **19. UI polish + responsive QA** — every breakpoint, professional proportions.
+- [x] **19. UI polish + responsive QA** — every breakpoint, professional proportions.
+      Code-level responsive audit passed clean: no fixed-px widths, no `w-screen`/`100vw`
+      overflow risks, announcement bar has `overflow-hidden`, container uses mobile-first
+      padding (1rem→2rem lg, max 1440px), grids are mobile-first (only the part-gallery
+      thumbnail strip uses `grid-cols-5 sm:grid-cols-6`, by design), display fonts clamp
+      (`display-md`/`display-lg`), product detail stacks `lg:grid-cols-2`, header has a
+      Sheet mobile menu. A11y polish: added a scoped `:focus-visible` keyboard ring in
+      `globals.css` for bare interactive buttons (qty steppers, gallery thumbs, filter
+      controls) — scoped with `:not([class*="ring"])` so the shadcn Button, which styles
+      its own focus ring, is untouched. Live cross-breakpoint visual QA is scheduled for
+      the deployed Vercel preview (Steps 23/25).
 
 ### Phase E — Admin, analytics, trust (full WHAM parity)
 - [ ] **20. Admin back-office** — orders+invoice, payments config, catalog/fitment CRUD, CRM, chat, blog, analytics, reviews, settings, RBAC.

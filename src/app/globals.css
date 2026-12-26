@@ -80,6 +80,14 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+  /* Keyboard focus ring for bare interactive buttons (qty steppers, gallery
+     thumbs, filter controls). Scoped with :not([class*="ring"]) so the shadcn
+     Button — which already styles its own focus ring — is left untouched. */
+  button:not([class*="ring"]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
 }
 
 @layer utilities {
