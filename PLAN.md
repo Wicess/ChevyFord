@@ -1,0 +1,69 @@
+# American Muscle Parts Direct — Build Plan (25 steps to live)
+
+Premium, SEO/GEO-first e-commerce storefront for **Chevrolet + Ford** spare parts (all models,
+incl. Corvette & Mustang). Ships to all 50 US states. Domain: **americanmusclepartsdirect.com**.
+Stack mirrors WHAM: Next.js 15 · React 19 · TS · Prisma 6 (Neon) · Auth.js v5 · Tailwind +
+shadcn/ui · Vercel · Cloudflare R2.
+
+**Workflow:** do one step → verify (`pnpm typecheck && pnpm lint && pnpm build`) → **commit +
+push** → move to the next.
+
+**Locked decisions:** manual payment rails are the DEFAULT (Stripe is a secondary toggle);
+full WHAM-parity admin; small curated catalog (<100 SKUs); full per-part ACES-style fitment;
+nominative-fair-use trademark handling (independent retailer, not GM/Ford); "Developed by W!CE"
+footer credit.
+
+---
+
+## Progress
+
+### Phase A — Foundation
+- [x] **1. Scaffold** — Next.js 15 + React 19 + TS, Prisma 6, Auth.js-ready, Tailwind + shadcn,
+  WHAM `db`/`env`/`constants` patterns, project `CLAUDE.md`. _(build green)_
+- [~] **2. Brand & premium design system** — tokens done (carbon/chrome + torch-red, light/dark,
+  motion); remaining: `DESIGN.md`, base shadcn UI components, competitor study. _(in progress)_
+- [x] **3. Data model** — full Prisma schema with ACES-style fitment (Part/Vehicle/Fitment,
+  +oemPartNumber/installNotes), orders + manual-rail lifecycle + Stripe-backup, chat/analytics/
+  CRM/blog/settings for WHAM-parity admin. _(pushed to Neon)_
+- [ ] **4. Catalog intake pipeline** — `import-catalog.ts` (parts + fitment + images→R2) +
+  `seed-vehicles.ts` (Corvette C1–C8, Mustang Fox-body→S650, Chevy/Ford models). _Blocked on:
+  Telegram catalog export + R2 write token._
+
+### Phase B — Storefront
+- [ ] **5. App shell + PWA** — header/nav/footer (W!CE credit), manifest + service worker, app-like transitions.
+- [ ] **6. YMM fitment selector** — Year/Make/Model/(Engine) picker, saved vehicle, "fits your…" badges.
+- [ ] **7. Catalog / category / search** — faceted grids, canonicalized filters.
+- [ ] **8. Product detail page** — gallery, visible fitment table, trust signals, related parts.
+- [ ] **9. Cart + checkout** — persisted cart, 50-state shipping, totals, order lifecycle.
+- [ ] **10. Payments** — manual rails (default) + Stripe backup toggle; proof upload; owner confirm.
+
+### Phase C — SEO / GEO / AIO engine
+- [ ] **11. Programmatic hubs** — `/corvette/[gen]`, `/mustang/[gen]`, make/model/year, category (demand + ≥3 parts only).
+- [ ] **12. Metadata system** — keyword-first titles, canonical, OG; product title template.
+- [ ] **13. Structured data** — Product/Offer/Vehicle, Org/WebSite, Breadcrumb, FAQ, Review (eligible only).
+- [ ] **14. Crawl surfaces** — robots (AI bots allowed), sitemap index, llms.txt, IndexNow, 410/301.
+- [ ] **15. Content + internal-link mesh** — ~100 articles split Chevy/Ford, answer-blocks, dense linking.
+- [ ] **16. Product feeds** — Merchant Center standard Shopping feed + AI feeds (parts fitment stays on-site).
+- [ ] **17. Performance, CWV & a11y** — R2 WebP, LCP/INP/CLS budget, Lighthouse target.
+
+### Phase D — Polish & motion
+- [ ] **18. Motion/animation pass** — hero, transitions, micro-interactions (reduced-motion safe).
+- [ ] **19. UI polish + responsive QA** — every breakpoint, professional proportions.
+
+### Phase E — Admin, analytics, trust (full WHAM parity)
+- [ ] **20. Admin back-office** — orders+invoice, payments config, catalog/fitment CRUD, CRM, chat, blog, analytics, reviews, settings, RBAC.
+- [ ] **21. Analytics / CRM + alerts** — visitor stitching, bot filter, ntfy/Telegram, GA4 + Clarity.
+- [ ] **22. Trust, policy & legal** — shipping/returns/warranty, non-affiliation disclaimer, CARB/off-road labels.
+
+### Phase F — Launch
+- [ ] **23. Provision infra + first deploy** — Neon ✓, R2 (write pending), Vercel; seed real catalog; preview.
+- [ ] **24. Domain + email** — custom domain DNS, SITE_URL, Resend/Brevo + SPF/DKIM/DMARC, transactional emails.
+- [ ] **25. Final QA + go-live + indexing** — full gate, submit GSC/Bing/Merchant Center, IndexNow, flip live.
+
+---
+
+## Infrastructure status
+- **Neon** — connected; schema pushed (all tables live).
+- **GitHub** — `github.com/Wicess/ChevyFord` (`main`).
+- **Cloudflare R2** — bucket `chevyford`, read OK; **write blocked (token is read-only — needs Object Read & Write)**.
+- **Brand logo, email, domain DNS, product images** — set at the end per client.
