@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { makeFromSlug, optsFromSearchParams } from "@/lib/catalog";
 import { CHEVY_MODELS, FORD_MODELS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
+import { pageMeta } from "@/lib/seo";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -18,12 +19,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { seg, model } = await params;
   const make = makeFromSlug(seg);
   const modelName = make ? resolveModel(make, model) : null;
-  if (!make || !modelName) return { title: "Vehicle not found" };
-  return {
+  if (!make || !modelName) return { title: "Vehicle not found", robots: { index: false, follow: false } };
+  return pageMeta({
     title: `${make} ${modelName} Parts — Verified Fitment`,
     description: `Road-tested ${make} ${modelName} parts matched to your exact year. Performance, restoration and OEM replacement. Ships to all 50 states.`,
-    alternates: { canonical: `/parts/${seg}/${model}` },
-  };
+    path: `/parts/${seg}/${model}`,
+  });
 }
 
 export default async function ModelHub({

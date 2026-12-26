@@ -8,6 +8,7 @@ import {
 } from "@/lib/catalog";
 import { PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
+import { pageMeta, productSeoTitle } from "@/lib/seo";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
 import { ProductDetail } from "@/components/catalog/product-detail";
 
@@ -24,31 +25,30 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const cls = classifySegment(seg);
 
   if (cls.type === "make") {
-    return {
+    return pageMeta({
       title: `${cls.make} Parts — Performance & Restoration`,
       description: `Road-tested ${cls.make} parts matched to your exact vehicle. Verified fitment, ships to all 50 states.`,
-      alternates: { canonical: `/parts/${cls.makeSlug}` },
-    };
+      path: `/parts/${cls.makeSlug}`,
+    });
   }
   if (cls.type === "category") {
     const name = categoryName(cls.slug) ?? cls.slug;
-    return {
+    return pageMeta({
       title: `${name} — Chevrolet & Ford Parts`,
       description: `Shop ${name} for Chevrolet and Ford. Verified fitment by year, make and model. Ships to all 50 states.`,
-      alternates: { canonical: `/parts/${cls.slug}` },
-    };
+      path: `/parts/${cls.slug}`,
+    });
   }
   // product
   const part = await getPartBySlug(seg);
-  if (!part) return { title: "Part not found" };
-  return {
-    title: part.metaTitle ?? part.name,
+  if (!part) return { title: "Part not found", robots: { index: false, follow: false } };
+  return pageMeta({
+    title: productSeoTitle(part),
     description: part.metaDescription ?? part.shortDescription ?? undefined,
-    alternates: { canonical: `/parts/${part.slug}` },
-    openGraph: part.images[0]
-      ? { images: [{ url: part.images[0].url }], title: part.name }
-      : { title: part.name },
-  };
+    path: `/parts/${part.slug}`,
+    image: part.images[0]?.url ?? null,
+    type: "website",
+  });
 }
 
 export default async function SegPage({

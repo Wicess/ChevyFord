@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Gauge, Wrench, PackageCheck, MapPin } from "lucide-react";
 import { SITE, BRAND_PROMISE, CORVETTE_GENERATIONS, MUSTANG_GENERATIONS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { YmmSelector } from "@/components/fitment/ymm-selector";
+
+// Keep the layout's full-brand default <title> (don't run it through the
+// `· <brand>` template); just add the self-referencing canonical.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
  * Homepage (Step 5 app-shell milestone). The real YMM fitment selector takes

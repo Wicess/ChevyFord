@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
 import { optsFromSearchParams } from "@/lib/catalog";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "All Parts — Chevrolet & Ford Performance & Restoration",
   description:
     "Browse road-tested Chevrolet and Ford parts — Corvette, Camaro, Silverado, Mustang, F-150 and more. Filter by category, condition and price. Verified fitment, ships to all 50 states.",
-  alternates: { canonical: "/parts" },
-};
+  path: "/parts",
+});
 
 type SP = Record<string, string | string[] | undefined>;
 

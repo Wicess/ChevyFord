@@ -83,7 +83,13 @@ footer credit.
   model hub; BreadcrumbList + FAQPage JSON-LD inline. Nav already pointed here. Smoke-tested:
   C7 (32 parts) indexable, C1 (0) noindex, bad slug 404. make/model exists (step 7); the
   make/model/YEAR + vehicle×category matrix is deferred until catalog depth clears the ≥3 gate.)_
-- [ ] **12. Metadata system** — keyword-first titles, canonical, OG; product title template.
+- [x] **12. Metadata system** — keyword-first titles, canonical, OG; product title template.
+  _(`lib/seo.ts` `pageMeta()` — one helper → keyword-first brandless title (layout template adds
+  `· AMP Direct`), self-canonical, matching Open Graph + Twitter cards, optional noindex — applied
+  to home, all-parts, make, category, model, product and all generation hubs + marque landings.
+  `productSeoTitle()` builds "[Product] for [Years] [Make] [Model]" but defers to an owner-set
+  metaTitle and never double-names the model. Twitter default added to the root layout; `constants`
+  stays the single origin. Verified rendered canonical/OG/Twitter on product + hub + home.)_
 - [ ] **13. Structured data** — Product/Offer/Vehicle, Org/WebSite, Breadcrumb, FAQ, Review (eligible only).
 - [ ] **14. Crawl surfaces** — robots (AI bots allowed), sitemap index, llms.txt, IndexNow, 410/301.
 - [ ] **15. Content + internal-link mesh** — ~100 articles split Chevy/Ford, answer-blocks, dense linking.

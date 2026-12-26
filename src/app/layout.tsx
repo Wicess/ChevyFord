@@ -61,6 +61,11 @@ export const metadata: Metadata = {
     title: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
     description: SITE.description,
   },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
+    description: SITE.description,
+  },
 };
 
 export const viewport: Viewport = {
