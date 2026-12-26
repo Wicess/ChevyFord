@@ -94,7 +94,7 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
 
       {post.heroImageUrl && (
         <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-lg border border-border">
-          <Image src={post.heroImageUrl} alt={post.heroImageAlt ?? post.title} fill className="object-cover" unoptimized priority />
+          <Image src={post.heroImageUrl} alt={post.heroImageAlt ?? post.title} fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover" unoptimized priority />
         </div>
       )}
 

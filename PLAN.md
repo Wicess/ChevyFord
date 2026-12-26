@@ -121,7 +121,14 @@ footer credit.
   compact fitment summary for GEO). Only visible, priced products are fed, so prod feeds stay
   empty until the catalog is activated. Feeds linked from llms.txt. Verified: 64-item valid XML,
   64-product JSON with fits[]. Merchant Center connection is manual at launch (step 25).)_
-- [ ] **17. Performance, CWV & a11y** — R2 WebP, LCP/INP/CLS budget, Lighthouse target.
+- [x] **17. Performance, CWV & a11y** — R2 WebP, LCP/INP/CLS budget, Lighthouse target.
+  _(Code-level CWV posture confirmed: R2 WebP with images.unoptimized (no paid optimizer), every
+  next/image `fill` now carries `sizes` (blog cards/hero, proof thumb) so no oversized loads, LCP
+  images (`priority` on the gallery main + first hub cards) set, aspect-ratio containers prevent
+  CLS, next/font `display:swap`, prefers-reduced-motion handled globally. a11y: aria-labels on all
+  icon buttons, skip-link, semantic nav/landmarks, lang set, labelled form fields. Full Lighthouse
+  mobile run is deferred to the deployed preview (step 23/25) — needs a live URL + headless Chrome.
+  Query caching (unstable_cache/Upstash) left for later to avoid stale-content on catalog activation.)_
 
 ### Phase D — Polish & motion
 - [ ] **18. Motion/animation pass** — hero, transitions, micro-interactions (reduced-motion safe).

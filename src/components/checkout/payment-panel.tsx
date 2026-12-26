@@ -208,7 +208,7 @@ export function PaymentPanel(props: PaymentPanelProps) {
 
         {proofImageUrl && (
           <div className="relative mt-3 h-40 w-full max-w-xs overflow-hidden rounded-md border border-border">
-            <Image src={proofImageUrl} alt="Your uploaded payment proof" fill className="object-contain" unoptimized />
+            <Image src={proofImageUrl} alt="Your uploaded payment proof" fill sizes="320px" className="object-contain" unoptimized />
           </div>
         )}
 
