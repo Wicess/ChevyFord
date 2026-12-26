@@ -20,8 +20,10 @@ footer credit.
 ### Phase A — Foundation
 - [x] **1. Scaffold** — Next.js 15 + React 19 + TS, Prisma 6, Auth.js-ready, Tailwind + shadcn,
   WHAM `db`/`env`/`constants` patterns, project `CLAUDE.md`. _(build green)_
-- [~] **2. Brand & premium design system** — tokens done (carbon/chrome + torch-red, light/dark,
-  motion); remaining: `DESIGN.md`, base shadcn UI components, competitor study. _(in progress)_
+- [x] **2. Brand & premium design system** — `DESIGN.md` written (carbon/chrome + torch-red,
+  light/dark, motion, hero pattern, a11y/perf rules, competitor positioning); base shadcn/ui
+  primitives styled to tokens (Button + chrome variant, Card, Badge, Input, Label, Separator).
+  Rejected Liquid Glass as a system (CWV cost); kept dark+action-red validated by the design CLI.
 - [x] **3. Data model** — full Prisma schema with ACES-style fitment (Part/Vehicle/Fitment,
   +oemPartNumber/installNotes), orders + manual-rail lifecycle + Stripe-backup, chat/analytics/
   CRM/blog/settings for WHAM-parity admin. _(pushed to Neon)_
@@ -65,5 +67,5 @@ footer credit.
 ## Infrastructure status
 - **Neon** — connected; schema pushed (all tables live).
 - **GitHub** — `github.com/Wicess/ChevyFord` (`main`).
-- **Cloudflare R2** — bucket `chevyford`, read OK; **write blocked (token is read-only — needs Object Read & Write)**.
+- **Cloudflare R2** — bucket `chevyford`, read + **write + public-read verified** (new token); smoke test passed, bucket clean.
 - **Brand logo, email, domain DNS, product images** — set at the end per client.
