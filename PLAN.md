@@ -62,7 +62,14 @@ footer credit.
   `POST /api/checkout` validates US state + non-empty cart, creates Order
   AWAITING_DETAILS; `/orders/[number]` confirmation. Smoke-tested end-to-end: order created,
   bad state/empty cart → 400.)_
-- [ ] **10. Payments** — manual rails (default) + Stripe backup toggle; proof upload; owner confirm.
+- [x] **10. Payments** — manual rails (default) + Stripe backup toggle; proof upload; owner confirm.
+  _(client-safe `payment-rails.ts` [keys, tiers, 24h TTL expiry, template fill] + server
+  `payment-methods.ts` [Setting-backed rail config, per-rail floors, snapshot resolution];
+  owner alerts via ntfy+Telegram (`alerts.ts`, no-op without env); `POST
+  /api/orders/[number]/select-rail` + `/proof` (sharp→webp→R2) + admin `/confirm`;
+  Stripe Checkout + webhook gated behind the `stripe` flag. Lifecycle smoke-tested end-to-end:
+  AWAITING_DETAILS→DETAILS_SENT→PROOF_SUBMITTED→PAID; invalid rail 400, no-token confirm 401.
+  Owner-confirm uses a temporary ADMIN_PASSWORD bearer — Step 20 moves it behind Auth.js RBAC.)_
 
 ### Phase C — SEO / GEO / AIO engine
 - [ ] **11. Programmatic hubs** — `/corvette/[gen]`, `/mustang/[gen]`, make/model/year, category (demand + ≥3 parts only).

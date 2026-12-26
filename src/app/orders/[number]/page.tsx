@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, Package } from "lucide-react";
+import { CheckCircle2, Package } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
+import { offeredRailsForSubtotal } from "@/lib/payment-methods";
+import type { InstructionSnapshot } from "@/lib/payment-rails";
+import { PaymentPanel } from "@/components/checkout/payment-panel";
 
 export const metadata: Metadata = {
   title: "Order Confirmation",
   robots: { index: false, follow: false },
 };
+
+// Order state changes as the buyer picks a rail and uploads proof — always
+// render live, never from a cache.
+export const dynamic = "force-dynamic";
 
 type Params = { number: string };
 
@@ -27,7 +34,11 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
   });
   if (!order) notFound();
 
-  const awaiting = order.paymentDetailsState === "AWAITING_DETAILS";
+  const needsRail =
+    order.paymentDetailsState === "AWAITING_DETAILS" ||
+    order.paymentDetailsState === "REJECTED";
+  const offeredRails = needsRail ? await offeredRailsForSubtotal(order.subtotalCents) : [];
+  const snapshot = (order.paymentInstructions as unknown as InstructionSnapshot | null) ?? null;
 
   return (
     <div className="container max-w-2xl py-10 md:py-14">
@@ -41,20 +52,15 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
         </p>
       </div>
 
-      {/* Payment next-step */}
-      <div className="mt-8 rounded-lg border border-border bg-card p-5">
-        <div className="flex items-start gap-3">
-          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-          <div>
-            <h2 className="font-semibold">
-              {awaiting ? "Payment instructions coming next" : "Payment in progress"}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              We&apos;ll send you secure payment instructions shortly. Once your payment is
-              confirmed, we prep your parts and ship with tracking to all 50 states.
-            </p>
-          </div>
-        </div>
+      {/* Payment */}
+      <div className="mt-8">
+        <PaymentPanel
+          orderNumber={order.number}
+          state={order.paymentDetailsState}
+          offeredRails={offeredRails}
+          snapshot={snapshot}
+          proofImageUrl={order.proofImageUrl}
+        />
       </div>
 
       {/* Items */}
