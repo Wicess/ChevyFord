@@ -32,7 +32,12 @@ footer credit.
   Telegram catalog export + R2 write token._
 
 ### Phase B — Storefront
-- [ ] **5. App shell + PWA** — header/nav/footer (W!CE credit), manifest + service worker, app-like transitions.
+- [x] **5. App shell + PWA** — sticky header (desktop mega-menu + mobile sheet, marque/generation
+  nav), carbon footer with W!CE sheen credit + non-affiliation disclaimer, announcement strip,
+  theme provider (dark default), Sonner toaster, skip-link. PWA: `manifest.ts`, offline-shell
+  service worker (network-first navs, SWR assets, never-cache api/account/cart), offline fallback,
+  prod-only SW registration, generated placeholder icons. Premium carbon homepage with hero +
+  trust strip + generation-hub grids (internal-link mesh seeded). _(build green)_
 - [ ] **6. YMM fitment selector** — Year/Make/Model/(Engine) picker, saved vehicle, "fits your…" badges.
 - [ ] **7. Catalog / category / search** — faceted grids, canonicalized filters.
 - [ ] **8. Product detail page** — gallery, visible fitment table, trust signals, related parts.
