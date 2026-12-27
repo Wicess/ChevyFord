@@ -174,7 +174,7 @@ export const FOOTER_LINKS = {
     { label: "Shipping", href: "/policies/shipping" },
     { label: "Returns & Warranty", href: "/policies/returns" },
     { label: "Contact", href: "/contact" },
-    { label: "Track Order", href: "/account/orders" },
+    { label: "Track Order", href: "/account" },
   ],
   legal: [
     { label: "Privacy Policy", href: "/policies/privacy" },
