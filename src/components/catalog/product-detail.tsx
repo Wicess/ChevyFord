@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Car, PackageCheck, MapPin, ShieldCheck, RotateCcw, AlertTriangle } from "lucide-react";
+import { Car, PackageCheck, MapPin, ShieldCheck, RotateCcw, AlertTriangle, Truck } from "lucide-react";
 import type { Part, PartCategory, PartImage, Fitment, Vehicle } from "@prisma/client";
 import { formatPrice } from "@/lib/utils";
 import { TRADEMARK_DISCLAIMER } from "@/lib/constants";
@@ -142,9 +142,14 @@ export function ProductDetail({
             />
           </div>
 
-          {/* Trust row */}
+          {/* Trust row — only claim "verified fitment" when fitment data exists;
+              otherwise show a neutral signal so we never overstate. */}
           <div className="mt-6 grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-4 text-sm">
-            <Trust icon={PackageCheck} text="Verified fitment" />
+            {part.fitments.length > 0 ? (
+              <Trust icon={PackageCheck} text="Verified fitment" />
+            ) : (
+              <Trust icon={Truck} text="Fast US dispatch" />
+            )}
             <Trust icon={MapPin} text="Ships to all 50 states" />
             <Trust icon={ShieldCheck} text="Inspected & guaranteed" />
             <Trust icon={RotateCcw} text="Hassle-free returns" />
