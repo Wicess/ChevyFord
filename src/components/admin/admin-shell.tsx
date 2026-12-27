@@ -30,6 +30,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; area: string };
 // user may see; items whose area isn't granted are filtered out.
 const NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, area: "dashboard" },
+  { href: "/admin/analytics", label: "Analytics", icon: Activity, area: "dashboard" },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart, area: "orders" },
   { href: "/admin/parts", label: "Catalog", icon: Package, area: "catalog" },
   { href: "/admin/customers", label: "Customers", icon: Users, area: "customers" },

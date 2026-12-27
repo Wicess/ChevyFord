@@ -168,7 +168,21 @@ footer credit.
       EmailCampaign model) and the invoice/PNG builder — both fold into a later
       phase. Idle-pause auto-refresh is moot: every admin page is static
       server-render with no polling (cost-safe by construction).
-- [ ] **21. Analytics / CRM + alerts** — visitor stitching, bot filter, ntfy/Telegram, GA4 + Clarity.
+- [x] **21. Analytics / CRM + alerts** — visitor stitching, bot filter, ntfy/Telegram, GA4 + Clarity.
+      lib/analytics (recordPageView upserts a Visitor by the durable amp_sid cookie
+      + inserts a PageView; linkVisitorEmail stitches email from checkout) +
+      lib/bot-detection (UA filter). Client PageTracker beacon fires ONE /api/track
+      POST per real navigation (sendBeacon), skips /admin, captures UTM via
+      window.location.search for campaign attribution; the route reads Vercel geo
+      headers (x-vercel-ip-*, NOT an analytics package per the cost rule) and writes
+      in after() so it never blocks. Owner alerts: new order now fires ntfy/Telegram
+      with a deep link (after()); chat already alerts. /admin/analytics (7-day views,
+      unique visitors, orders, top pages, top referrers) + existing /admin/visitors
+      and /admin/customers. NEON COST: tracking is client-driven on real navigation
+      so JS-less bots never touch Postgres, bots that do are UA-filtered, and there
+      are zero background timers/polls — the DB is woken only by genuine human
+      activity. DEFERRED (opt-in, needs keys/IDs): GA4 + Microsoft Clarity snippets,
+      PROXYCHECK VPN flagging (Visitor.isVpn wired, set false until keyed).
 - [ ] **22. Trust, policy & legal** — shipping/returns/warranty, non-affiliation disclaimer, CARB/off-road labels.
 
 ### Phase F — Launch

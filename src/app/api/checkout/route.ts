@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { after } from "next/server";
 import { z } from "zod";
 import { repriceCart, createOrder } from "@/lib/checkout";
 import { US_STATE_CODES } from "@/lib/us-states";
+import { alertOwner } from "@/lib/alerts";
+import { linkVisitorEmail } from "@/lib/analytics";
+import { formatPrice } from "@/lib/utils";
+import { SITE_URL } from "@/lib/constants";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,6 +69,19 @@ export async function POST(req: NextRequest) {
     },
     priced,
     sessionId,
+  });
+
+  // Non-blocking: alert the owner and stitch this email to the visitor row so
+  // chat + analytics recognise the person later. Runs after the response.
+  after(async () => {
+    await Promise.allSettled([
+      alertOwner({
+        title: `New order · ${order.number}`,
+        message: `${formatPrice(priced.totalCents)} from ${email}. Send payment details.\n${SITE_URL}/admin/orders/${order.number}`,
+        tags: ["moneybag"],
+      }),
+      linkVisitorEmail(sessionId, email),
+    ]);
   });
 
   return NextResponse.json({
