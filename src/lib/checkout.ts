@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { featureFlags } from "@/lib/env";
 import { SHIPPING_RATES } from "@/lib/constants";
+import { getShippingRates } from "@/lib/store-settings";
 
 /**
  * Server-authoritative checkout. Prices, stock and shipping are always
@@ -31,10 +32,14 @@ export type Repriced = {
   dropped: string[]; // slugs that were unavailable
 };
 
-export function computeShippingCents(subtotalCents: number, oversized: boolean): number {
-  if (oversized) return SHIPPING_RATES.freight_cents;
-  if (subtotalCents >= SHIPPING_RATES.free_threshold_cents) return 0;
-  return SHIPPING_RATES.standard_cents;
+export function computeShippingCents(
+  subtotalCents: number,
+  oversized: boolean,
+  rates: { freight_cents: number; free_threshold_cents: number; standard_cents: number } = SHIPPING_RATES,
+): number {
+  if (oversized) return rates.freight_cents;
+  if (subtotalCents >= rates.free_threshold_cents) return 0;
+  return rates.standard_cents;
 }
 
 export async function repriceCart(items: CartLine[]): Promise<Repriced> {
@@ -79,7 +84,8 @@ export async function repriceCart(items: CartLine[]): Promise<Repriced> {
   }
 
   const subtotalCents = lines.reduce((n, l) => n + l.priceCents * l.quantity, 0);
-  const shippingCents = lines.length ? computeShippingCents(subtotalCents, oversized) : 0;
+  const rates = await getShippingRates();
+  const shippingCents = lines.length ? computeShippingCents(subtotalCents, oversized, rates) : 0;
   const taxCents = 0; // sales tax reconciled at fulfillment (no processor in-line)
   return {
     lines,
