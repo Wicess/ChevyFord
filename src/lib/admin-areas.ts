@@ -30,7 +30,6 @@ export const ADMIN_AREAS: AdminArea[] = [
   { slug: "visitors", label: "Visitors", prefixes: ["/admin/visitors"] },
   { slug: "content", label: "Blog & Content", prefixes: ["/admin/blog", "/admin/announcements"] },
   { slug: "newsletter", label: "Newsletter", prefixes: ["/admin/newsletter"] },
-  { slug: "campaigns", label: "Email & Campaigns", prefixes: ["/admin/email-campaigns"] },
   // "settings" matches /admin/settings but NOT /admin/settings/payments —
   // that longer prefix belongs to the "payments" area (longest match wins).
   { slug: "settings", label: "Settings", prefixes: ["/admin/settings"] },

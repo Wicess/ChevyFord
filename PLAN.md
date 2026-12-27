@@ -150,7 +150,24 @@ footer credit.
       the deployed Vercel preview (Steps 23/25).
 
 ### Phase E — Admin, analytics, trust (full WHAM parity)
-- [ ] **20. Admin back-office** — orders+invoice, payments config, catalog/fitment CRUD, CRM, chat, blog, analytics, reviews, settings, RBAC.
+- [x] **20. Admin back-office** — orders+invoice, payments config, catalog/fitment CRUD, CRM, chat, blog, analytics, reviews, settings, RBAC.
+      Auth.js v5 (JWT, 90-day sliding) + Credentials provider; Upstash brute-force
+      rate-limit (no-op without it); scripts/create-admin bootstraps the owner
+      SUPERADMIN. RBAC via lib/admin-areas (SUPERADMIN=all, ADMIN=all but
+      /admin/users, STAFF=granted areas) + lib/admin-guard; edge middleware does a
+      cheap cookie-presence gate, the (panel) layout does real enforcement; login
+      escapes the panel via a route group. Areas built: dashboard (KPIs + recent
+      orders), orders (full manual-rail lifecycle: send/mark-paid/reject, status
+      workflow, carrier+tracking — temp ADMIN_PASSWORD bearer on the confirm route
+      replaced by requireAdmin), catalog + per-part fitment CRUD, payments config
+      (manual rails + Stripe status), settings (admin-editable shipping via
+      lib/store-settings *FromSettings pattern), team/RBAC users, review
+      moderation, blog CMS (list/create/edit metadata+body+publish), newsletter,
+      visitors (sessions + pageviews + VPN flag), customers (deduped from orders),
+      chat inbox (threads + reply/archive). DEFERRED: email campaigns (needs an
+      EmailCampaign model) and the invoice/PNG builder — both fold into a later
+      phase. Idle-pause auto-refresh is moot: every admin page is static
+      server-render with no polling (cost-safe by construction).
 - [ ] **21. Analytics / CRM + alerts** — visitor stitching, bot filter, ntfy/Telegram, GA4 + Clarity.
 - [ ] **22. Trust, policy & legal** — shipping/returns/warranty, non-affiliation disclaimer, CARB/off-road labels.
 

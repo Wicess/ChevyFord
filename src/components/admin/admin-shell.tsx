@@ -12,7 +12,6 @@ import {
   Activity,
   FileText,
   Mail,
-  Send,
   CreditCard,
   Settings,
   ShieldCheck,
@@ -38,7 +37,6 @@ const NAV: NavItem[] = [
   { href: "/admin/visitors", label: "Visitors", icon: Activity, area: "visitors" },
   { href: "/admin/blog", label: "Content", icon: FileText, area: "content" },
   { href: "/admin/newsletter", label: "Newsletter", icon: Mail, area: "newsletter" },
-  { href: "/admin/email-campaigns", label: "Campaigns", icon: Send, area: "campaigns" },
   { href: "/admin/settings/payments", label: "Payments", icon: CreditCard, area: "payments" },
   { href: "/admin/settings", label: "Settings", icon: Settings, area: "settings" },
 ];
