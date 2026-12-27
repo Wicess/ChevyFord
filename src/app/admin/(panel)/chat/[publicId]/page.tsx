@@ -58,17 +58,27 @@ export default async function ChatThreadPage({
                       : "bg-muted",
                 )}
               >
-                {m.body}
                 {m.attachmentUrl ? (
                   <a
                     href={m.attachmentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 block underline"
+                    className="block"
                   >
-                    {m.attachmentName ?? "Attachment"}
+                    {m.attachmentType?.startsWith("image/") ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={m.attachmentUrl}
+                        alt={m.attachmentName ?? "Attachment"}
+                        className="mb-1 max-h-72 w-full rounded-md border object-contain"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="mb-1 block underline">{m.attachmentName ?? "Attachment"}</span>
+                    )}
                   </a>
                 ) : null}
+                {m.body?.trim() ? <span className="whitespace-pre-wrap">{m.body}</span> : null}
               </div>
             ))
         )}
