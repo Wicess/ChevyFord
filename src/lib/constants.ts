@@ -26,6 +26,16 @@ export const SITE_DOMAIN = SITE_URL.replace(/^https?:\/\//, "").replace(/\/.*$/,
 export const CONTACT_EMAIL =
   process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? `support@${SITE_DOMAIN}`;
 
+/**
+ * Origin that serves product/hero imagery (public Cloudflare R2 bucket). Not a
+ * secret — it already appears in every public image URL. Used only to emit a
+ * `<link rel="preconnect">` so the LCP image handshake starts early. Override
+ * with NEXT_PUBLIC_IMAGE_ORIGIN if the bucket's public host ever changes.
+ */
+export const IMAGE_ORIGIN =
+  process.env.NEXT_PUBLIC_IMAGE_ORIGIN ??
+  "https://pub-f4b3c28014ff46cbaad726e175bae601.r2.dev";
+
 /** Brand promise / positioning line. */
 export const BRAND_PROMISE =
   "The right parts. The right fit. The confidence to keep your muscle on the road.";

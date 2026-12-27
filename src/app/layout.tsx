@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Oswald, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
-import { SITE, SITE_URL } from "@/lib/constants";
+import { SITE, SITE_URL, IMAGE_ORIGIN } from "@/lib/constants";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Header } from "@/components/layout/header";
@@ -87,6 +87,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Start the TLS handshake to the image CDN before the LCP hero image
+            is requested — shaves the connection cost off the largest paint. */}
+        <link rel="preconnect" href={IMAGE_ORIGIN} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href={IMAGE_ORIGIN} />
+      </head>
       <body className={`${sans.variable} ${display.variable} ${mono.variable} font-sans`}>
         <JsonLd data={graph(organizationSchema(), websiteSchema())} />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
