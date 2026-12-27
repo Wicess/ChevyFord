@@ -7,6 +7,7 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { RegisterSW } from "@/components/pwa/register-sw";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { JsonLd } from "@/components/seo/json-ld";
 import { graph, organizationSchema, websiteSchema } from "@/lib/schema";
 import "./globals.css";
@@ -103,6 +104,7 @@ export default function RootLayout({
             <Footer />
           </div>
           <Toaster position="top-center" richColors closeButton />
+          <ChatWidget />
           <RegisterSW />
         </ThemeProvider>
       </body>

@@ -33,6 +33,20 @@ export function middleware(req: NextRequest) {
 
   const res = NextResponse.next();
 
+  // ── Durable anonymous session id ────────────────────────────────────────
+  // The stable key behind chat identity, cart stitching and visitor analytics.
+  // Set once and refreshed on each visit (180-day rolling). httpOnly: only the
+  // server reads it; the browser just carries it on same-origin fetches.
+  const existing = req.cookies.get("amp_sid")?.value;
+  const sid = existing && existing.length >= 8 ? existing : crypto.randomUUID();
+  res.cookies.set("amp_sid", sid, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 180,
+  });
+
   const host = req.headers.get("host")?.split(":")[0]?.toLowerCase() ?? "";
   const isLocal = host === "localhost" || host === "127.0.0.1" || host.endsWith(".local");
   const isCanonical = host === SITE_DOMAIN.toLowerCase();
