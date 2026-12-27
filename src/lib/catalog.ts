@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { Prisma, PartCondition } from "@prisma/client";
 import { db } from "@/lib/db";
 import { featureFlags } from "@/lib/env";
@@ -8,7 +9,18 @@ import { MAKES, PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
 /**
  * Public catalog queries. Visibility is gated: only `active` (owner-approved)
  * parts are public, unless CATALOG_PREVIEW is on (private draft preview).
+ *
+ * Read paths are wrapped in `unstable_cache` (5-min TTL + tags). This serves
+ * two goals at once: pages render from cache instead of hitting Postgres on
+ * every view (faster), and Neon stays suspended far longer (lower bill). Admin
+ * part edits bust the cache via revalidateTag(PARTS_TAG / partTag(slug)); the
+ * TTL is the safety net for out-of-band DB changes (e.g. the go-live script).
+ * Only date-free selects are cached — unstable_cache JSON-serializes results,
+ * and nothing downstream reads Date fields off these rows.
  */
+export const PARTS_TAG = "parts";
+export const partTag = (slug: string) => `part:${slug}`;
+const CATALOG_TTL = 300;
 export function visibilityWhere(): Prisma.PartWhereInput {
   return featureFlags.catalogPreview ? {} : { active: true };
 }
@@ -156,64 +168,89 @@ export async function listParts(opts: ListOpts): Promise<{
   pageSize: number;
   totalPages: number;
 }> {
-  const page = Math.max(1, opts.page ?? 1);
-  const pageSize = opts.pageSize ?? PAGE_SIZE;
-  const where = buildWhere(opts);
+  return unstable_cache(
+    async () => {
+      const page = Math.max(1, opts.page ?? 1);
+      const pageSize = opts.pageSize ?? PAGE_SIZE;
+      const where = buildWhere(opts);
 
-  const [rows, total] = await Promise.all([
-    db.part.findMany({
-      where,
-      orderBy: orderBy(opts.sort),
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      select: PART_CARD_SELECT,
-    }),
-    db.part.count({ where }),
-  ]);
+      const [rows, total] = await Promise.all([
+        db.part.findMany({
+          where,
+          orderBy: orderBy(opts.sort),
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          select: PART_CARD_SELECT,
+        }),
+        db.part.count({ where }),
+      ]);
 
-  const parts: PartCard[] = rows.map(toPartCard);
-
-  return { parts, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+      const parts: PartCard[] = rows.map(toPartCard);
+      return { parts, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+    },
+    ["listParts", JSON.stringify(opts)],
+    { tags: [PARTS_TAG], revalidate: CATALOG_TTL },
+  )();
 }
 
 export async function getPartBySlug(slug: string) {
-  const part = await db.part.findFirst({
-    where: { slug, ...visibilityWhere() },
-    include: {
-      category: true,
-      images: { orderBy: { position: "asc" } },
-      fitments: {
-        include: { vehicle: true },
-        orderBy: [{ vehicle: { make: "asc" } }, { vehicle: { model: "asc" } }, { vehicle: { year: "desc" } }],
-      },
-    },
-  });
-  return part;
+  return unstable_cache(
+    () =>
+      db.part.findFirst({
+        where: { slug, ...visibilityWhere() },
+        include: {
+          category: true,
+          images: { orderBy: { position: "asc" } },
+          fitments: {
+            include: { vehicle: true },
+            orderBy: [
+              { vehicle: { make: "asc" } },
+              { vehicle: { model: "asc" } },
+              { vehicle: { year: "desc" } },
+            ],
+          },
+        },
+      }),
+    ["getPartBySlug", slug],
+    { tags: [PARTS_TAG, partTag(slug)], revalidate: CATALOG_TTL },
+  )();
 }
 
 export async function getRelatedParts(partId: string, categoryId: string | null, limit = 4) {
   if (!categoryId) return [];
-  const rows = await db.part.findMany({
-    where: { ...visibilityWhere(), categoryId, NOT: { id: partId } },
-    take: limit,
-    orderBy: { createdAt: "desc" },
-    select: PART_CARD_SELECT,
-  });
-  return rows.map(toPartCard);
+  return unstable_cache(
+    async () => {
+      const rows = await db.part.findMany({
+        where: { ...visibilityWhere(), categoryId, NOT: { id: partId } },
+        take: limit,
+        orderBy: { createdAt: "desc" },
+        select: PART_CARD_SELECT,
+      });
+      return rows.map(toPartCard);
+    },
+    ["getRelatedParts", partId, categoryId ?? "", String(limit)],
+    { tags: [PARTS_TAG], revalidate: CATALOG_TTL },
+  )();
 }
 
 /** Categories that actually have visible parts, with counts (for filter UI). */
 export async function getCategoriesWithCounts() {
-  const cats = await db.partCategory.findMany({ orderBy: { name: "asc" } });
-  const counts = await db.part.groupBy({
-    by: ["categoryId"],
-    where: visibilityWhere(),
-    _count: { _all: true },
-  });
-  const countMap = new Map(counts.map((c) => [c.categoryId, c._count._all]));
-  return cats
-    .map((c) => ({ name: c.name, slug: c.slug, count: countMap.get(c.id) ?? 0 }))
-    .filter((c) => c.count > 0);
+  return unstable_cache(
+    async () => {
+      const cats = await db.partCategory.findMany({ orderBy: { name: "asc" } });
+      const counts = await db.part.groupBy({
+        by: ["categoryId"],
+        where: visibilityWhere(),
+        _count: { _all: true },
+      });
+      const countMap = new Map(counts.map((c) => [c.categoryId, c._count._all]));
+      return cats
+        .map((c) => ({ name: c.name, slug: c.slug, count: countMap.get(c.id) ?? 0 }))
+        .filter((c) => c.count > 0);
+    },
+    ["getCategoriesWithCounts"],
+    { tags: [PARTS_TAG], revalidate: CATALOG_TTL },
+  )();
 }
 
 /* ---- segment resolution for /parts/[seg] ---- */

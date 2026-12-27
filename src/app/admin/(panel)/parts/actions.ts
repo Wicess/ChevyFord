@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/auth";
+import { PARTS_TAG } from "@/lib/catalog";
 
 function cents(v: FormDataEntryValue | null): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -52,6 +53,7 @@ export async function updatePartAction(formData: FormData) {
   revalidatePath("/admin/parts");
   const slug = String(formData.get("slug") ?? "");
   if (slug) revalidatePath(`/parts/${slug}`);
+  revalidateTag(PARTS_TAG); // bust the public catalog read cache
 }
 
 /** Quick active/draft toggle from the list. */
@@ -61,6 +63,7 @@ export async function togglePartActiveAction(formData: FormData) {
   const next = formData.get("active") === "true";
   await db.part.update({ where: { id }, data: { active: next } });
   revalidatePath("/admin/parts");
+  revalidateTag(PARTS_TAG);
 }
 
 export async function addFitmentAction(formData: FormData) {
@@ -76,6 +79,7 @@ export async function addFitmentAction(formData: FormData) {
     update: { notes },
   });
   revalidatePath(`/admin/parts/${partId}/edit`);
+  revalidateTag(PARTS_TAG); // fitment changes affect the public part + hub pages
 }
 
 export async function removeFitmentAction(formData: FormData) {
@@ -84,4 +88,5 @@ export async function removeFitmentAction(formData: FormData) {
   const partId = String(formData.get("partId") ?? "");
   await db.fitment.delete({ where: { id } });
   revalidatePath(`/admin/parts/${partId}/edit`);
+  revalidateTag(PARTS_TAG);
 }
