@@ -198,7 +198,18 @@ footer credit.
       claims rule). CARB EO# is editable per part in admin; shown as off-road badge.
 
 ### Phase F — Launch
-- [ ] **23. Provision infra + first deploy** — Neon ✓, R2 (write pending), Vercel; seed real catalog; preview.
+- [~] **23. Provision infra + first deploy** — Neon ✓, R2 (write pending), Vercel; seed real catalog; preview.
+      DONE (2026-12-27): Neon live + schema confirmed in sync (prisma db push → "already
+      in sync"); catalog taken LIVE — all 64 parts activated via scripts/go-live.ts (all
+      sellable: price + >=1 image; 2 have no fitment rows, live but off the vehicle hubs);
+      owner SUPERADMIN bootstrapped (scripts/create-admin, owner@americanmusclepartsdirect.com).
+      Production build green against the real DB — SSG prerender of generation hubs + sitemap
+      hit live Neon successfully, confirming real data renders through the prod pipeline.
+      Images serve from the public R2 URL baked into each image row (no R2 keys needed to
+      serve; keys only needed for new uploads). BLOCKED on creds: the Vercel deploy itself —
+      no VERCEL_TOKEN / .vercel in the env — waits with Step 24 (domain) and Step 25. Env the
+      Vercel project will need: DATABASE_URL, DIRECT_URL, AUTH_SECRET, NEXT_PUBLIC_SITE_URL,
+      + optional service keys (R2 upload, Upstash, Resend, ntfy/Telegram, Stripe).
 - [ ] **24. Domain + email** — custom domain DNS, SITE_URL, Resend/Brevo + SPF/DKIM/DMARC, transactional emails.
 - [ ] **25. Final QA + go-live + indexing** — full gate, submit GSC/Bing/Merchant Center, IndexNow, flip live.
 
