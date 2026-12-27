@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { sendCustomerMessage } from "@/lib/chat";
+import { sendContactEmails } from "@/lib/email";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -45,6 +46,13 @@ export async function POST(req: NextRequest) {
 
   const body = subject ? `[${subject}]\n${message}` : message;
   await sendCustomerMessage({ body, email, name });
+
+  // Also email the sender an acknowledgement and notify the owner. Non-blocking;
+  // no-ops until Resend is configured. The chat/admin-inbox path above always
+  // works, so email is purely additive.
+  after(async () => {
+    await sendContactEmails({ name, email, subject, message });
+  });
 
   return NextResponse.json({ ok: true });
 }

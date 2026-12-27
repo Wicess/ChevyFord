@@ -203,9 +203,65 @@ export async function sendCustomerMessage(input: {
   return { publicId: thread.publicId };
 }
 
+/**
+ * Deliver an OUTBOUND message from the shop into a customer's thread, addressed
+ * by order email (+ optional cart session). Used to drop the order confirmation
+ * and the invoice image into chat right after checkout, so the customer keeps a
+ * durable copy in the same thread as any live conversation (unified by email).
+ * Bumps THEIR unread counter and fires no owner alert — this is shop → customer.
+ * Takes identity explicitly, so it works from a background task with no request
+ * cookies. Never throws into the caller (wrap in allSettled). */
+export async function postShopMessage(input: {
+  email?: string | null;
+  sessionId?: string | null;
+  name?: string | null;
+  body: string;
+  attachmentUrl?: string | null;
+  attachmentType?: string | null;
+  attachmentName?: string | null;
+  sender?: "ADMIN" | "SYSTEM";
+}): Promise<{ publicId: string }> {
+  const identity: ChatIdentity = {
+    sessionId: input.sessionId ?? null,
+    userId: null,
+    email: (input.email ?? "").trim().toLowerCase() || null,
+    name: input.name ?? null,
+  };
+  const thread = await getOrCreateThread(identity, { email: input.email, name: input.name });
+
+  await db.$transaction([
+    db.chatMessage.create({
+      data: {
+        threadId: thread.id,
+        sender: input.sender ?? "ADMIN",
+        body: input.body.trim().slice(0, 4000) || " ",
+        attachmentUrl: input.attachmentUrl ?? null,
+        attachmentType: input.attachmentType ?? null,
+        attachmentName: input.attachmentName ?? null,
+      },
+    }),
+    db.chatThread.update({
+      where: { id: thread.id },
+      data: { lastMessageAt: new Date(), unreadForCustomer: { increment: 1 } },
+    }),
+  ]);
+
+  return { publicId: thread.publicId };
+}
+
+export type PollMessage = {
+  id: string;
+  sender: string;
+  body: string;
+  createdAt: string;
+  attachmentUrl: string | null;
+  attachmentType: string | null;
+  attachmentName: string | null;
+};
+
 export type PollResult = {
   publicId: string;
-  messages: { id: string; sender: string; body: string; createdAt: string }[];
+  messages: PollMessage[];
 };
 
 /** The customer's view of their own thread. Marks the admin's messages as read
@@ -226,7 +282,15 @@ export async function pollCustomerThread(): Promise<PollResult> {
     where: { threadId: thread.id, deletedAt: null },
     orderBy: { createdAt: "asc" },
     take: 200,
-    select: { id: true, sender: true, body: true, createdAt: true },
+    select: {
+      id: true,
+      sender: true,
+      body: true,
+      createdAt: true,
+      attachmentUrl: true,
+      attachmentType: true,
+      attachmentName: true,
+    },
   });
 
   await db.chatThread.update({
@@ -241,6 +305,9 @@ export async function pollCustomerThread(): Promise<PollResult> {
       sender: m.sender,
       body: m.body,
       createdAt: m.createdAt.toISOString(),
+      attachmentUrl: m.attachmentUrl,
+      attachmentType: m.attachmentType,
+      attachmentName: m.attachmentName,
     })),
   };
 }

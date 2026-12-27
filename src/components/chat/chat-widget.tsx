@@ -5,7 +5,15 @@ import { usePathname } from "next/navigation";
 import { MessageCircle, X, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Msg = { id: string; sender: string; body: string; createdAt: string };
+type Msg = {
+  id: string;
+  sender: string;
+  body: string;
+  createdAt: string;
+  attachmentUrl?: string | null;
+  attachmentType?: string | null;
+  attachmentName?: string | null;
+};
 
 const POLL_MS = 6000;
 
@@ -149,7 +157,23 @@ export function ChatWidget() {
                       : "rounded-bl-sm bg-muted",
                 )}
               >
-                {m.body}
+                {m.attachmentUrl ? (
+                  <a
+                    href={m.attachmentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={m.attachmentUrl}
+                      alt={m.attachmentName ?? "Attachment"}
+                      className="mb-1 max-h-72 w-full rounded-lg border border-border object-contain"
+                      loading="lazy"
+                    />
+                  </a>
+                ) : null}
+                {m.body?.trim() ? <span className="whitespace-pre-wrap">{m.body}</span> : null}
               </div>
             ))
           )}

@@ -5,6 +5,8 @@ import { repriceCart, createOrder } from "@/lib/checkout";
 import { US_STATE_CODES } from "@/lib/us-states";
 import { alertOwner } from "@/lib/alerts";
 import { linkVisitorEmail } from "@/lib/analytics";
+import { postShopMessage } from "@/lib/chat";
+import { sendOrderEmails } from "@/lib/email";
 import { formatPrice } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants";
 
@@ -71,9 +73,16 @@ export async function POST(req: NextRequest) {
     sessionId,
   });
 
-  // Non-blocking: alert the owner and stitch this email to the visitor row so
-  // chat + analytics recognise the person later. Runs after the response.
+  // Non-blocking post-checkout work (runs after the response is sent):
+  //  • alert the owner (ntfy/Telegram),
+  //  • stitch this email to the visitor row so chat + analytics recognise them,
+  //  • drop the confirmation + invoice IMAGE into the customer's chat thread
+  //    (unified by email) so they keep a durable copy, and
+  //  • email the customer (invoice attached) + the owner.
+  // Chat + invoice work with only DATABASE_URL; email no-ops until Resend is
+  // configured. Every branch is isolated so one failing can't affect the rest.
   after(async () => {
+    const invoiceUrl = `${SITE_URL}/orders/${order.number}/invoice`;
     await Promise.allSettled([
       alertOwner({
         title: `New order · ${order.number}`,
@@ -81,6 +90,17 @@ export async function POST(req: NextRequest) {
         tags: ["moneybag"],
       }),
       linkVisitorEmail(sessionId, email),
+      postShopMessage({
+        email,
+        sessionId,
+        name: shipping.fullName,
+        body: `Thanks for your order ${order.number}! Here's your invoice. We'll send payment details next — you can track everything at ${SITE_URL}/orders/${order.number}`,
+        attachmentUrl: invoiceUrl,
+        attachmentType: "image/png",
+        attachmentName: `invoice-${order.number}.png`,
+        sender: "ADMIN",
+      }),
+      sendOrderEmails(order.number),
     ]);
   });
 

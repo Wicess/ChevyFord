@@ -5,6 +5,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/auth";
 import { alertOwner } from "@/lib/alerts";
+import { postShopMessage } from "@/lib/chat";
+import { sendOrderEmails } from "@/lib/email";
+import { SITE_URL } from "@/lib/constants";
 
 const ORDER_STATUSES = [
   "PENDING",
@@ -60,6 +63,37 @@ export async function confirmPaymentAction(formData: FormData) {
 
   revalidatePath(`/admin/orders/${number}`);
   revalidatePath("/admin/orders");
+}
+
+/** Re-send the invoice to the customer: drops the invoice image into their chat
+ *  thread (unified by email) and re-sends the confirmation + admin emails. Lets
+ *  the owner push the invoice again (e.g. after editing the order, or if the
+ *  original send pre-dated email being configured). */
+export async function messageInvoiceAction(formData: FormData) {
+  await requireAdmin();
+  const number = String(formData.get("number") ?? "");
+
+  const order = await db.order.findUnique({
+    where: { number },
+    select: { number: true, email: true, sessionId: true, shipFullName: true },
+  });
+  if (!order) throw new Error("Order not found");
+
+  await Promise.allSettled([
+    postShopMessage({
+      email: order.email,
+      sessionId: order.sessionId,
+      name: order.shipFullName,
+      body: `Here's your invoice for order ${order.number}. Track it any time at ${SITE_URL}/orders/${order.number}`,
+      attachmentUrl: `${SITE_URL}/orders/${order.number}/invoice`,
+      attachmentType: "image/png",
+      attachmentName: `invoice-${order.number}.png`,
+      sender: "ADMIN",
+    }),
+    sendOrderEmails(order.number),
+  ]);
+
+  revalidatePath(`/admin/orders/${number}`);
 }
 
 /** Move an order through its fulfillment status. */

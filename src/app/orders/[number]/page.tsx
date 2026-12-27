@@ -105,8 +105,16 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
         </p>
       )}
 
-      <div className="mt-8 flex justify-center">
-        <Link href="/parts" className="text-sm font-medium text-primary hover:underline">
+      <div className="mt-6 flex flex-col items-center gap-3">
+        <a
+          href={`/orders/${order.number}/invoice`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          View / download invoice
+        </a>
+        <Link href="/parts" className="text-sm font-medium text-muted-foreground hover:text-foreground hover:underline">
           Continue shopping →
         </Link>
       </div>

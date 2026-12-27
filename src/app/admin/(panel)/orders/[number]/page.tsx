@@ -12,6 +12,7 @@ import {
   confirmPaymentAction,
   updateStatusAction,
   setTrackingAction,
+  messageInvoiceAction,
 } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -130,6 +131,31 @@ export default async function OrderDetailPage({
                 </p>
               </div>
             ) : null}
+          </div>
+
+          {/* Invoice */}
+          <div className="rounded-lg border bg-card p-4">
+            <h2 className="mb-2 font-display text-sm uppercase tracking-wide">Invoice</h2>
+            <p className="mb-3 text-xs text-muted-foreground">
+              Sent to the customer&apos;s chat and email automatically at checkout. Re-send it here
+              after edits, or if email was configured later.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={`/orders/${order.number}/invoice`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-accent"
+              >
+                Preview invoice
+              </a>
+              <form action={messageInvoiceAction}>
+                <input type="hidden" name="number" value={order.number} />
+                <Button type="submit" size="sm" variant="outline">
+                  Message invoice to customer
+                </Button>
+              </form>
+            </div>
           </div>
 
           {/* Payment */}
