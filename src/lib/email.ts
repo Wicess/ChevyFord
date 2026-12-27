@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { SITE, SITE_URL, SITE_DOMAIN, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import { formatPrice } from "@/lib/utils";
 import { loadInvoiceOrder, renderInvoicePngBuffer } from "@/lib/invoice";
+import { createOrderLoginToken } from "@/lib/order-login";
 
 /**
  * Transactional email over Resend. Degrades gracefully: with no RESEND_API_KEY
@@ -135,12 +136,16 @@ export async function sendOrderEmails(number: string): Promise<void> {
     .join("");
 
   const nextStep = PAY_NEXT[order.paymentDetailsState] ?? PAY_NEXT.AWAITING_DETAILS;
+  const accountUrl = `${SITE_URL}/account/login?token=${encodeURIComponent(
+    createOrderLoginToken(order.email),
+  )}`;
 
   const clientBody = `
 <h1 style="margin:0 0 6px;font-size:22px;">Thanks for your order</h1>
 <p style="margin:0 0 4px;font-size:15px;color:${MUTED};">Order <strong style="color:#15171c;">${order.number}</strong></p>
 <p style="margin:14px 0;font-size:15px;line-height:1.55;">${escapeHtml(nextStep)}</p>
 ${button(orderUrl, "View your order")}
+<p style="margin:0 0 14px;font-size:13px;"><a href="${accountUrl}" style="color:${TORCH};">Access your account &amp; all orders →</a></p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">${itemsRows}
 <tr><td style="padding:10px 0 0;font-size:14px;color:${MUTED};">Shipping</td><td style="padding:10px 0 0;font-size:14px;text-align:right;">${
     order.shippingCents === 0 ? "Free" : formatPrice(order.shippingCents)
@@ -202,6 +207,32 @@ ${SITE_URL}/admin/orders/${order.number}`;
       attachments,
     }),
   ]);
+}
+
+/** Email a passwordless sign-in link to the customer's account. The caller
+ *  creates the token (lib/order-login) and passes the full URL. Never throws. */
+export async function sendAccountLoginLink(email: string, loginUrl: string): Promise<void> {
+  const body = `
+<h1 style="margin:0 0 10px;font-size:20px;">Sign in to your account</h1>
+<p style="margin:0 0 4px;font-size:15px;line-height:1.55;">Use the button below to access your AMP Direct account — your orders, invoices and conversations. This link works for 14 days.</p>
+${button(loginUrl, "Open my account")}
+<p style="margin:14px 0 0;font-size:12px;color:${MUTED};">If you didn't request this, you can ignore this email — no one can access your account without the link.</p>`;
+
+  const text = `Sign in to your AMP Direct account:
+${loginUrl}
+
+This link works for 14 days. If you didn't request it, ignore this email.`;
+
+  await sendEmail({
+    to: email,
+    subject: "Your AMP Direct sign-in link",
+    html: layout({
+      title: "Sign in to your account",
+      preheader: "Your sign-in link for AMP Direct.",
+      body,
+    }),
+    text,
+  });
 }
 
 // ── Contact-form emails ───────────────────────────────────────────────────────

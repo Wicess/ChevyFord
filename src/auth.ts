@@ -6,7 +6,20 @@ import { db } from "@/lib/db";
 import { signInSchema } from "@/lib/validators";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 import { canAccessAdminPath, firstAllowedAdminPath } from "@/lib/admin-areas";
+import { verifyOrderLoginToken } from "@/lib/order-login";
 import type { UserRole } from "@prisma/client";
+
+/** Title-case an email local part into a display name, for the account greeting. */
+function nameFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "";
+  const words = local
+    .replace(/[._\-+]+/g, " ")
+    .replace(/\d+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 1);
+  return words.length ? words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ") : "Customer";
+}
 
 declare module "next-auth" {
   interface Session {
@@ -85,6 +98,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           image: user.image,
           role: user.role,
           adminAreas: user.adminAreas,
+        };
+      },
+    }),
+    // Passwordless customer sign-in. Accepts a server-signed, short-lived token
+    // (lib/order-login.ts) proving ownership of an email — issued at checkout and
+    // via "email me a sign-in link". The account is keyed by verified email, so
+    // there is no customer password. Role is always CUSTOMER (never admin), and
+    // the id is a `cust:` marker, not a User row (guests have no User record).
+    Credentials({
+      id: "order-session",
+      name: "Order sign-in",
+      credentials: { token: { label: "Token", type: "text" } },
+      async authorize(raw) {
+        const token = typeof raw?.token === "string" ? raw.token : null;
+        const email = verifyOrderLoginToken(token);
+        if (!email) return null;
+        return {
+          id: `cust:${email}`,
+          email,
+          name: nameFromEmail(email),
+          role: "CUSTOMER" as UserRole,
+          adminAreas: [],
         };
       },
     }),

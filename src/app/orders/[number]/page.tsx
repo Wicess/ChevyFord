@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
 import { offeredRailsForSubtotal } from "@/lib/payment-methods";
 import type { InstructionSnapshot } from "@/lib/payment-rails";
+import { createOrderLoginToken } from "@/lib/order-login";
 import { PaymentPanel } from "@/components/checkout/payment-panel";
 
 export const metadata: Metadata = {
@@ -39,6 +40,8 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
     order.paymentDetailsState === "REJECTED";
   const offeredRails = needsRail ? await offeredRailsForSubtotal(order.subtotalCents) : [];
   const snapshot = (order.paymentInstructions as unknown as InstructionSnapshot | null) ?? null;
+  // One-click, passwordless access to the full account for this buyer's email.
+  const accountLoginUrl = `/account/login?token=${encodeURIComponent(createOrderLoginToken(order.email))}`;
 
   return (
     <div className="container max-w-2xl py-10 md:py-14">
@@ -114,6 +117,9 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
         >
           View / download invoice
         </a>
+        <Link href={accountLoginUrl} className="text-sm font-medium text-primary hover:underline">
+          Access your account &amp; all orders
+        </Link>
         <Link href="/parts" className="text-sm font-medium text-muted-foreground hover:text-foreground hover:underline">
           Continue shopping →
         </Link>
