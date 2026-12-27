@@ -10,6 +10,8 @@ import { PartCard } from "./part-card";
 import type { PartCard as PartCardData } from "@/lib/catalog";
 import { JsonLd } from "@/components/seo/json-ld";
 import { graph, productSchema, breadcrumbSchema, type BreadcrumbItem } from "@/lib/schema";
+import { ProductReviews } from "@/components/reviews/product-reviews";
+import type { ReviewSummary } from "@/lib/reviews";
 
 type FullPart = Part & {
   category: PartCategory | null;
@@ -24,7 +26,15 @@ const CONDITION_LABEL: Record<string, string> = {
   USED: "Used",
 };
 
-export function ProductDetail({ part, related }: { part: FullPart; related: PartCardData[] }) {
+export function ProductDetail({
+  part,
+  related,
+  reviews,
+}: {
+  part: FullPart;
+  related: PartCardData[];
+  reviews: ReviewSummary;
+}) {
   const inStock = part.stock > 0;
   const onSale = part.compareAtCents != null && part.compareAtCents > part.priceCents;
   const specs = (part.specs ?? null) as Record<string, string> | null;
@@ -39,7 +49,12 @@ export function ProductDetail({ part, related }: { part: FullPart; related: Part
 
   return (
     <div className="container py-6 md:py-10">
-      <JsonLd data={graph(productSchema(part), breadcrumbSchema(crumbs))} />
+      <JsonLd
+        data={graph(
+          productSchema(part, { average: reviews.average, count: reviews.count }),
+          breadcrumbSchema(crumbs),
+        )}
+      />
       {/* Breadcrumb */}
       <nav className="mb-5 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1.5">
@@ -179,6 +194,9 @@ export function ProductDetail({ part, related }: { part: FullPart; related: Part
       <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted-foreground">
         {TRADEMARK_DISCLAIMER}
       </p>
+
+      {/* Reviews (owner-approved only) */}
+      <ProductReviews partSlug={part.slug} summary={reviews} />
 
       {/* Related */}
       {related.length > 0 && (

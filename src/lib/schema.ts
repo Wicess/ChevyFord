@@ -92,7 +92,10 @@ type ProductPart = {
 };
 
 /** Product + Offer + fitment (isAccessoryOrSparePartFor → Car). */
-export function productSchema(part: ProductPart) {
+export function productSchema(
+  part: ProductPart,
+  rating?: { average: number; count: number },
+) {
   // Distinct "year make model" fitment targets (capped so the payload stays lean).
   const seen = new Set<string>();
   const fitsFor: { "@type": "Car"; name: string }[] = [];
@@ -128,6 +131,16 @@ export function productSchema(part: ProductPart) {
   if (part.oemPartNumber) schema.sku = part.oemPartNumber;
   if (part.gtin) schema.gtin = part.gtin;
   if (fitsFor.length) schema.isAccessoryOrSparePartFor = fitsFor;
+  // Only emit a rating when real, owner-approved reviews exist — never fabricate.
+  if (rating && rating.count > 0) {
+    schema.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: rating.average.toFixed(1),
+      reviewCount: rating.count,
+      bestRating: "5",
+      worstRating: "1",
+    };
+  }
   return schema;
 }
 

@@ -30,6 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url("/blog"),
     url("/parts/chevrolet"),
     url("/parts/ford"),
+    url("/about"),
+    url("/contact"),
+    url("/policies/shipping"),
+    url("/policies/returns"),
+    url("/policies/privacy"),
+    url("/policies/terms"),
   ];
 
   // Published guides.

@@ -183,7 +183,19 @@ footer credit.
       are zero background timers/polls — the DB is woken only by genuine human
       activity. DEFERRED (opt-in, needs keys/IDs): GA4 + Microsoft Clarity snippets,
       PROXYCHECK VPN flagging (Visitor.isVpn wired, set false until keyed).
-- [ ] **22. Trust, policy & legal** — shipping/returns/warranty, non-affiliation disclaimer, CARB/off-road labels.
+- [x] **22. Trust, policy & legal** — shipping/returns/warranty, non-affiliation disclaimer, CARB/off-road labels.
+      Trust pages (all static, in the sitemap): /policies/shipping (ships all 50
+      states, free over $99, freight), /policies/returns (30-day + fitment
+      guarantee + warranty), /policies/privacy, /policies/terms (emissions/off-road
+      + trademark clauses), /about. /contact + ContactForm → /api/contact funnels
+      into the unified chat thread + owner alert (no separate silo). Non-affiliation
+      disclaimer already in footer + product pages; "Fits"/"Compatible" wording and
+      the off-road badge already on product pages. Reviews surface: lib/reviews
+      (APPROVED-only aggregate), /api/reviews (always PENDING → owner approves in
+      /admin/reviews, fires an alert), ProductReviews + star ReviewForm on every
+      product page, and productSchema now emits AggregateRating ONLY when real
+      approved reviews exist (never fabricated — matches the COA/no-unsupported-
+      claims rule). CARB EO# is editable per part in admin; shown as off-road badge.
 
 ### Phase F — Launch
 - [ ] **23. Provision infra + first deploy** — Neon ✓, R2 (write pending), Vercel; seed real catalog; preview.

@@ -9,6 +9,7 @@ import {
 import { PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { pageMeta, productSeoTitle } from "@/lib/seo";
+import { getPartReviews } from "@/lib/reviews";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
 import { ProductDetail } from "@/components/catalog/product-detail";
 
@@ -91,6 +92,9 @@ export default async function SegPage({
   // product
   const part = await getPartBySlug(seg);
   if (!part) notFound();
-  const related = await getRelatedParts(part.id, part.categoryId, 4);
-  return <ProductDetail part={part} related={related} />;
+  const [related, reviews] = await Promise.all([
+    getRelatedParts(part.id, part.categoryId, 4),
+    getPartReviews(part.id),
+  ]);
+  return <ProductDetail part={part} related={related} reviews={reviews} />;
 }
