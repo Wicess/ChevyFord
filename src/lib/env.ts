@@ -29,10 +29,13 @@ const envSchema = z.object({
   // Upstash Redis (rate-limit + cache). Degrades to no-op when absent.
   UPSTASH_REDIS_REST_URL: optionalUrl,
   UPSTASH_REDIS_REST_TOKEN: optionalString,
-  // Email (Resend). No-ops when absent.
-  RESEND_API_KEY: optionalString,
-  RESEND_FROM_EMAIL: optionalString,
-  RESEND_REPLY_TO: optionalString,
+  // Email (Brevo transactional API). No-ops when absent. BREVO_SENDER_EMAIL
+  // must be a sender/domain verified in Brevo. BREVO_SENDER_EMAIL accepts a
+  // bare address or a "Name <email>" lockup.
+  BREVO_API_KEY: optionalString,
+  BREVO_SENDER_EMAIL: optionalString,
+  BREVO_SENDER_NAME: optionalString,
+  BREVO_REPLY_TO: optionalString,
   // Stripe — the SECONDARY/backup card rail (manual rails are the default).
   // Checkout works with manual rails alone when these are unset.
   STRIPE_SECRET_KEY: optionalString,

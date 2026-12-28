@@ -1,5 +1,4 @@
 import "server-only";
-import { Resend } from "resend";
 import { env } from "@/lib/env";
 import { SITE, SITE_URL, SITE_DOMAIN, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import { formatPrice } from "@/lib/utils";
@@ -7,26 +6,36 @@ import { loadInvoiceOrder, renderInvoicePngBuffer } from "@/lib/invoice";
 import { createOrderLoginToken } from "@/lib/order-login";
 
 /**
- * Transactional email over Resend. Degrades gracefully: with no RESEND_API_KEY
- * every send is a no-op that returns `{ sent: false }`, so the whole order and
- * contact flow runs today on DATABASE_URL + AUTH_SECRET alone. The moment the
- * key + a verified sender domain are added, the same templates start delivering
- * — nothing else changes. Sends never throw into the request that triggered
- * them (callers run them in `after()` / allSettled).
+ * Transactional email over Brevo (Sendinblue) — its REST API, called with
+ * `fetch`, so there's no SDK/dependency and nothing extra in the bundle.
+ * Degrades gracefully: with no BREVO_API_KEY every send is a no-op that returns
+ * `{ sent: false }`, so the whole order and contact flow runs today on
+ * DATABASE_URL + AUTH_SECRET alone. The moment the key + a verified sender
+ * domain are added, the same templates start delivering — nothing else changes.
+ * Sends never throw into the request that triggered them (callers run them in
+ * `after()` / allSettled).
  */
 
 type Attachment = { filename: string; content: Buffer };
 
-let _client: Resend | null = null;
-function client(): Resend | null {
-  if (!env.RESEND_API_KEY) return null;
-  if (!_client) _client = new Resend(env.RESEND_API_KEY);
-  return _client;
+const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
+
+/** Sender identity for Brevo ({name,email}). BREVO_SENDER_EMAIL may be a bare
+ *  address or a "Name <email>" lockup; both parse. Must be a sender/domain
+ *  verified in Brevo or delivery is rejected. */
+function sender(): { name: string; email: string } {
+  const raw = env.BREVO_SENDER_EMAIL ?? `orders@${SITE_DOMAIN}`;
+  const m = raw.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  if (m) return { name: m[1] || env.BREVO_SENDER_NAME || SITE.name, email: m[2].trim() };
+  return { name: env.BREVO_SENDER_NAME ?? SITE.name, email: raw.trim() };
 }
 
-const FROM = env.RESEND_FROM_EMAIL ?? `${SITE.name} <orders@${SITE_DOMAIN}>`;
-const REPLY_TO = env.RESEND_REPLY_TO ?? SITE.email;
+const REPLY_TO = env.BREVO_REPLY_TO ?? SITE.email;
 const ADMIN_TO = env.ADMIN_EMAIL ?? SITE.email;
+
+function recipients(to: string | string[]): { email: string }[] {
+  return (Array.isArray(to) ? to : [to]).map((email) => ({ email }));
+}
 
 export async function sendEmail(opts: {
   to: string | string[];
@@ -36,21 +45,35 @@ export async function sendEmail(opts: {
   attachments?: Attachment[];
   replyTo?: string;
 }): Promise<{ sent: boolean }> {
-  const resend = client();
-  if (!resend) return { sent: false };
+  if (!env.BREVO_API_KEY) return { sent: false };
   try {
-    await resend.emails.send({
-      from: FROM,
-      to: opts.to,
-      replyTo: opts.replyTo ?? REPLY_TO,
-      subject: opts.subject,
-      html: opts.html,
-      text: opts.text,
-      attachments: opts.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
+    const res = await fetch(BREVO_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "api-key": env.BREVO_API_KEY,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: sender(),
+        to: recipients(opts.to),
+        replyTo: { email: opts.replyTo ?? REPLY_TO },
+        subject: opts.subject,
+        htmlContent: opts.html,
+        textContent: opts.text,
+        ...(opts.attachments?.length
+          ? {
+              attachment: opts.attachments.map((a) => ({
+                name: a.filename,
+                content: a.content.toString("base64"),
+              })),
+            }
+          : {}),
+      }),
     });
-    return { sent: true };
+    // best-effort; on failure the owner still has ntfy/Telegram alerts + inbox.
+    return { sent: res.ok };
   } catch {
-    // best-effort; the owner still has ntfy/Telegram alerts + the admin inbox.
     return { sent: false };
   }
 }
