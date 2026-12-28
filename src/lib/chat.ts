@@ -198,6 +198,7 @@ export async function sendCustomerMessage(input: {
     title: `New chat · ${thread.name ?? thread.publicId}`,
     message: `${body.slice(0, 160)}\n${SITE_URL}/admin/chat/${thread.publicId}`,
     tags: ["speech_balloon"],
+    channel: "chat",
   });
 
   return { publicId: thread.publicId };

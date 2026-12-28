@@ -41,8 +41,11 @@ const envSchema = z.object({
   STRIPE_SECRET_KEY: optionalString,
   STRIPE_WEBHOOK_SECRET: optionalString,
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optionalString,
-  // Owner alert channels — both optional, both no-op without config.
+  // Owner alert channels — all optional, each no-ops without config. Two ntfy
+  // topics, never shared: NTFY_TOPIC = orders, NTFY_TOPIC_CHAT = live chat (so
+  // each can carry its own ringtone/priority). Chat never falls back to orders.
   NTFY_TOPIC: optionalString,
+  NTFY_TOPIC_CHAT: optionalString,
   TELEGRAM_BOT_TOKEN: optionalString,
   TELEGRAM_CHAT_ID: optionalString,
   // Canonical public origin. Set this to relocate the whole site to a new
