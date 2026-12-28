@@ -44,6 +44,13 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   robots: { index: true, follow: true },
+  // Search-engine ownership verification. `google` emits the
+  // google-site-verification meta; Bing's token goes through `other` as
+  // msvalidate.01. Both render into <head> on every page.
+  verification: {
+    google: "rsJr9tfF8qaH0RkKjoM6gbbKVRB_86aIOG2Xg9qslk8",
+    other: { "msvalidate.01": "A8C9495020F192A25CD68B7F02D73D38" },
+  },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
