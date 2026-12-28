@@ -1,7 +1,9 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { env, featureFlags } from "@/lib/env";
 import { formatPrice } from "@/lib/utils";
+import { SETTINGS_TAG } from "@/lib/store-settings";
 import {
   MANUAL_RAIL_KEYS,
   type ManualRailKey,
@@ -105,25 +107,34 @@ export const DEFAULT_MANUAL_RAILS: ManualRailConfig[] = [
 
 /** Read the saved manual-rail config, merged over the canonical defaults. */
 export async function getManualRails(): Promise<ManualRailConfig[]> {
-  let saved: Partial<Record<ManualRailKey, Partial<ManualRailConfig>>> = {};
-  try {
-    const row = await db.setting.findUnique({ where: { key: RAILS_SETTING_KEY } });
-    if (row?.value && typeof row.value === "object") {
-      saved = row.value as typeof saved;
-    }
-  } catch {
-    // DB unavailable → fall back to defaults so the page still renders.
-  }
-  return DEFAULT_MANUAL_RAILS.map((d) => {
-    const s = saved[d.key] ?? {};
-    return {
-      ...d,
-      ...s,
-      key: d.key, // key is never overridable
-      minSubtotalCents:
-        typeof s.minSubtotalCents === "number" ? s.minSubtotalCents : d.minSubtotalCents,
-    };
-  }).sort((a, b) => a.sortOrder - b.sortOrder);
+  // Cached (SETTINGS_TAG) so checkout/order pages read rails from cache instead
+  // of waking Neon on every view; saveManualRails busts the tag. All fields are
+  // plain JSON (no Date), so caching is serialize-safe.
+  return unstable_cache(
+    async () => {
+      let saved: Partial<Record<ManualRailKey, Partial<ManualRailConfig>>> = {};
+      try {
+        const row = await db.setting.findUnique({ where: { key: RAILS_SETTING_KEY } });
+        if (row?.value && typeof row.value === "object") {
+          saved = row.value as typeof saved;
+        }
+      } catch {
+        // DB unavailable → fall back to defaults so the page still renders.
+      }
+      return DEFAULT_MANUAL_RAILS.map((d) => {
+        const s = saved[d.key] ?? {};
+        return {
+          ...d,
+          ...s,
+          key: d.key, // key is never overridable
+          minSubtotalCents:
+            typeof s.minSubtotalCents === "number" ? s.minSubtotalCents : d.minSubtotalCents,
+        };
+      }).sort((a, b) => a.sortOrder - b.sortOrder);
+    },
+    ["getManualRails"],
+    { tags: [SETTINGS_TAG], revalidate: 300 },
+  )();
 }
 
 /** Persist the manual-rail config (admin). Keyed by rail. */

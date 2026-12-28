@@ -78,6 +78,28 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
+      {
+        // Brand logos, OG card and PWA/app icons are fixed-name static assets
+        // that change rarely. Cache them hard at the CDN + browser so repeat
+        // views skip the request entirely (faster loads); stale-while-revalidate
+        // lets a logo swap propagate within a day without a hard-coded hash.
+        source: "/brand/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/icons/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
     ];
   },
 };

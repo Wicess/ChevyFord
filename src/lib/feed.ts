@@ -1,6 +1,7 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
-import { visibilityWhere } from "@/lib/catalog";
+import { visibilityWhere, PARTS_TAG } from "@/lib/catalog";
 import { SITE_URL, SITE } from "@/lib/constants";
 
 /**
@@ -40,6 +41,16 @@ const GOOGLE_CONDITION: Record<string, FeedProduct["condition"]> = {
 };
 
 export async function getFeedProducts(): Promise<FeedProduct[]> {
+  // Crawlers (Merchant Center, AI agents) refetch the feed on their own
+  // schedule; cache it (30 min) so each hit doesn't wake Neon. Part edits bust
+  // PARTS_TAG. Output is plain JSON (no Date), so caching is serialize-safe.
+  return unstable_cache(getFeedProductsUncached, ["getFeedProducts"], {
+    tags: [PARTS_TAG],
+    revalidate: 1800,
+  })();
+}
+
+async function getFeedProductsUncached(): Promise<FeedProduct[]> {
   const rows = await db.part.findMany({
     where: { ...visibilityWhere(), priceCents: { gt: 0 } },
     orderBy: { updatedAt: "desc" },

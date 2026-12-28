@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/auth";
 import { saveManualRails, type ManualRailConfig } from "@/lib/payment-methods";
+import { SETTINGS_TAG } from "@/lib/store-settings";
 import { MANUAL_RAIL_KEYS, type ManualRailKey } from "@/lib/payment-rails";
 
 function dollarsToCents(v: FormDataEntryValue | null): number {
@@ -29,4 +30,5 @@ export async function savePaymentsAction(formData: FormData) {
 
   await saveManualRails(rails);
   revalidatePath("/admin/settings/payments");
+  revalidateTag(SETTINGS_TAG);
 }

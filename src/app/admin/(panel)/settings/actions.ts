@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/auth";
-import { saveShippingRates, type ShippingRates } from "@/lib/store-settings";
+import { saveShippingRates, SETTINGS_TAG, type ShippingRates } from "@/lib/store-settings";
 
 function dollars(v: FormDataEntryValue | null, fallback: number): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -19,4 +19,5 @@ export async function saveShippingAction(formData: FormData) {
   };
   await saveShippingRates(rates);
   revalidatePath("/admin/settings");
+  revalidateTag(SETTINGS_TAG);
 }

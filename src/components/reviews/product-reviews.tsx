@@ -54,7 +54,7 @@ export function ProductReviews({
               <div className="flex items-center justify-between gap-2">
                 <Stars n={r.rating} />
                 <span className="text-xs text-muted-foreground">
-                  {r.createdAt.toLocaleDateString("en-US", {
+                  {new Date(r.createdAt).toLocaleDateString("en-US", {
                     year: "numeric",
                     month: "short",
                     day: "numeric",
