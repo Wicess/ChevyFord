@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
 import { SITE, SITE_DOMAIN } from "@/lib/constants";
+import { INVOICE_LOGO_DATA_URI, INVOICE_LOGO_W, INVOICE_LOGO_H } from "@/lib/brand-logo-data";
 
 /**
  * Branded order-invoice image (PNG) rendered with @vercel/og. It is generated
@@ -129,16 +130,15 @@ export function renderInvoice(order: InvoiceOrder): ImageResponse {
           }}
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", alignItems: "center" }}>
-              <div style={{ width: 14, height: 28, backgroundColor: TORCH, marginRight: 12 }} />
-              <div style={{ display: "flex", fontSize: 30, fontWeight: 700, letterSpacing: 1 }}>
-                AMP DIRECT
-              </div>
-            </div>
-            <div style={{ display: "flex", fontSize: 14, color: "#9aa0ac", marginTop: 8 }}>
-              {SITE.name}
-            </div>
-            <div style={{ display: "flex", fontSize: 14, color: "#9aa0ac", marginTop: 2 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={INVOICE_LOGO_DATA_URI}
+              width={248}
+              height={Math.round((248 / INVOICE_LOGO_W) * INVOICE_LOGO_H)}
+              alt={SITE.name}
+              style={{ display: "flex" }}
+            />
+            <div style={{ display: "flex", fontSize: 14, color: "#9aa0ac", marginTop: 10 }}>
               {SITE_DOMAIN}
             </div>
           </div>

@@ -30,8 +30,10 @@ function absolute(pathOrUrl: string): string {
 export function pageMeta(input: PageMetaInput): Metadata {
   const { title, description, path, image, type = "website", noindex } = input;
   const url = absolute(path);
-  const img = image ? absolute(image) : undefined;
-  const images = img ? [{ url: img }] : undefined;
+  // Fall back to the branded default OG card so no page shares without an image
+  // (callers pass their own; `image: null` is treated the same as unset).
+  const img = absolute(image ?? "/brand/og-default.png");
+  const images = [{ url: img }];
 
   return {
     title,

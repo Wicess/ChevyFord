@@ -64,11 +64,20 @@ export const metadata: Metadata = {
     url: SITE_URL,
     title: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
     description: SITE.description,
+    images: [
+      {
+        url: `${SITE_URL}/brand/og-default.png`,
+        width: 1200,
+        height: 630,
+        alt: SITE.name,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
     description: SITE.description,
+    images: [`${SITE_URL}/brand/og-default.png`],
   },
 };
 

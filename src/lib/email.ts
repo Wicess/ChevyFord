@@ -72,11 +72,10 @@ function layout(opts: { title: string; preheader: string; body: string }): strin
   )}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 0;"><tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:94%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${LINE};">
-<tr><td style="background:${INK};padding:22px 28px;">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="width:10px;height:22px;background:${TORCH};"></td>
-<td style="padding-left:12px;color:#ffffff;font-size:20px;font-weight:700;letter-spacing:1px;">AMP DIRECT</td>
-</tr></table>
+<tr><td style="background:${INK};padding:20px 28px;">
+<img src="${SITE_URL}/brand/amp-lockup-email.png" alt="${escapeHtml(
+    SITE.name,
+  )}" width="210" style="display:block;width:210px;max-width:62%;height:auto;border:0;outline:none;text-decoration:none;">
 </td></tr>
 <tr><td style="padding:28px;">${opts.body}</td></tr>
 <tr><td style="padding:18px 28px;border-top:1px solid ${LINE};">

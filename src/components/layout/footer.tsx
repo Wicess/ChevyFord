@@ -17,7 +17,7 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           {/* Brand blurb */}
           <div>
-            <Wordmark className="text-2xl" />
+            <Wordmark variant="stacked" className="h-16" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-brand-chrome/80">
               Road-tested {MAKES.join(" & ")} performance and restoration parts, matched to your
               exact vehicle and shipped to all 50 states.

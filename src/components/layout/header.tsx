@@ -45,14 +45,14 @@ export function Header() {
           <SheetContent side="left" className="w-[88%] max-w-sm overflow-y-auto p-0">
             <SheetHeader className="border-b">
               <SheetTitle asChild>
-                <Wordmark className="text-xl" animated={false} />
+                <Wordmark className="h-7" />
               </SheetTitle>
             </SheetHeader>
             <MobileNav items={PRIMARY_NAV} />
           </SheetContent>
         </Sheet>
 
-        <Wordmark className="text-xl md:text-2xl" />
+        <Wordmark className="h-8 md:h-9" priority />
 
         {/* Desktop nav */}
         <nav className="ml-4 hidden items-center lg:flex" aria-label="Primary">
