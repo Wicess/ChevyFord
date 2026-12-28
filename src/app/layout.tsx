@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     description: SITE.description,
     images: [
       {
-        url: `${SITE_URL}/brand/og-default.png`,
+        url: `${SITE_URL}/brand/og-default.jpg`,
         width: 1200,
         height: 630,
         alt: SITE.name,
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
     description: SITE.description,
-    images: [`${SITE_URL}/brand/og-default.png`],
+    images: [`${SITE_URL}/brand/og-default.jpg`],
   },
 };
 
