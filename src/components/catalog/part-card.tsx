@@ -38,7 +38,7 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
             fill
             sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw"
             priority={priority}
-            className="object-cover transition-transform duration-[650ms] ease-smooth group-hover:scale-110"
+            className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-110"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">

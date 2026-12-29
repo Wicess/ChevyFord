@@ -289,7 +289,7 @@ function HeroFrame({
               fill
               sizes="(max-width:1024px) 0px, 25vw"
               priority={priority}
-              className="object-cover transition-transform duration-[800ms] ease-smooth group-hover:scale-110"
+              className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-110"
             />
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-3 pt-8">
@@ -319,39 +319,59 @@ function BrandDoor({
   const laneBg = lane === "chevy" ? "bg-chevy-wash" : "bg-ford-wash";
   const dot = lane === "chevy" ? "bg-chevy" : "bg-ford";
   const text = lane === "chevy" ? "text-chevy" : "text-ford";
+  const bar = lane === "chevy" ? "bg-chevy" : "bg-ford";
   return (
-    <div className={cn("group relative h-full overflow-hidden rounded-[2rem] border border-border bg-card shadow-[0_24px_70px_-40px_hsl(var(--foreground)/0.5)] transition-all duration-500 ease-smooth hover:-translate-y-1 hover:shadow-[0_34px_90px_-40px_hsl(var(--foreground)/0.55)]", laneBg)}>
-      <div className="grid gap-5 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
-        <div>
-          <span className={cn("inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em]", text)}>
-            <span className={cn("h-2 w-2 rounded-full", dot)} />
-            {tagline}
-          </span>
-          <h3 className="mt-2 font-display text-4xl font-bold uppercase leading-none">{name}</h3>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {gens.map((g) => (
-              <Link
-                key={g.href}
-                href={g.href}
-                className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-              >
-                {g.label}
-              </Link>
-            ))}
-          </div>
-          <Link href={href} className={cn("mt-5 inline-flex items-center gap-2 text-sm font-semibold", text)}>
-            Shop all {name}
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground/5 transition-transform duration-500 ease-smooth group-hover:translate-x-0.5">
-              <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
+    <Link
+      href={href}
+      className={cn(
+        "group relative flex h-full min-h-[18rem] flex-col justify-between overflow-hidden rounded-[2rem] border border-border bg-card shadow-soft-lg transition-all duration-500 ease-smooth hover:-translate-y-1.5 hover:shadow-soft-xl",
+        laneBg,
+      )}
+    >
+      {/* lane accent bar */}
+      <span className={cn("absolute inset-x-0 top-0 h-1", bar)} />
+
+      {/* Full-height product image bleeding off the right, faded into the card */}
+      {image && (
+        <div className="img-sheen pointer-events-none absolute inset-y-0 right-0 w-1/2 overflow-hidden">
+          <Image
+            src={image.url}
+            alt={image.alt}
+            fill
+            sizes="(max-width:768px) 50vw, 25vw"
+            className="object-cover opacity-90 transition-transform duration-700 ease-smooth group-hover:scale-105"
+          />
+          {/* fade the image into the card from the left */}
+          <div className="absolute inset-0 bg-gradient-to-r from-card via-card/55 to-transparent" />
         </div>
-        {image && (
-          <div className="img-sheen relative hidden h-32 w-32 overflow-hidden rounded-2xl ring-1 ring-foreground/10 sm:block">
-            <Image src={image.url} alt={image.alt} fill sizes="128px" className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-110" />
-          </div>
-        )}
+      )}
+
+      <div className="relative p-7">
+        <span className={cn("inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em]", text)}>
+          <span className={cn("h-2 w-2 rounded-full", dot)} />
+          {tagline}
+        </span>
+        <h3 className="mt-3 font-display text-5xl font-bold uppercase leading-[0.9]">{name}</h3>
       </div>
-    </div>
+
+      <div className="relative p-7 pt-0">
+        <div className="flex flex-wrap gap-2">
+          {gens.map((g) => (
+            <span
+              key={g.href}
+              className="rounded-full border border-border bg-card/80 px-3 py-1 text-xs font-medium text-foreground backdrop-blur-sm"
+            >
+              {g.label}
+            </span>
+          ))}
+        </div>
+        <span className={cn("mt-5 inline-flex items-center gap-2 text-sm font-semibold", text)}>
+          Shop all {name}
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground/5 transition-transform duration-500 ease-smooth group-hover:translate-x-1">
+            <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </span>
+      </div>
+    </Link>
   );
 }
