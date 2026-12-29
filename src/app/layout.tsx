@@ -9,6 +9,7 @@ import { Footer } from "@/components/layout/footer";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { RegisterSW } from "@/components/pwa/register-sw";
 import { ChatWidget } from "@/components/chat/chat-widget";
+import { DiscountPopup } from "@/components/marketing/discount-popup";
 import { PageTracker } from "@/components/analytics/page-tracker";
 import { JsonLd } from "@/components/seo/json-ld";
 import { graph, organizationSchema, websiteSchema } from "@/lib/schema";
@@ -131,6 +132,7 @@ export default function RootLayout({
           <Toaster position="top-center" richColors closeButton />
           <PageTracker />
           <ChatWidget />
+          <DiscountPopup />
           <RegisterSW />
         </ThemeProvider>
       </body>

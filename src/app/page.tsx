@@ -212,19 +212,25 @@ export default async function HomePage() {
       )}
 
       {/* ════════════════ CATEGORY BENTO — curated ════════════════ */}
-      <section className="carbon-weave relative py-12 md:py-20">
+      <section className="carbon-weave relative pt-8 pb-12 md:pt-12 md:pb-20">
         <div className="container">
           <Reveal>
-            <div className="mb-7 flex flex-wrap md:mb-10 items-end justify-between gap-6">
-              <h2 className="max-w-2xl font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance">
-                Everything your<br />build needs
-              </h2>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-5 md:mb-9">
+              <div>
+                <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+                  <span className="h-px w-8 bg-primary/60" />
+                  Shop by category
+                </span>
+                <h2 className="mt-3 max-w-2xl font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance text-white">
+                  Everything your <span className="text-primary">build</span> needs
+                </h2>
+              </div>
               <Link
                 href="/parts"
                 className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-white/70 transition-colors hover:text-white"
               >
                 All categories
-                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-transform duration-300 ease-smooth group-hover:translate-x-1">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-transform duration-300 ease-smooth group-hover:translate-x-1 group-hover:border-primary/50">
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </Link>
