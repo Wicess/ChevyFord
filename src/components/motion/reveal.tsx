@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ElementType, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+type RevealState = "idle" | "pending" | "in";
+
+// Layout effect on the client (runs before paint → no flash), plain effect on
+// the server (no-op) to avoid the SSR useLayoutEffect warning.
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 /**
- * Scroll-reveal wrapper. Starts its content hidden+offset (via the [data-reveal]
- * CSS in globals.css) and eases it in the first time it scrolls into view —
- * fade + slide by default, or a zoom / left / right variant. `delay` staggers
- * siblings; `once` (default) means it never re-hides. Transform/opacity only, so
- * it's GPU-cheap, and globals.css fully disables it under reduced-motion.
+ * Scroll-reveal wrapper — content is VISIBLE BY DEFAULT.
  *
- * Renders as a plain element (no wrapper div needed) via the `as` prop, so it
- * drops into grids and flex rows without breaking layout.
+ * The server renders no hidden state ("idle"), so the page never appears blank
+ * if JS is slow or disabled. After mount we decide per element:
+ *   - already in (or near) the viewport  → show immediately ("in"), no flash;
+ *   - below the fold                      → hide ("pending"), then ease to "in"
+ *                                           the first time it scrolls into view.
+ * Because below-fold elements aren't visible yet, the brief idle→pending step
+ * is never seen. Transform/opacity only (GPU); reduced-motion fully disables it.
  */
 export function Reveal({
   children,
@@ -30,23 +37,36 @@ export function Reveal({
   className?: string;
 } & React.HTMLAttributes<HTMLElement>) {
   const ref = useRef<HTMLElement | null>(null);
-  const [shown, setShown] = useState(false);
+  const [state, setState] = useState<RevealState>("idle");
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setShown(true);
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || typeof IntersectionObserver === "undefined") {
+      setState("in");
       return;
     }
+
+    // Elements at/above the fold at mount should appear instantly — never hide.
+    const rect = el.getBoundingClientRect();
+    const nearViewport = rect.top < window.innerHeight * 0.92 && rect.bottom > 0;
+    if (nearViewport) {
+      setState("in");
+      return;
+    }
+
+    // Below the fold: hide now (unseen), animate in on scroll.
+    setState("pending");
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (e.isIntersecting) {
-            setShown(true);
+            setState("in");
             if (once) io.disconnect();
           } else if (!once) {
-            setShown(false);
+            setState("pending");
           }
         }
       },
@@ -59,7 +79,7 @@ export function Reveal({
   return (
     <Tag
       ref={ref}
-      data-reveal={shown ? "in" : "out"}
+      data-reveal={state}
       data-reveal-variant={variant}
       style={delay ? ({ "--reveal-delay": `${delay}ms` } as React.CSSProperties) : undefined}
       className={cn(className)}

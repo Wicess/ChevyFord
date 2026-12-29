@@ -119,33 +119,57 @@
   }
 
   /* ── Scroll-reveal system ──────────────────────────────────────────────
-     Elements start hidden+offset and ease into place when <Reveal> marks
-     them [data-reveal="in"] via IntersectionObserver. Transform/opacity only
-     (GPU), interruptible, and fully disabled under reduced-motion below. */
-  [data-reveal] {
+     IMPORTANT: content is VISIBLE BY DEFAULT. The server renders no hidden
+     state, so the page is never blank if JS is slow or disabled. <Reveal>
+     only adds [data-reveal="pending"] (hidden+offset) to BELOW-the-fold
+     elements after mount, then eases them to "in" on scroll. Above-the-fold
+     content is shown immediately (never hidden). Transform/opacity only (GPU),
+     and fully disabled under reduced-motion below. */
+  [data-reveal="in"] {
+    animation: reveal-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--reveal-delay, 0ms);
+  }
+  [data-reveal="pending"] {
     opacity: 0;
     transform: translateY(26px);
     filter: blur(8px);
-    transition:
-      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-      filter 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: var(--reveal-delay, 0ms);
     will-change: opacity, transform;
   }
-  [data-reveal="in"] {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-  [data-reveal-variant="zoom"] {
+  [data-reveal="pending"][data-reveal-variant="zoom"] {
     transform: scale(0.94);
   }
-  [data-reveal-variant="left"] {
+  [data-reveal="pending"][data-reveal-variant="left"] {
     transform: translateX(-26px);
   }
-  [data-reveal-variant="right"] {
+  [data-reveal="pending"][data-reveal-variant="right"] {
     transform: translateX(26px);
+  }
+  @keyframes reveal-in {
+    from {
+      opacity: 0;
+      transform: translateY(26px);
+      filter: blur(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: blur(0);
+    }
+  }
+  [data-reveal-variant="zoom"][data-reveal="in"] {
+    animation-name: reveal-in-zoom;
+  }
+  @keyframes reveal-in-zoom {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+      filter: blur(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: blur(0);
+    }
   }
 
   /* Soft colour-wash section backgrounds for the two brand lanes. */
@@ -196,9 +220,11 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  [data-reveal] {
+  [data-reveal="pending"],
+  [data-reveal="in"] {
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
+    animation: none !important;
   }
 }
