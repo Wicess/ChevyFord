@@ -1,8 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Car, ImageOff } from "lucide-react";
+import { Car, ImageOff, ArrowUpRight } from "lucide-react";
 import { formatPrice, cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { QuickAdd } from "@/components/catalog/quick-add";
 import type { PartCard as PartCardData } from "@/lib/catalog";
 
@@ -23,14 +22,14 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
     <Link
       href={`/parts/${part.slug}`}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card",
-        "shadow-sm transition-[transform,box-shadow,border-color] duration-300 ease-smooth",
-        "hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10",
+        "group relative flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border/70",
+        "transition-[transform,box-shadow] duration-300 ease-smooth",
+        "hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-28px_hsl(var(--primary)/0.4)] hover:ring-primary/45",
         "active:translate-y-0 active:scale-[0.99]",
       )}
     >
       {/* Image tile */}
-      <div className="img-sheen relative aspect-square overflow-hidden bg-gradient-to-br from-muted to-secondary">
+      <div className="img-sheen relative aspect-square overflow-hidden bg-[radial-gradient(130%_130%_at_50%_0%,hsl(var(--muted))_0%,hsl(var(--secondary))_100%)]">
         {part.image ? (
           <Image
             src={part.image.url}
@@ -38,7 +37,7 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
             fill
             sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw"
             priority={priority}
-            className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-110"
+            className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-[1.09]"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -46,26 +45,20 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
           </div>
         )}
 
-        {/* Legibility scrim at the base of the image on hover */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-        {/* Condition badge */}
-        <Badge
-          variant={part.condition === "NEW" ? "torch" : "default"}
-          className="absolute left-2.5 top-2.5 shadow-sm backdrop-blur-sm"
-        >
-          {CONDITION_LABEL[part.condition] ?? part.condition}
-        </Badge>
-
-        {/* Sale badge */}
-        {onSale && pct > 0 && (
-          <span className="absolute right-2.5 top-2.5 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground shadow-sm">
-            −{pct}%
+        {/* Top tags */}
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
+          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+            {CONDITION_LABEL[part.condition] ?? part.condition}
           </span>
-        )}
+          {onSale && pct > 0 && (
+            <span className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold tabular-nums text-primary-foreground shadow-sm">
+              −{pct}%
+            </span>
+          )}
+        </div>
 
-        {/* App-style quick-add — always visible on touch, lifts on hover */}
-        <div className="absolute bottom-2.5 right-2.5 transition-transform duration-300 ease-smooth group-hover:-translate-y-0.5">
+        {/* App-style quick-add */}
+        <div className="absolute bottom-3 right-3 transition-transform duration-300 ease-smooth group-hover:-translate-y-0.5">
           <QuickAdd
             slug={part.slug}
             name={part.name}
@@ -77,25 +70,34 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-3.5">
+      <div className="flex flex-1 flex-col p-4">
         {part.fitmentLabel && (
-          <span className="mb-1.5 inline-flex w-fit items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent-foreground">
+          <span className="mb-2 inline-flex w-fit items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
             <Car className="h-3 w-3" />
             {part.fitmentLabel}
           </span>
         )}
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+        <h3 className="line-clamp-2 font-medium leading-snug text-foreground">
           {part.name}
         </h3>
-        <div className="mt-auto flex items-baseline gap-2 pt-2.5">
-          <span className={cn("font-display text-xl font-bold tabular-nums", onSale && "text-primary")}>
-            {formatPrice(part.priceCents)}
-          </span>
-          {onSale && (
-            <span className="text-xs text-muted-foreground line-through tabular-nums">
-              {formatPrice(part.compareAtCents!)}
+
+        {/* Torch hairline grows on hover */}
+        <span className="mt-3 block h-px w-8 bg-primary/40 transition-all duration-300 ease-smooth group-hover:w-full group-hover:bg-primary/70" />
+
+        <div className="mt-3 flex items-center justify-between">
+          <div className="flex items-baseline gap-2">
+            <span className={cn("font-display text-2xl font-bold tabular-nums", onSale ? "text-primary" : "text-foreground")}>
+              {formatPrice(part.priceCents)}
             </span>
-          )}
+            {onSale && (
+              <span className="text-xs text-muted-foreground line-through tabular-nums">
+                {formatPrice(part.compareAtCents!)}
+              </span>
+            )}
+          </div>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-foreground opacity-0 transition-all duration-300 ease-smooth group-hover:opacity-100 group-hover:bg-primary group-hover:text-primary-foreground">
+            <ArrowUpRight className="h-4 w-4" />
+          </span>
         </div>
       </div>
     </Link>

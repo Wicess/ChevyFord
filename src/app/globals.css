@@ -188,6 +188,41 @@
     );
   }
 
+  /* Ghost / outline editorial display type — huge marque words rendered as
+     hollow strokes. Used in the marquee + section backdrops. */
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.25px hsl(0 0% 100% / 0.22);
+  }
+  .text-outline-ink {
+    color: transparent;
+    -webkit-text-stroke: 1.25px hsl(var(--foreground) / 0.18);
+  }
+
+  /* Torch heat-haze glow behind display words / CTAs. */
+  .torch-glow {
+    box-shadow: 0 0 80px -10px hsl(var(--primary) / 0.55);
+  }
+
+  /* Fine carbon-weave texture for dark cinematic bands (subtle, fixed cost). */
+  .carbon-weave {
+    background-image:
+      radial-gradient(hsl(0 0% 100% / 0.035) 1px, transparent 1.4px),
+      radial-gradient(hsl(0 0% 100% / 0.025) 1px, transparent 1.4px);
+    background-size: 7px 7px, 7px 7px;
+    background-position: 0 0, 3.5px 3.5px;
+  }
+
+  /* Edge-to-edge horizontal marquee track (duplicate children inside). */
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 38s linear infinite;
+  }
+  .marquee-track:hover {
+    animation-play-state: paused;
+  }
+
   /* Image-tile sheen sweep — a diagonal highlight that crosses product photos
      on hover. Pure transform, hidden under reduced-motion. */
   .img-sheen::after {

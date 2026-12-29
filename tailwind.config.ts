@@ -15,8 +15,8 @@ const config: Config = {
   theme: {
     container: {
       center: true,
-      padding: { DEFAULT: "1rem", lg: "2rem" },
-      screens: { "2xl": "1440px" },
+      padding: { DEFAULT: "1.25rem", md: "2rem", lg: "2.5rem", xl: "3rem" },
+      screens: { "2xl": "1600px" },
     },
     extend: {
       colors: {

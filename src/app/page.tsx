@@ -19,10 +19,11 @@ import { listParts, getCategoriesWithCounts } from "@/lib/catalog";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
- * Landing page — a stack of tightly-spaced floating "cards" on a soft grey
- * canvas, alternating light/dark to separate sections (ref: premium agency
- * layout). Design sections use cinematic stock imagery; the product grid uses
- * real inventory. Everything eases in on scroll.
+ * "Carbon & Torch" — a cinematic, dark-dominant editorial homepage. Full-bleed
+ * bands (no floating-card monotony), oversized condensed display type, a
+ * split-screen marque moment, a marque marquee, an asymmetric category bento,
+ * and the live inventory. Torch red is the live wire; chrome + carbon carry the
+ * rest. Everything eases in on scroll (visible by default; reduced-motion safe).
  */
 export default async function HomePage() {
   const [{ parts: featured }, categories] = await Promise.all([
@@ -30,254 +31,275 @@ export default async function HomePage() {
     getCategoriesWithCounts(),
   ]);
 
-  // Category tiles (stock imagery, not product photos), mapped to real slugs.
   const tileDefs = [
-    { name: "Performance", label: "Engine & Performance", img: "/brand/sections/cat-engine.webp" },
-    { name: "Wheels & Tires", label: "Wheels & Tires", img: "/brand/sections/cat-wheels.webp" },
-    { name: "Interior", label: "Interior", img: "/brand/sections/cat-interior.webp" },
-    { name: "Body & Exterior", label: "Body & Exterior", img: "/brand/sections/cat-body.webp" },
+    { name: "Performance", label: "Engine & Performance", img: "/brand/sections/cat-engine.webp", span: "lg:col-span-7 lg:row-span-2" },
+    { name: "Wheels & Tires", label: "Wheels & Tires", img: "/brand/sections/cat-wheels.webp", span: "lg:col-span-5" },
+    { name: "Interior", label: "Interior", img: "/brand/sections/cat-interior.webp", span: "lg:col-span-5" },
+    { name: "Body & Exterior", label: "Body & Exterior", img: "/brand/sections/cat-body.webp", span: "lg:col-span-7" },
   ];
   const tiles = tileDefs.map((t) => {
     const cat = categories.find((c) => c.name === t.name);
     return { ...t, href: cat ? `/parts/${cat.slug}` : `/parts/${slugify(t.name)}`, count: cat?.count ?? 0 };
   });
 
+  const marque = [
+    "Corvette", "Camaro", "Silverado", "Mustang", "F-150", "Bronco",
+    "Stingray", "Z/28", "Raptor", "Shelby GT", "Blazer", "Explorer",
+  ];
+
   return (
-    <div className="container space-y-3 py-3 md:space-y-4 md:py-4">
-      {/* ═══════════ 1 · Cinematic hero (dark) ═══════════ */}
-      <Reveal>
-        <section className="relative flex min-h-[32rem] overflow-hidden rounded-[2rem] bg-[#0b0d11] shadow-soft-lg md:min-h-[40rem]">
-          <Image
-            src="/brand/hero-muscle.webp"
-            alt="American muscle car detailed in a workshop"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-[68%_center]"
-          />
-          {/* readability overlays */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#070809] via-[#070809]/80 to-[#070809]/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070809] via-transparent to-[#070809]/30" />
+    <div className="bg-[#0a0b0d] text-white">
+      {/* ════════════════ HERO — full-bleed cinematic ════════════════ */}
+      <section className="relative isolate flex min-h-[600px] items-end overflow-hidden md:min-h-[740px] lg:min-h-[800px]">
+        <Image
+          src="/brand/hero-muscle.webp"
+          alt="American muscle car detailed under studio light"
+          fill
+          priority
+          sizes="100vw"
+          className="-z-10 object-cover object-[64%_center]"
+        />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#06070a_8%,rgba(6,7,10,0.82)_42%,rgba(6,7,10,0.15)_78%,rgba(6,7,10,0.55)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
 
-          <div className="relative z-10 flex w-full flex-col justify-center gap-6 p-7 sm:p-10 md:p-16">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/85 backdrop-blur">
-                <span className="h-1.5 w-1.5 rounded-full bg-chevy" />
-                Chevrolet
-                <span className="h-1.5 w-1.5 rounded-full bg-ford" />
-                Ford · Verified Fitment
+        {/* rotated editorial side label */}
+        <span className="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rotate-90 text-[11px] font-semibold uppercase tracking-[0.5em] text-white/40 lg:block">
+          Chevrolet × Ford · Road-tested
+        </span>
+
+        <div className="container relative z-10 pb-28 pt-28 md:pb-36">
+          <div className="max-w-4xl">
+            <span className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/80 backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-chevy" />
+              <span className="h-1.5 w-1.5 rounded-full bg-ford" />
+              Verified-fitment parts, no mystery boxes
+            </span>
+
+            <h1 className="mt-7 font-display font-bold uppercase leading-[0.82] tracking-[-0.01em]">
+              <span className="block text-[clamp(3.25rem,11vw,9rem)] text-white">Built to</span>
+              <span className="block text-[clamp(3.25rem,11vw,9rem)]">
+                <span className="chrome-text animate-sheen">outlast</span>{" "}
+                <span className="text-primary">the road.</span>
               </span>
+            </h1>
 
-              <h1 className="mt-6 font-display text-[clamp(2.75rem,7vw,5.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-white">
-                Parts that fit.
-                <span className="block text-primary">Muscle that lasts.</span>
-              </h1>
-
-              <p className="mt-5 max-w-lg text-pretty text-base leading-relaxed text-zinc-300 md:text-lg">
-                {BRAND_PROMISE} Road-tested performance &amp; restoration parts for Corvette,
-                Camaro, Silverado, Mustang &amp; F-150 — matched to your exact vehicle.
-              </p>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <HeroCta href="#find" label="Find my vehicle" filled />
-                <HeroCta href="/parts" label="Browse all parts" />
-              </div>
-            </div>
-
-            {/* stat strip */}
-            <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-4 border-t border-white/10 pt-6">
-              <HeroStat value="258+" label="Parts in stock" />
-              <HeroStat value="50" label="States shipped" />
-              <HeroStat value="2" label="Marques, done right" />
-            </dl>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* ═══════════ 2 · Vehicle search band (light) ═══════════ */}
-      <Reveal>
-        <section id="find" className="scroll-mt-24 rounded-[2rem] bg-card p-6 shadow-soft md:p-8">
-          <YmmSelector className="border-0 bg-transparent p-0 shadow-none" />
-        </section>
-      </Reveal>
-
-      {/* ═══════════ 3 · Why AMP Direct (light) ═══════════ */}
-      <Reveal>
-        <section className="grid gap-8 rounded-[2rem] bg-card p-6 shadow-soft md:p-10 lg:grid-cols-[1.1fr_1.2fr_1fr] lg:items-center">
-          <div>
-            <Eyebrow>Why AMP Direct</Eyebrow>
-            <h2 className="mt-3 font-display text-display-md font-bold uppercase leading-tight">
-              Built for people who know their build
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              A specialist for two marques, not a catalog of everything. Every part is inspected,
-              road-tested where we can, and matched to the exact year, make and model it fits —
-              so you order once and bolt it on.
+            <p className="mt-7 max-w-xl text-pretty text-base leading-relaxed text-white/70 md:text-lg">
+              {BRAND_PROMISE} Road-tested performance &amp; restoration parts for Corvette,
+              Camaro, Silverado, Mustang &amp; F-150 — matched to your exact vehicle, shipped to
+              all 50 states.
             </p>
-            <Link
-              href="/parts"
-              className="group mt-5 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform duration-300 ease-smooth active:scale-[0.98]"
-            >
-              Browse all parts
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-            </Link>
-          </div>
 
-          <div className="img-sheen group relative aspect-[4/3] overflow-hidden rounded-3xl ring-1 ring-foreground/10">
-            <Image
-              src="/brand/sections/about-workshop.webp"
-              alt="Technician rebuilding a suspension strut in the workshop"
-              fill
-              sizes="(max-width:1024px) 100vw, 40vw"
-              className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
-            />
-          </div>
-
-          <ul className="space-y-4">
-            {WHY.map((w) => (
-              <li key={w.title} className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  <w.icon className="h-5 w-5" strokeWidth={1.75} />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold">{w.title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{w.sub}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </Reveal>
-
-      {/* ═══════════ 4 · Shop by category (light) ═══════════ */}
-      <Reveal>
-        <section className="rounded-[2rem] bg-card p-6 shadow-soft md:p-10">
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <div>
-              <Eyebrow>Shop by category</Eyebrow>
-              <h2 className="mt-3 font-display text-display-md font-bold uppercase">
-                Everything for your build
-              </h2>
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <Cta href="#find" label="Find my vehicle" filled />
+              <Cta href="/parts" label="Browse the garage" />
             </div>
-            <Link href="/parts" className="group hidden items-center gap-2 text-sm font-semibold text-primary sm:inline-flex">
-              Browse all
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 transition-transform duration-300 group-hover:translate-x-0.5">
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        </div>
+      </section>
+
+      {/* ════════════════ FITMENT BAR — floats over hero ════════════════ */}
+      <section id="find" className="relative z-20 scroll-mt-24">
+        <div className="container -mt-16 md:-mt-20">
+          <Reveal>
+            <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#111318]/95 p-5 shadow-soft-xl backdrop-blur-xl md:p-7">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-display text-lg font-bold uppercase tracking-tight text-white md:text-xl">
+                  Tell us what you drive
+                </p>
+                <p className="text-xs text-white/55">
+                  Year · Make · Model — we only show parts that bolt on.
+                </p>
+              </div>
+              <YmmSelector className="dark border-0 bg-transparent p-0 shadow-none [&_h2]:hidden" />
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ════════════════ MARQUE MARQUEE ════════════════ */}
+      <div className="relative overflow-hidden border-y border-white/5 py-8 md:py-10">
+        <div className="marquee-track gap-8 md:gap-12" aria-hidden>
+          {[...marque, ...marque].map((m, i) => (
+            <span
+              key={i}
+              className="text-outline shrink-0 font-display text-4xl font-bold uppercase leading-none tracking-tight md:text-6xl"
+            >
+              {m}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* ════════════════ PICK YOUR LANE — split screen ════════════════ */}
+      <section className="relative">
+        <div className="mx-auto max-w-[1760px]">
+          <Reveal>
+            <div className="grid gap-px overflow-hidden md:grid-cols-2">
+              <Lane
+                lane="chevy"
+                name="Chevrolet"
+                tagline="Corvette · Camaro · Silverado"
+                href="/parts/chevrolet"
+                gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
+              />
+              <Lane
+                lane="ford"
+                name="Ford"
+                tagline="Mustang · F-150 · Bronco"
+                href="/parts/ford"
+                gens={MUSTANG_GENERATIONS.slice(-5).map((g) => `${g.code} Mustang`)}
+              />
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ════════════════ CATEGORY BENTO ════════════════ */}
+      <section className="carbon-weave relative py-20 md:py-28">
+        <div className="container">
+          <Reveal>
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+              <h2 className="max-w-2xl font-display text-[clamp(2.25rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance">
+                Everything your<br />build needs
+              </h2>
+              <Link
+                href="/parts"
+                className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-white/70 transition-colors hover:text-white"
+              >
+                All categories
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-transform duration-300 ease-smooth group-hover:translate-x-1">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+            </div>
+          </Reveal>
+
+          <div className="grid auto-rows-[200px] grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12 lg:auto-rows-[220px]">
             {tiles.map((t, i) => (
-              <Reveal key={t.name} variant="zoom" delay={(i % 4) * 70}>
-                <Link
-                  href={t.href}
-                  className="group relative block aspect-[4/5] overflow-hidden rounded-2xl ring-1 ring-foreground/10"
-                >
+              <Reveal key={t.name} variant="zoom" delay={(i % 4) * 80} className={cn("group relative", t.span)}>
+                <Link href={t.href} className="relative block h-full overflow-hidden rounded-2xl ring-1 ring-white/10">
                   <Image
                     src={t.img}
                     alt={t.label}
                     fill
-                    sizes="(max-width:1024px) 50vw, 25vw"
-                    className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-110"
+                    sizes="(max-width:1024px) 50vw, 40vw"
+                    className="object-cover transition-transform duration-[900ms] ease-smooth group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4">
-                    <div>
-                      <p className="font-display text-base font-bold uppercase leading-tight text-white">
-                        {t.label}
-                      </p>
-                      {t.count > 0 && (
-                        <p className="text-[11px] text-white/70">{t.count} parts</p>
-                      )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                  <div className="absolute inset-0 flex flex-col justify-end p-5">
+                    <div className="flex items-end justify-between gap-3">
+                      <div>
+                        <h3 className="font-display text-xl font-bold uppercase leading-tight text-white md:text-2xl">
+                          {t.label}
+                        </h3>
+                        {t.count > 0 && <p className="mt-1 text-xs text-white/60">{t.count} parts in stock</p>}
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 ease-smooth group-hover:-translate-y-1 group-hover:rotate-12">
+                        <ArrowUpRight className="h-5 w-5" />
+                      </span>
                     </div>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition-transform duration-300 ease-smooth group-hover:-translate-y-0.5">
-                      <ArrowUpRight className="h-4 w-4" />
-                    </span>
                   </div>
                 </Link>
               </Reveal>
             ))}
           </div>
-        </section>
-      </Reveal>
+        </div>
+      </section>
 
-      {/* ═══════════ 5 · Pick your lane (dark) ═══════════ */}
-      <Reveal>
-        <section className="rounded-[2rem] bg-[#0b0d11] p-6 shadow-soft md:p-10">
-          <div className="mb-7 text-center">
-            <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70">
-              Two marques · One specialist
-            </span>
-            <h2 className="mt-3 font-display text-display-md font-bold uppercase text-white">
-              Pick your lane
-            </h2>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Lane
-              lane="chevy"
-              name="Chevrolet"
-              tagline="Corvette · Camaro · Silverado"
-              href="/parts/chevrolet"
-              gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
-            />
-            <Lane
-              lane="ford"
-              name="Ford"
-              tagline="Mustang · F-150 · Bronco"
-              href="/parts/ford"
-              gens={MUSTANG_GENERATIONS.slice(-5).map((g) => `${g.code} Mustang`)}
-            />
-          </div>
-        </section>
-      </Reveal>
-
-      {/* ═══════════ 6 · Just landed (light, product grid) ═══════════ */}
+      {/* ════════════════ JUST LANDED — inventory (light breather) ════════════════ */}
       {featured.length > 0 && (
-        <Reveal>
-          <section className="rounded-[2rem] bg-card p-6 shadow-soft md:p-10">
-            <div className="mb-6 flex items-end justify-between gap-4">
-              <div>
-                <Eyebrow>Fresh inventory</Eyebrow>
-                <h2 className="mt-3 font-display text-display-md font-bold uppercase">Just landed</h2>
+        <section className="bg-background py-20 text-foreground md:py-28">
+          <div className="container">
+            <Reveal>
+              <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+                <div>
+                  <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-primary">
+                    Fresh in the bay
+                  </p>
+                  <h2 className="mt-2 font-display text-[clamp(2.25rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight">
+                    Just landed
+                  </h2>
+                </div>
+                <Link
+                  href="/parts"
+                  className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Shop all parts
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border transition-transform duration-300 ease-smooth group-hover:translate-x-1">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </Link>
               </div>
-              <Link href="/parts" className="group hidden items-center gap-2 text-sm font-semibold text-primary sm:inline-flex">
-                View all
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 transition-transform duration-300 group-hover:translate-x-0.5">
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+            </Reveal>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {featured.slice(0, 8).map((p, i) => (
                 <Reveal key={p.id} variant="zoom" delay={(i % 4) * 60}>
                   <PartCard part={p} priority={i < 4} />
                 </Reveal>
               ))}
             </div>
-          </section>
-        </Reveal>
-      )}
-
-      {/* ═══════════ 7 · Closing CTA (dark) ═══════════ */}
-      <Reveal>
-        <section className="relative overflow-hidden rounded-[2rem] bg-[#0b0d11] p-8 text-center shadow-soft md:p-14">
-          <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-[hsl(var(--chevy)/0.25)] blur-[90px]" />
-          <div className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-[hsl(var(--ford)/0.28)] blur-[90px]" />
-          <div className="relative mx-auto flex max-w-lg flex-col items-center gap-4">
-            <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70">
-              No guesswork
-            </span>
-            <h2 className="font-display text-display-md font-bold uppercase leading-tight text-white">
-              Not sure what fits?
-            </h2>
-            <p className="text-sm leading-relaxed text-zinc-300">
-              Tell us your year, make and model once — we&apos;ll show only the parts that fit.
-              {" "}{SITE.shortName} ships to all 50 states.
-            </p>
-            <HeroCta href="#find" label="Select my vehicle" filled />
           </div>
         </section>
-      </Reveal>
+      )}
+
+      {/* ════════════════ PROMISE — why strip ════════════════ */}
+      <section className="relative overflow-hidden py-20 md:py-28">
+        <div className="container">
+          <Reveal>
+            <div className="grid gap-10 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
+              <div>
+                <h2 className="font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance">
+                  A specialist,<br />not a warehouse
+                </h2>
+                <p className="mt-5 max-w-md text-base leading-relaxed text-white/65">
+                  Two marques, done right. Every part is inspected, road-tested where we can, and
+                  matched to the exact year, make and model it fits — so you order once and bolt it
+                  on. No cross-reference roulette.
+                </p>
+                <Cta href="/parts" label="See the catalog" className="mt-8" />
+              </div>
+              <ul className="grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/5 sm:grid-cols-2">
+                {WHY.map((w) => (
+                  <li key={w.title} className="bg-[#0c0e12] p-6 transition-colors duration-300 hover:bg-[#12151b]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+                      <w.icon className="h-5 w-5" strokeWidth={1.75} />
+                    </span>
+                    <p className="mt-4 font-display text-base font-bold uppercase tracking-tight text-white">
+                      {w.title}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-white/55">{w.sub}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ════════════════ CLOSING CTA ════════════════ */}
+      <section className="relative overflow-hidden border-t border-white/5">
+        <Image
+          src="/brand/hero-muscle.webp"
+          alt=""
+          fill
+          sizes="100vw"
+          className="-z-10 object-cover object-center opacity-25"
+        />
+        <div className="absolute inset-0 -z-10 bg-[#0a0b0d]/85" />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/25 blur-[120px]" />
+        <div className="container flex flex-col items-center gap-7 py-24 text-center md:py-32">
+          <Reveal>
+            <h2 className="font-display text-[clamp(2.5rem,7vw,6rem)] font-bold uppercase leading-[0.86] tracking-tight text-white">
+              Know what you<br /><span className="text-primary">drive.</span> Shop in minutes.
+            </h2>
+          </Reveal>
+          <p className="max-w-lg text-base leading-relaxed text-white/65">
+            Tell us your year, make and model once — {SITE.shortName} shows only the parts that fit,
+            and ships them to all 50 states.
+          </p>
+          <Cta href="#find" label="Find my vehicle" filled />
+        </div>
+      </section>
     </div>
   );
 }
@@ -285,49 +307,42 @@ export default async function HomePage() {
 /* ───────────────────────── pieces ───────────────────────── */
 
 const WHY = [
-  { icon: BadgeCheck, title: "Verified fitment", sub: "Matched to your exact year, make & model" },
-  { icon: ShieldCheck, title: "Road-tested quality", sub: "Inspected, proven parts — no mystery boxes" },
-  { icon: MapPin, title: "Ships all 50 states", sub: "Fast, tracked dispatch anywhere in the US" },
-  { icon: Headphones, title: "Real fitment help", sub: "Talk to a human who knows the platform" },
+  { icon: BadgeCheck, title: "Verified fitment", sub: "Matched to your exact year, make & model." },
+  { icon: ShieldCheck, title: "Road-tested quality", sub: "Inspected, proven parts — no mystery boxes." },
+  { icon: MapPin, title: "Ships all 50 states", sub: "Fast, tracked dispatch anywhere in the US." },
+  { icon: Headphones, title: "Real fitment help", sub: "Talk to a human who knows the platform." },
 ] as const;
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-full border border-border bg-secondary px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-      <span className="mr-2 h-1.5 w-1.5 rounded-full bg-primary" />
-      {children}
-    </span>
-  );
-}
-
-function HeroStat({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <dd className="font-display text-3xl font-bold leading-none tabular-nums text-white">{value}</dd>
-      <dt className="mt-1 text-[11px] uppercase tracking-wide text-zinc-400">{label}</dt>
-    </div>
-  );
-}
-
-function HeroCta({ href, label, filled = false }: { href: string; label: string; filled?: boolean }) {
+function Cta({
+  href,
+  label,
+  filled = false,
+  className,
+}: {
+  href: string;
+  label: string;
+  filled?: boolean;
+  className?: string;
+}) {
   return (
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-3 rounded-full py-2.5 pl-6 pr-2.5 text-sm font-semibold transition-transform duration-300 ease-smooth active:scale-[0.98]",
+        "group inline-flex items-center gap-3 rounded-full py-3 pl-7 pr-3 text-sm font-semibold uppercase tracking-wide transition-transform duration-300 ease-smooth active:scale-[0.98]",
         filled
-          ? "bg-primary text-primary-foreground shadow-[0_14px_40px_-16px_hsl(var(--primary)/0.9)]"
+          ? "bg-primary text-primary-foreground torch-glow"
           : "border border-white/25 text-white hover:bg-white/10",
+        className,
       )}
     >
       {label}
       <span
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-300 ease-smooth group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
+          "flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 ease-smooth group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
           filled ? "bg-primary-foreground/20" : "bg-white/10",
         )}
       >
-        <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
+        <ArrowUpRight className="h-4 w-4" strokeWidth={2.25} />
       </span>
     </Link>
   );
@@ -350,24 +365,32 @@ function Lane({
   const dot = lane === "chevy" ? "bg-chevy" : "bg-ford";
   const wash =
     lane === "chevy"
-      ? "bg-[radial-gradient(120%_120%_at_0%_0%,hsl(var(--chevy)/0.22),transparent_60%)]"
-      : "bg-[radial-gradient(120%_120%_at_100%_0%,hsl(var(--ford)/0.24),transparent_60%)]";
+      ? "bg-[radial-gradient(130%_130%_at_0%_100%,hsl(var(--chevy)/0.28),transparent_55%)]"
+      : "bg-[radial-gradient(130%_130%_at_100%_100%,hsl(var(--ford)/0.3),transparent_55%)]";
   return (
     <Link
       href={href}
       className={cn(
-        "group relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition-all duration-500 ease-smooth hover:-translate-y-1 hover:border-white/20",
+        "group relative flex min-h-[26rem] flex-col justify-between overflow-hidden bg-[#0c0e12] p-8 transition-colors duration-500 ease-smooth hover:bg-[#101319] md:min-h-[32rem] md:p-12",
         wash,
       )}
     >
-      <div>
-        <span className={cn("inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em]", accent)}>
+      {/* giant ghost initial */}
+      <span className="text-outline pointer-events-none absolute -bottom-10 -right-4 select-none font-display text-[16rem] font-bold uppercase leading-none opacity-40 transition-transform duration-700 ease-smooth group-hover:-translate-y-2 md:text-[22rem]">
+        {name[0]}
+      </span>
+
+      <div className="relative">
+        <span className={cn("inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em]", accent)}>
           <span className={cn("h-2 w-2 rounded-full", dot)} />
           {tagline}
         </span>
-        <h3 className="mt-3 font-display text-5xl font-bold uppercase leading-[0.9] text-white">{name}</h3>
+        <h3 className="mt-4 font-display text-[clamp(3rem,8vw,6rem)] font-bold uppercase leading-[0.85] tracking-tight text-white">
+          {name}
+        </h3>
       </div>
-      <div>
+
+      <div className="relative">
         <div className="flex flex-wrap gap-2">
           {gens.map((g) => (
             <span key={g} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
@@ -375,10 +398,10 @@ function Lane({
             </span>
           ))}
         </div>
-        <span className={cn("mt-5 inline-flex items-center gap-2 text-sm font-semibold", accent)}>
+        <span className={cn("mt-6 inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide", accent)}>
           Shop all {name}
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 transition-transform duration-500 ease-smooth group-hover:translate-x-1">
-            <ArrowRight className="h-3.5 w-3.5" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-transform duration-500 ease-smooth group-hover:translate-x-1.5">
+            <ArrowRight className="h-4 w-4" />
           </span>
         </span>
       </div>

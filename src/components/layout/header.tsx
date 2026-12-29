@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Search, User, ChevronDown } from "lucide-react";
+import { Menu, Search, User, ChevronDown, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, type NavItem } from "@/lib/nav";
 import { Wordmark } from "./wordmark";
@@ -28,8 +28,8 @@ export function Header() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 shadow-[0_8px_30px_-24px_hsl(var(--foreground)/0.35)] backdrop-blur-md supports-[backdrop-filter]:bg-background/65">
-      <div className="container flex h-16 items-center gap-4">
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 shadow-[0_8px_30px_-24px_hsl(var(--foreground)/0.35)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
+      <div className="container flex h-[4.25rem] items-center gap-3 lg:h-[4.75rem] lg:gap-5">
         {/* Mobile menu trigger */}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
@@ -52,17 +52,26 @@ export function Header() {
           </SheetContent>
         </Sheet>
 
-        <Wordmark className="h-8 md:h-9" priority />
+        <Wordmark className="h-9 md:h-10" priority />
 
         {/* Desktop nav */}
-        <nav className="ml-4 hidden items-center lg:flex" aria-label="Primary">
+        <nav className="ml-3 hidden items-center gap-0.5 lg:flex" aria-label="Primary">
           {PRIMARY_NAV.map((item) => (
             <DesktopNavItem key={item.label} item={item} active={isActive(pathname, item.href)} />
           ))}
         </nav>
 
         {/* Utility actions */}
-        <div className="ml-auto flex items-center gap-0.5">
+        <div className="ml-auto flex items-center gap-1">
+          <Link
+            href="/#find"
+            className="group mr-1 hidden items-center gap-2 rounded-full bg-primary py-2 pl-4 pr-2 text-sm font-semibold text-primary-foreground shadow-[0_12px_30px_-14px_hsl(var(--primary)/0.9)] transition-transform duration-300 ease-smooth hover:-translate-y-px active:scale-[0.98] lg:inline-flex"
+          >
+            Find my vehicle
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/15 transition-transform duration-300 ease-smooth group-hover:translate-x-0.5">
+              <Car className="h-4 w-4" />
+            </span>
+          </Link>
           <Button variant="ghost" size="icon" asChild aria-label="Search parts">
             <Link href="/search">
               <Search className="h-5 w-5" />
