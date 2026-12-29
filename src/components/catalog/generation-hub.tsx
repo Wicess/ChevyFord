@@ -4,6 +4,7 @@ import type { GenerationHub } from "@/lib/fitment-pages";
 import { marqueModelHref } from "@/lib/fitment-pages";
 import { PartCard } from "@/components/catalog/part-card";
 import { Reveal } from "@/components/motion/reveal";
+import { SectionHeading } from "@/components/layout/page-header";
 import { SITE_URL, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -93,10 +94,10 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
       )}
 
       {/* Parts grid */}
-      <section className="mt-8">
-        <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
+      <section className="mt-9">
+        <SectionHeading>
           {count > 0 ? `${count} part${count === 1 ? "" : "s"} that fit the ${gen.label}` : `${gen.label} parts`}
-        </h2>
+        </SectionHeading>
         {parts.length > 0 ? (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {parts.map((p, i) => (
@@ -122,11 +123,9 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
 
       {/* Known for */}
       {content?.knownFor?.length ? (
-        <section className="mt-10 max-w-3xl">
-          <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
-            What the {gen.label} is known for
-          </h2>
-          <ul className="mt-3 space-y-2">
+        <section className="mt-12 max-w-3xl">
+          <SectionHeading>What the {gen.label} is known for</SectionHeading>
+          <ul className="mt-4 space-y-2">
             {content.knownFor.map((k, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
@@ -139,15 +138,13 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
 
       {/* FAQ */}
       {content?.faqs?.length ? (
-        <section className="mt-10 max-w-3xl">
-          <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
-            {gen.label} parts — FAQs
-          </h2>
-          <dl className="mt-3 divide-y divide-border rounded-lg border border-border">
+        <section className="mt-12 max-w-3xl">
+          <SectionHeading>{gen.label} parts — FAQs</SectionHeading>
+          <dl className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border shadow-soft">
             {content.faqs.map((f, i) => (
-              <div key={i} className="p-4">
-                <dt className="font-medium">{f.q}</dt>
-                <dd className="mt-1 text-sm text-muted-foreground">{f.a}</dd>
+              <div key={i} className="p-5 odd:bg-muted/20">
+                <dt className="font-display font-semibold uppercase tracking-tight">{f.q}</dt>
+                <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.a}</dd>
               </div>
             ))}
           </dl>

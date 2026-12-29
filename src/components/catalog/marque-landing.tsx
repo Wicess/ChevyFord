@@ -4,6 +4,7 @@ import type { GenerationSummary, Marque } from "@/lib/fitment-pages";
 import { marqueModelHref } from "@/lib/fitment-pages";
 import { SITE_URL, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import { Reveal } from "@/components/motion/reveal";
+import { SectionHeading } from "@/components/layout/page-header";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -70,11 +71,11 @@ export function MarqueLandingView({ marque, title, intro, generations }: Props) 
         </div>
       </Reveal>
 
-      <section className="mt-10">
-        <Reveal as="h2" className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
-          Shop {label} by generation
+      <section className="mt-11">
+        <Reveal>
+          <SectionHeading>Shop {label} by generation</SectionHeading>
         </Reveal>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {generations.map((g, i) => (
             <Reveal key={g.slug} delay={(i % 3) * 70}>
               <Link
