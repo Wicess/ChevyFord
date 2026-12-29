@@ -77,7 +77,7 @@ export function VaporHeading({
       <span className="vapor-smoke vapor-smoke--b" aria-hidden>
         <Letters lines={lines} smoke />
       </span>
-      <span className="relative z-10 block text-white">
+      <span className="relative z-10 block text-[var(--c-ink)]">
         <Letters lines={lines} />
       </span>
     </h2>

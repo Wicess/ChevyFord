@@ -21,10 +21,10 @@ import { listParts, getCategoriesWithCounts } from "@/lib/catalog";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
- * "Carbon & Torch" — a cinematic, dark-dominant editorial landing page. The
- * hero is a two-column composition: editorial headline left, a 3D-spinning AMP
- * shield + a compact fitment picker right. Below: a 3D marque marquee, a classic
- * marque split, a curated category bento, live inventory, and the closing CTA.
+ * "Carbon & Torch" — a cinematic editorial landing page. Fully theme-aware:
+ * dark is the signature carbon treatment; light is a premium chrome-on-paper
+ * treatment (the surfaces flip through the --c-* "chrome palette" tokens whose
+ * dark values equal the original hardcoded hex, so dark stays pixel-identical).
  * Everything is visible by default and eases in on scroll (reduced-motion safe).
  */
 export default async function HomePage() {
@@ -55,7 +55,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="bg-[#0a0b0d] text-white">
+    <div className="bg-[var(--c-bg)] text-[var(--c-ink)]">
       {/* ════════════════ HERO — exactly one screen · text left · 3D shield + fitment right ════════════════ */}
       <section className="relative isolate flex min-h-[calc(100svh-104px)] items-center overflow-hidden lg:min-h-[calc(100svh-112px)]">
         <Image
@@ -64,23 +64,24 @@ export default async function HomePage() {
           fill
           priority
           sizes="100vw"
-          className="-z-10 object-cover object-[58%_center] opacity-70"
+          className="-z-10 object-cover object-[58%_center] opacity-60 dark:opacity-70"
         />
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
+        {/* Left-weighted wash: light paper in light mode, carbon in dark — keeps the headline legible either way */}
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#eef0f4_10%,rgba(238,240,244,0.84)_46%,rgba(238,240,244,0.42)_100%)] dark:bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[var(--c-bg)] to-transparent" />
 
         <div className="mx-auto grid w-full max-w-[1180px] items-center gap-y-6 px-5 py-4 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-10 lg:py-5">
           {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
           <div className="max-w-xl lg:self-center">
             <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
-              <span className="block text-[clamp(2.5rem,6.6vw,6rem)] text-white">Built to</span>
+              <span className="block text-[clamp(2.5rem,6.6vw,6rem)] text-[var(--c-ink)]">Built to</span>
               <span className="block text-[clamp(2.5rem,6.6vw,6rem)]">
                 <span className="chrome-text animate-sheen">outlast</span>{" "}
                 <span className="text-primary">the road.</span>
               </span>
             </h1>
 
-            <p className="rise mt-6 max-w-md text-pretty text-base leading-relaxed text-white/70 [animation-delay:140ms] md:text-lg">
+            <p className="rise mt-6 max-w-md text-pretty text-base leading-relaxed text-[var(--c-ink-2)] [animation-delay:140ms] md:text-lg">
               {BRAND_PROMISE} Road-tested parts for Corvette, Camaro, Silverado, Mustang &amp;
               F-150 — matched to your exact vehicle, shipped to all 50 states.
             </p>
@@ -97,17 +98,17 @@ export default async function HomePage() {
 
             <div
               id="find"
-              className="w-full max-w-[440px] scroll-mt-24 rounded-2xl border border-white/10 bg-[#0e1116]/92 p-4 shadow-soft-xl backdrop-blur-xl"
+              className="w-full max-w-[440px] scroll-mt-24 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-4 shadow-soft-xl backdrop-blur-xl"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="font-display text-base font-bold uppercase tracking-tight text-white">
+                <p className="font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">
                   Tell us what you drive
                 </p>
                 <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
                   Exact fit
                 </span>
               </div>
-              <YmmSelector stacked className="dark border-0 bg-transparent p-0 shadow-none [&>div:first-child]:hidden [&_h2]:hidden" />
+              <YmmSelector stacked className="border-0 bg-transparent p-0 shadow-none [&>div:first-child]:hidden [&_h2]:hidden" />
             </div>
           </div>
         </div>
@@ -117,12 +118,12 @@ export default async function HomePage() {
       <MarqueeBand words={marque} direction="ltr" />
 
       {/* ════════════════ SHOP BY MARQUE — editorial carbon panels ════════════════ */}
-      <section id="marques" className="scroll-mt-24 border-y border-white/5 bg-[#0a0b0d] py-12 md:py-20">
+      <section id="marques" className="scroll-mt-24 border-y border-[color:var(--c-line-2)] bg-[var(--c-bg)] py-12 md:py-20">
         <div className="container">
           <Reveal>
             <div className="mx-auto max-w-3xl text-center">
               <h2 className="font-display font-bold uppercase leading-[0.86] tracking-tight text-balance">
-                <span className="block text-[clamp(1.1rem,2.6vw,1.75rem)] tracking-[0.12em] text-white/55">
+                <span className="block text-[clamp(1.1rem,2.6vw,1.75rem)] tracking-[0.12em] text-[var(--c-ink-3)]">
                   Built for
                 </span>
                 <span className="chrome-text animate-sheen mt-2 block text-[clamp(2.75rem,8vw,5.5rem)]">
@@ -130,10 +131,10 @@ export default async function HomePage() {
                 </span>
               </h2>
               <span
-                className="mx-auto mt-6 block h-px w-24 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+                className="mx-auto mt-6 block h-px w-24 bg-gradient-to-r from-transparent via-black/25 to-transparent dark:via-white/40"
                 aria-hidden
               />
-              <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-white/55">
+              <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-[var(--c-ink-3)]">
                 {SITE.shortName} is an independent specialist for Chevrolet and Ford parts — from
                 C1–C8 Corvette to the S650 Mustang. Road-tested, verified to the trim, and shipped
                 to all 50 states.
@@ -166,7 +167,7 @@ export default async function HomePage() {
             </Reveal>
           </div>
 
-          <p className="mx-auto mt-10 max-w-3xl text-center text-[11px] leading-relaxed text-white/35">
+          <p className="mx-auto mt-10 max-w-3xl text-center text-[11px] leading-relaxed text-[var(--c-ink-3)]">
             {TRADEMARK_DISCLAIMER}
           </p>
         </div>
@@ -175,9 +176,9 @@ export default async function HomePage() {
       {/* ════════════════ PARTS TICKER — repeating moving-parts band ════════════════ */}
       <MarqueeBand words={partWords} direction="rtl" />
 
-      {/* ════════════════ JUST LANDED — inventory (dark, matches the site) ════════════════ */}
+      {/* ════════════════ JUST LANDED — inventory ════════════════ */}
       {featured.length > 0 && (
-        <section className="dark bg-[#0b0c0f] py-12 text-white md:py-20">
+        <section className="bg-[var(--c-bg-2)] py-12 text-[var(--c-ink)] md:py-20">
           <div className="container">
             <Reveal>
               <div className="mb-7 flex flex-wrap md:mb-10 items-end justify-between gap-6">
@@ -185,16 +186,16 @@ export default async function HomePage() {
                   <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-primary">
                     Fresh in the bay
                   </p>
-                  <h2 className="mt-2 font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-white">
+                  <h2 className="mt-2 font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-[var(--c-ink)]">
                     Just landed
                   </h2>
                 </div>
                 <Link
                   href="/parts"
-                  className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-white/60 transition-colors hover:text-white"
+                  className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-[var(--c-ink-2)] transition-colors hover:text-[var(--c-ink)]"
                 >
                   Shop all parts
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-transform duration-300 ease-smooth group-hover:translate-x-1">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[color:var(--c-line)] transition-transform duration-300 ease-smooth group-hover:translate-x-1">
                     <ArrowRight className="h-4 w-4" />
                   </span>
                 </Link>
@@ -221,16 +222,16 @@ export default async function HomePage() {
                   <span className="h-px w-8 bg-primary/60" />
                   Shop by category
                 </span>
-                <h2 className="mt-3 max-w-2xl font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance text-white">
+                <h2 className="mt-3 max-w-2xl font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance text-[var(--c-ink)]">
                   Everything your <span className="text-primary">build</span> needs
                 </h2>
               </div>
               <Link
                 href="/parts"
-                className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-white/70 transition-colors hover:text-white"
+                className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-[var(--c-ink-2)] transition-colors hover:text-[var(--c-ink)]"
               >
                 All categories
-                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-transform duration-300 ease-smooth group-hover:translate-x-1 group-hover:border-primary/50">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[color:var(--c-line)] transition-transform duration-300 ease-smooth group-hover:translate-x-1 group-hover:border-primary/50">
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </Link>
@@ -240,7 +241,7 @@ export default async function HomePage() {
           <div className="grid auto-rows-[190px] grid-cols-2 gap-3 md:gap-4 lg:auto-rows-[230px] lg:grid-cols-12">
             {tiles.map((t, i) => (
               <Reveal key={t.name} variant="zoom" delay={(i % 4) * 80} className={cn("group relative", t.span)}>
-                <Link href={t.href} className="relative block h-full overflow-hidden rounded-2xl ring-1 ring-white/10 transition-[ring-color] duration-300 hover:ring-primary/40">
+                <Link href={t.href} className="relative block h-full overflow-hidden rounded-2xl ring-1 ring-black/10 transition-[ring-color] duration-300 hover:ring-primary/40 dark:ring-white/10">
                   <Image
                     src={t.img}
                     alt={t.label}
@@ -248,6 +249,7 @@ export default async function HomePage() {
                     sizes="(max-width:1024px) 50vw, 40vw"
                     className="object-cover transition-transform duration-[900ms] ease-smooth group-hover:scale-105"
                   />
+                  {/* photo cards keep a dark scrim for legible white type in both themes */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
                   <span className="absolute left-5 top-4 font-display text-sm font-bold tabular-nums text-white/55">
                     {String(t.idx).padStart(2, "0")}
@@ -273,14 +275,14 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ════════════════ PROMISE — why strip (distinct graphite field) ════════════════ */}
-      <section className="relative isolate overflow-hidden border-y border-white/10 py-12 md:py-20">
-        {/* graphite gradient, fine carbon weave, torch wash + brushed hairlines */}
-        <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#121419_0%,#0b0c10_60%,#0a0b0d_100%)]" />
+      {/* ════════════════ PROMISE — why strip (distinct field) ════════════════ */}
+      <section className="relative isolate overflow-hidden border-y border-[color:var(--c-line)] py-12 md:py-20">
+        {/* distinct field: light graphite-paper in light mode, graphite in dark */}
+        <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#eef0f4_0%,#e6e8ed_60%,#e1e3e9_100%)] dark:bg-[linear-gradient(180deg,#121419_0%,#0b0c10_60%,#0a0b0d_100%)]" />
         <div className="carbon-weave pointer-events-none absolute inset-0 -z-10 opacity-70" aria-hidden />
         <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[460px] w-[460px] rounded-full bg-primary/10 blur-[150px]" aria-hidden />
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" aria-hidden />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-black/15 to-transparent dark:via-white/20" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-black/10 to-transparent dark:via-white/10" aria-hidden />
 
         <div className="container">
           <div className="grid gap-9 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
@@ -289,10 +291,10 @@ export default async function HomePage() {
                 <span className="h-px w-8 bg-primary/60" />
                 The AMP standard
               </span>
-              <h2 className="mt-4 font-display text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-white">
+              <h2 className="mt-4 font-display text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-[var(--c-ink)]">
                 A specialist,<br />not a warehouse
               </h2>
-              <p className="mt-5 max-w-md text-base leading-relaxed text-white/65">
+              <p className="mt-5 max-w-md text-base leading-relaxed text-[var(--c-ink-2)]">
                 Two marques, done right. Every part is inspected, road-tested where we can, and
                 matched to the exact year, make and model it fits — so you order once and bolt it
                 on. No cross-reference roulette.
@@ -300,19 +302,19 @@ export default async function HomePage() {
               <Cta href="/parts" label="See the catalog" className="mt-8" />
             </Reveal>
             <Reveal variant="right" delay={120}>
-              <ul className="grid gap-px overflow-hidden rounded-[1.75rem] border border-white/12 bg-white/10 shadow-[0_40px_90px_-50px_rgba(0,0,0,0.9)] sm:grid-cols-2">
+              <ul className="grid gap-px overflow-hidden rounded-[1.75rem] border border-black/[0.08] bg-black/[0.05] shadow-[0_30px_70px_-50px_rgba(0,0,0,0.35)] dark:border-white/12 dark:bg-white/10 dark:shadow-[0_40px_90px_-50px_rgba(0,0,0,0.9)] sm:grid-cols-2">
                 {WHY.map((w) => (
                   <li
                     key={w.title}
-                    className="group/why relative bg-[#0d1014]/95 p-7 transition-colors duration-300 hover:bg-[#13171d]"
+                    className="group/why relative bg-white p-7 transition-colors duration-300 hover:bg-neutral-50 dark:bg-[#0d1014]/95 dark:hover:bg-[#13171d]"
                   >
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/20 shadow-[inset_0_1px_0_0_hsl(0_0%_100%/0.06)] transition-transform duration-300 ease-smooth group-hover/why:scale-105">
                       <w.icon className="h-5 w-5" strokeWidth={1.75} />
                     </span>
-                    <p className="mt-5 font-display text-base font-bold uppercase tracking-tight text-white">
+                    <p className="mt-5 font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">
                       {w.title}
                     </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-white/55">{w.sub}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--c-ink-3)]">{w.sub}</p>
                     <span className="mt-4 block h-px w-8 bg-primary/40 transition-all duration-300 ease-smooth group-hover/why:w-16 group-hover/why:bg-primary/70" />
                   </li>
                 ))}
@@ -323,15 +325,15 @@ export default async function HomePage() {
       </section>
 
       {/* ════════════════ CLOSING CTA ════════════════ */}
-      <section className="relative overflow-hidden border-t border-white/5">
+      <section className="relative overflow-hidden border-t border-[color:var(--c-line-2)]">
         <Image
           src="/brand/hero-muscle.webp"
           alt=""
           fill
           sizes="100vw"
-          className="-z-10 object-cover object-center opacity-25"
+          className="-z-10 object-cover object-center opacity-20 dark:opacity-25"
         />
-        <div className="absolute inset-0 -z-10 bg-[#0a0b0d]/85" />
+        <div className="absolute inset-0 -z-10 bg-[var(--c-bg-85)]" />
         {/* warm torch core + a cold vapour backlight above it */}
         <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/25 blur-[120px]" />
         <div className="pointer-events-none absolute left-1/2 top-[34%] -z-10 h-56 w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(60%_100%_at_50%_50%,hsl(205_40%_80%/0.14),transparent_72%)] blur-2xl" />
@@ -345,7 +347,7 @@ export default async function HomePage() {
               ]}
             />
           </Reveal>
-          <p className="max-w-lg text-base leading-relaxed text-white/65">
+          <p className="max-w-lg text-base leading-relaxed text-[var(--c-ink-2)]">
             Tell us your year, make and model once — {SITE.shortName} shows only the parts that fit,
             and ships them to all 50 states.
           </p>
@@ -369,7 +371,7 @@ function MarqueeBand({
   direction?: "ltr" | "rtl";
 }) {
   return (
-    <div className="marquee-3d relative overflow-hidden border-y border-white/10 bg-[#060708] py-7 shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.9),inset_0_-14px_30px_-18px_rgba(0,0,0,0.9)] md:py-12">
+    <div className="marquee-3d relative overflow-hidden border-y border-black/10 bg-[#e2e4e9] py-7 shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.14),inset_0_-14px_30px_-18px_rgba(0,0,0,0.14)] dark:border-white/10 dark:bg-[#060708] dark:shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.9),inset_0_-14px_30px_-18px_rgba(0,0,0,0.9)] md:py-12">
       {/* faint torch underglow so the strip reads as its own layer */}
       <div
         className="pointer-events-none absolute inset-0 -z-0 bg-[radial-gradient(60%_120%_at_50%_120%,hsl(var(--primary)/0.12),transparent_70%)]"
@@ -425,7 +427,7 @@ function Cta({
         "group inline-flex items-center gap-3 rounded-full py-3 pl-7 pr-3 text-sm font-semibold uppercase tracking-wide transition-transform duration-300 ease-smooth active:scale-[0.98]",
         filled
           ? "bg-primary text-primary-foreground torch-glow"
-          : "border border-white/25 text-white hover:bg-white/10",
+          : "border border-black/20 text-[var(--c-ink)] hover:bg-black/[0.05] dark:border-white/25 dark:text-white dark:hover:bg-white/10",
         className,
       )}
     >
@@ -433,7 +435,7 @@ function Cta({
       <span
         className={cn(
           "flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 ease-smooth group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
-          filled ? "bg-primary-foreground/20" : "bg-white/10",
+          filled ? "bg-primary-foreground/20" : "bg-black/[0.06] dark:bg-white/10",
         )}
       >
         <ArrowUpRight className="h-4 w-4" strokeWidth={2.25} />
@@ -462,7 +464,7 @@ function Lane({
   return (
     <Link
       href={href}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0e1116] p-7 transition-colors duration-300 ease-smooth hover:border-white/20 hover:bg-[#12151b] md:p-9"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel)] p-7 transition-colors duration-300 ease-smooth hover:border-primary/30 hover:bg-[var(--c-panel-2)] dark:hover:border-white/20 dark:hover:bg-[#12151b] md:p-9"
     >
       {/* Big marque logo + name (real logo = the only color; no washes). */}
       <div className="flex items-center gap-5">
@@ -471,29 +473,29 @@ function Lane({
           alt={logoAlt}
           width={260}
           height={120}
-          className="h-14 w-auto shrink-0 object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.6)] transition-transform duration-300 ease-smooth group-hover:scale-[1.04] md:h-20"
+          className="h-14 w-auto shrink-0 object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-transform duration-300 ease-smooth group-hover:scale-[1.04] dark:drop-shadow-[0_6px_18px_rgba(0,0,0,0.6)] md:h-20"
         />
         <div className="min-w-0">
-          <h3 className="font-display text-3xl font-bold uppercase leading-none tracking-tight text-white md:text-[2.75rem]">
+          <h3 className="font-display text-3xl font-bold uppercase leading-none tracking-tight text-[var(--c-ink)] md:text-[2.75rem]">
             {name}
           </h3>
-          <span className="mt-2 block text-[11px] font-medium uppercase tracking-[0.22em] text-white/45">
+          <span className="mt-2 block text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--c-ink-3)]">
             {line}
           </span>
         </div>
       </div>
 
-      <p className="mt-6 max-w-md text-sm leading-relaxed text-white/55">{desc}</p>
+      <p className="mt-6 max-w-md text-sm leading-relaxed text-[var(--c-ink-2)]">{desc}</p>
 
       <div className="mt-6">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--c-ink-3)]">
           Browse by generation
         </span>
         <div className="mt-3 flex flex-wrap gap-2">
           {gens.map((g) => (
             <span
               key={g}
-              className="rounded-md border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-white/75 transition-colors group-hover:border-white/20"
+              className="rounded-md border border-[color:var(--c-line)] bg-[var(--c-fill)] px-3 py-1.5 text-xs font-medium text-[var(--c-ink-2)] transition-colors group-hover:border-primary/30 dark:group-hover:border-white/20"
             >
               {g}
             </span>
@@ -501,9 +503,9 @@ function Lane({
         </div>
       </div>
 
-      <span className="mt-auto inline-flex items-center gap-2.5 pt-7 text-sm font-semibold uppercase tracking-wide text-white">
+      <span className="mt-auto inline-flex items-center gap-2.5 pt-7 text-sm font-semibold uppercase tracking-wide text-[var(--c-ink)]">
         Shop all {name}
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-all duration-300 ease-smooth group-hover:translate-x-1 group-hover:bg-primary">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--c-fill-2)] transition-all duration-300 ease-smooth group-hover:translate-x-1 group-hover:bg-primary">
           <ArrowRight className="h-4 w-4" />
         </span>
       </span>

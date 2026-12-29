@@ -32,7 +32,7 @@ export function Wordmark({
     <Link
       href="/"
       aria-label="American Muscle Parts Direct — home"
-      className="inline-flex items-center"
+      className="inline-block align-middle leading-[0]"
     >
       <Image
         src={a.src}
@@ -40,7 +40,7 @@ export function Wordmark({
         width={a.w}
         height={a.h}
         priority={priority}
-        className={cn("w-auto select-none", className)}
+        className={cn("block w-auto select-none", className)}
       />
     </Link>
   );

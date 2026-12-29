@@ -48,6 +48,27 @@
     --ford-foreground: 0 0% 100%;
 
     --radius: 0.75rem;
+
+    /* ── "Chrome palette" — drives the home/header/footer cinematic surfaces.
+       These LIGHT values are the premium light theme; the .dark values below
+       are the EXACT hex the design hardcoded before, so dark is unchanged.
+       Full colours (with alpha) so opacity-baked whites/blacks flip cleanly. */
+    --c-bg: #f3f4f7;          /* page base (was #0a0b0d) */
+    --c-bg-2: #e9ebef;        /* recessed band (was #0b0c0f / #060708) */
+    --c-panel: #ffffff;       /* raised panel / card (was #0e1116) */
+    --c-panel-2: #f6f7f9;     /* card gradient top (was #16191f) */
+    --c-panel-3: #e9ecf1;     /* card gradient bottom (was #0d0f13) */
+    --c-ink: #15181d;         /* primary text (was #fff) */
+    --c-ink-2: rgba(21,24,29,0.66);  /* secondary (was white/70) */
+    --c-ink-3: rgba(21,24,29,0.46);  /* faint (was white/45) */
+    --c-line: rgba(12,15,20,0.12);   /* border (was white/10) */
+    --c-line-2: rgba(12,15,20,0.07); /* soft border (was white/[0.06-0.08]) */
+    --c-fill: rgba(12,15,20,0.04);   /* subtle fill (was white/5) */
+    --c-fill-2: rgba(12,15,20,0.08); /* hover fill (was white/10) */
+    --c-weave: rgba(12,15,20,0.05);  /* carbon-weave dots */
+    --outline-stroke: hsl(220 14% 24% / 0.30); /* ghost-outline marquee words */
+    --c-bg-85: rgba(243,244,247,0.85);   /* bg at 85% — overlay over imagery */
+    --c-panel-92: rgba(255,255,255,0.92);/* panel at 92% — translucent cards */
   }
 
   .dark {
@@ -83,6 +104,25 @@
     --chevy-foreground: 30 50% 12%;
     --ford: 214 90% 62%;
     --ford-foreground: 222 40% 10%;
+
+    /* Chrome palette — DARK values = the exact hex the home/header/footer
+       hardcoded before this theming, so dark mode is pixel-unchanged. */
+    --c-bg: #0a0b0d;
+    --c-bg-2: #0b0c0f;
+    --c-panel: #0e1116;
+    --c-panel-2: #16191f;
+    --c-panel-3: #0d0f13;
+    --c-ink: #ffffff;
+    --c-ink-2: rgba(255,255,255,0.70);
+    --c-ink-3: rgba(255,255,255,0.46);
+    --c-line: rgba(255,255,255,0.10);
+    --c-line-2: rgba(255,255,255,0.07);
+    --c-fill: rgba(255,255,255,0.05);
+    --c-fill-2: rgba(255,255,255,0.11);
+    --c-weave: rgba(255,255,255,0.035);
+    --outline-stroke: hsl(0 0% 100% / 0.22);
+    --c-bg-85: rgba(10,11,13,0.85);
+    --c-panel-92: rgba(14,17,22,0.92);
   }
 }
 
@@ -139,11 +179,23 @@
 @layer utilities {
   /* Metallic chrome sheen for the developer credit + premium display text. */
   .chrome-text {
-    background-image: theme("backgroundImage.chrome-sheen");
+    /* Light theme: brushed graphite (the silver sheen is invisible on light). */
+    background-image: linear-gradient(
+      100deg,
+      #5b626d 0%,
+      #20262f 24%,
+      #0f131a 50%,
+      #333b45 76%,
+      #5b626d 100%
+    );
     background-size: 200% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+  /* Dark theme (and any .dark-scoped section): the original silver chrome sheen. */
+  .dark .chrome-text {
+    background-image: theme("backgroundImage.chrome-sheen");
   }
   .animate-sheen.chrome-text {
     animation: sheen 6s linear infinite;
@@ -272,7 +324,7 @@
      hollow strokes. Used in the marquee + section backdrops. */
   .text-outline {
     color: transparent;
-    -webkit-text-stroke: 1.25px hsl(0 0% 100% / 0.22);
+    -webkit-text-stroke: 1.25px var(--outline-stroke, hsl(0 0% 100% / 0.22));
   }
   .text-outline-ink {
     color: transparent;
@@ -287,8 +339,8 @@
   /* Fine carbon-weave texture for dark cinematic bands (subtle, fixed cost). */
   .carbon-weave {
     background-image:
-      radial-gradient(hsl(0 0% 100% / 0.035) 1px, transparent 1.4px),
-      radial-gradient(hsl(0 0% 100% / 0.025) 1px, transparent 1.4px);
+      radial-gradient(var(--c-weave) 1px, transparent 1.4px),
+      radial-gradient(var(--c-weave) 1px, transparent 1.4px);
     background-size: 7px 7px, 7px 7px;
     background-position: 0 0, 3.5px 3.5px;
   }

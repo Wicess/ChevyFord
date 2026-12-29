@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, Search, User, ChevronDown, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, type NavItem } from "@/lib/nav";
-import { Wordmark } from "./wordmark";
 import { ThemeToggle } from "./theme-toggle";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,9 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 
+const ICON_BTN =
+  "text-neutral-700 hover:bg-black/5 hover:text-neutral-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white";
+
 export function Header() {
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
@@ -29,31 +32,57 @@ export function Header() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0b0d]/90 text-white shadow-[0_10px_34px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#0a0b0d]/75">
+    <header className="sticky top-0 z-40 border-b border-black/10 bg-white/85 text-neutral-900 shadow-[0_10px_34px_-24px_rgba(0,0,0,0.25)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/70 dark:border-white/10 dark:bg-[#0a0b0d]/90 dark:text-white dark:shadow-[0_10px_34px_-24px_rgba(0,0,0,0.9)] dark:supports-[backdrop-filter]:bg-[#0a0b0d]/75">
       <div className="container flex h-[4.25rem] items-center gap-3 lg:h-[4.75rem] lg:gap-5">
         {/* Mobile menu trigger */}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-white hover:bg-white/10 hover:text-white lg:hidden"
-              aria-label="Open menu"
-            >
+            <Button variant="ghost" size="icon" className={cn(ICON_BTN, "lg:hidden")} aria-label="Open menu">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-[88%] max-w-sm overflow-y-auto border-white/10 bg-[#0a0b0d] p-0 text-white">
-            <SheetHeader className="border-b border-white/10">
+          <SheetContent
+            side="left"
+            className="w-[88%] max-w-sm overflow-y-auto border-black/10 bg-white p-0 text-neutral-900 dark:border-white/10 dark:bg-[#0a0b0d] dark:text-white"
+          >
+            <SheetHeader className="border-b border-black/10 dark:border-white/10">
               <SheetTitle asChild>
-                <Wordmark className="h-7" />
+                {/* Logo sits on a dark plate so the chrome lockup reads in light mode too */}
+                <Link
+                  href="/"
+                  aria-label="American Muscle Parts Direct — home"
+                  className="inline-block w-fit rounded-xl bg-[#0a0b0d] px-3 py-2 leading-[0] dark:bg-transparent dark:px-0 dark:py-0"
+                >
+                  <Image
+                    src="/brand/amp-lockup.webp"
+                    alt="American Muscle Parts Direct"
+                    width={97}
+                    height={32}
+                    className="block h-8 w-[97px] max-w-none select-none"
+                  />
+                </Link>
               </SheetTitle>
             </SheetHeader>
             <MobileNav items={PRIMARY_NAV} />
           </SheetContent>
         </Sheet>
 
-        <Wordmark className="h-9 md:h-10" priority />
+        {/* Logo — chrome lockup sits on a subtle dark plate in light mode so it stays legible.
+            Direct Image with explicit display-size props so it can't collapse inside the plate. */}
+        <Link
+          href="/"
+          aria-label="American Muscle Parts Direct — home"
+          className="inline-block rounded-xl bg-[#0a0b0d] px-3 py-2 leading-[0] dark:bg-transparent dark:px-0 dark:py-0"
+        >
+          <Image
+            src="/brand/amp-lockup.webp"
+            alt="American Muscle Parts Direct"
+            width={110}
+            height={36}
+            priority
+            className="block h-9 w-[110px] max-w-none select-none"
+          />
+        </Link>
 
         {/* Desktop nav */}
         <nav className="ml-3 hidden items-center gap-0.5 lg:flex" aria-label="Primary">
@@ -73,13 +102,13 @@ export function Header() {
               <Car className="h-4 w-4" />
             </span>
           </Link>
-          <Button variant="ghost" size="icon" asChild aria-label="Search parts" className="text-white hover:bg-white/10 hover:text-white">
+          <Button variant="ghost" size="icon" asChild aria-label="Search parts" className={ICON_BTN}>
             <Link href="/search">
               <Search className="h-5 w-5" />
             </Link>
           </Button>
-          <ThemeToggle className="text-white hover:bg-white/10 hover:text-white" />
-          <Button variant="ghost" size="icon" asChild aria-label="Account" className="hidden text-white hover:bg-white/10 hover:text-white sm:inline-flex">
+          <ThemeToggle className={ICON_BTN} />
+          <Button variant="ghost" size="icon" asChild aria-label="Account" className={cn(ICON_BTN, "hidden sm:inline-flex")}>
             <Link href="/account">
               <User className="h-5 w-5" />
             </Link>
@@ -98,8 +127,9 @@ function isActive(pathname: string, href: string) {
 
 function DesktopNavItem({ item, active }: { item: NavItem; active: boolean }) {
   const linkCls = cn(
-    "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    active && "bg-white/10 text-white",
+    "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "text-neutral-600 hover:bg-black/5 hover:text-neutral-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white",
+    active && "bg-black/5 text-neutral-900 dark:bg-white/10 dark:text-white",
   );
 
   if (!item.groups) {
@@ -117,11 +147,11 @@ function DesktopNavItem({ item, active }: { item: NavItem; active: boolean }) {
         {item.label}
         <ChevronDown className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:rotate-180" />
       </Link>
-      <div className="invisible absolute left-0 top-full z-50 min-w-[16rem] translate-y-2 rounded-2xl border border-white/10 bg-[#0e1116] p-4 text-white opacity-0 shadow-soft-lg transition-all duration-200 ease-smooth group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
+      <div className="invisible absolute left-0 top-full z-50 min-w-[16rem] translate-y-2 rounded-2xl border border-black/10 bg-white p-4 text-neutral-900 opacity-0 shadow-soft-lg transition-all duration-200 ease-smooth group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100 dark:border-white/10 dark:bg-[#0e1116] dark:text-white">
         <div className="flex gap-6">
           {item.groups.map((grp) => (
             <div key={grp.heading} className="min-w-[13rem]">
-              <p className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.12em] text-white/50">
+              <p className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.12em] text-neutral-400 dark:text-white/50">
                 {grp.heading}
               </p>
               <ul className="space-y-0.5">
@@ -129,11 +159,11 @@ function DesktopNavItem({ item, active }: { item: NavItem; active: boolean }) {
                   <li key={lnk.href}>
                     <Link
                       href={lnk.href}
-                      className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-sm text-neutral-600 transition-colors hover:bg-black/5 hover:text-neutral-900 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
                     >
                       <span>{lnk.label}</span>
                       {lnk.note && (
-                        <span className="font-mono text-[11px] text-white/40">
+                        <span className="font-mono text-[11px] text-neutral-400 dark:text-white/40">
                           {lnk.note}
                         </span>
                       )}
@@ -157,14 +187,14 @@ function MobileNav({ items }: { items: NavItem[] }) {
           <li key={item.label}>
             {item.groups ? (
               <details className="group">
-                <summary className="flex cursor-pointer list-none items-center justify-between rounded-md px-3 py-3 text-base font-medium text-white hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between rounded-md px-3 py-3 text-base font-medium text-neutral-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10 [&::-webkit-details-marker]:hidden">
                   {item.label}
                   <ChevronDown className="h-4 w-4 opacity-60 transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="space-y-3 pb-2 pl-3">
                   {item.groups.map((grp) => (
                     <div key={grp.heading}>
-                      <p className="px-2 pt-2 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">
+                      <p className="px-2 pt-2 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-400 dark:text-white/50">
                         {grp.heading}
                       </p>
                       <ul>
@@ -173,11 +203,11 @@ function MobileNav({ items }: { items: NavItem[] }) {
                             <SheetClose asChild>
                               <Link
                                 href={lnk.href}
-                                className="flex items-baseline justify-between gap-3 rounded-md px-2 py-2 text-sm text-white hover:bg-white/10"
+                                className="flex items-baseline justify-between gap-3 rounded-md px-2 py-2 text-sm text-neutral-700 hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                               >
                                 <span>{lnk.label}</span>
                                 {lnk.note && (
-                                  <span className="font-mono text-[11px] text-white/50">
+                                  <span className="font-mono text-[11px] text-neutral-400 dark:text-white/50">
                                     {lnk.note}
                                   </span>
                                 )}
@@ -194,7 +224,7 @@ function MobileNav({ items }: { items: NavItem[] }) {
               <SheetClose asChild>
                 <Link
                   href={item.href}
-                  className="block rounded-md px-3 py-3 text-base font-medium text-white hover:bg-white/10"
+                  className="block rounded-md px-3 py-3 text-base font-medium text-neutral-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                 >
                   {item.label}
                 </Link>
@@ -203,9 +233,9 @@ function MobileNav({ items }: { items: NavItem[] }) {
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-center justify-between border-t border-white/10 px-3 pt-4">
-        <span className="text-sm font-medium text-white/70">Appearance</span>
-        <ThemeToggle className="border border-white/10 bg-white/5 text-white hover:bg-white/10" />
+      <div className="mt-3 flex items-center justify-between border-t border-black/10 px-3 pt-4 dark:border-white/10">
+        <span className="text-sm font-medium text-neutral-600 dark:text-white/70">Appearance</span>
+        <ThemeToggle className="border border-black/10 bg-black/[0.03] text-neutral-700 hover:bg-black/[0.06] dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10" />
       </div>
     </nav>
   );
