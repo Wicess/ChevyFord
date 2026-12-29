@@ -8,7 +8,7 @@
  *  - Static assets (/_next/static, /icons, fonts, images): stale-while-revalidate.
  *  - Never cache API / account / cart / checkout (always live, auth-sensitive).
  */
-const VERSION = "amp-v2";
+const VERSION = "amp-v3";
 const SHELL_CACHE = `shell-${VERSION}`;
 const ASSET_CACHE = `assets-${VERSION}`;
 const OFFLINE_URL = "/offline.html";

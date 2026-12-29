@@ -14,6 +14,7 @@ import { slugify, cn } from "@/lib/utils";
 import { YmmSelector } from "@/components/fitment/ymm-selector";
 import { Reveal } from "@/components/motion/reveal";
 import { Logo3D } from "@/components/motion/logo-3d";
+import { VaporHeading } from "@/components/motion/vapor-heading";
 import { PartCard } from "@/components/catalog/part-card";
 import { listParts, getCategoriesWithCounts } from "@/lib/catalog";
 
@@ -46,6 +47,11 @@ export default async function HomePage() {
   const marque = [
     "Corvette", "Camaro", "Silverado", "Mustang", "F-150", "Bronco",
     "Stingray", "Z/28", "Raptor", "Shelby", "Blazer", "Sierra",
+  ];
+
+  const partWords = [
+    "Brakes", "Suspension", "Exhaust", "Cold-Air Intake", "Headers", "Coilovers",
+    "Turbo", "Camshaft", "Clutch", "Radiator", "Driveshaft", "Calipers",
   ];
 
   return (
@@ -108,25 +114,7 @@ export default async function HomePage() {
       </section>
 
       {/* ════════════════ 3D MARQUE MARQUEE — left→right (recessed ticker band) ════════════════ */}
-      <div className="marquee-3d relative overflow-hidden border-y border-white/10 bg-[#060708] py-10 shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.9),inset_0_-14px_30px_-18px_rgba(0,0,0,0.9)] md:py-14">
-        {/* faint torch underglow so the strip reads as its own layer */}
-        <div className="pointer-events-none absolute inset-0 -z-0 bg-[radial-gradient(60%_120%_at_50%_120%,hsl(var(--primary)/0.12),transparent_70%)]" aria-hidden />
-        <div className="marquee-stage">
-          <div className="marquee-track marquee-track--ltr gap-8 md:gap-14" aria-hidden>
-            {[...marque, ...marque].map((m, i) => (
-              <span
-                key={i}
-                className={cn(
-                  "marquee-word shrink-0 font-display text-5xl font-bold uppercase leading-none tracking-tight md:text-7xl",
-                  i % 5 === 2 ? "text-primary/80" : "text-outline",
-                )}
-              >
-                {m}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      <MarqueeBand words={marque} direction="ltr" />
 
       {/* ════════════════ SHOP BY MARQUE — editorial carbon panels ════════════════ */}
       <section id="marques" className="scroll-mt-24 border-y border-white/5 bg-[#0a0b0d] py-20 md:py-28">
@@ -184,6 +172,45 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ════════════════ PARTS TICKER — repeating moving-parts band ════════════════ */}
+      <MarqueeBand words={partWords} direction="rtl" />
+
+      {/* ════════════════ JUST LANDED — inventory (dark, matches the site) ════════════════ */}
+      {featured.length > 0 && (
+        <section className="dark bg-[#0b0c0f] py-20 text-white md:py-28">
+          <div className="container">
+            <Reveal>
+              <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+                <div>
+                  <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-primary">
+                    Fresh in the bay
+                  </p>
+                  <h2 className="mt-2 font-display text-[clamp(2.25rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-white">
+                    Just landed
+                  </h2>
+                </div>
+                <Link
+                  href="/parts"
+                  className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-white/60 transition-colors hover:text-white"
+                >
+                  Shop all parts
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-transform duration-300 ease-smooth group-hover:translate-x-1">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </Link>
+              </div>
+            </Reveal>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+              {featured.slice(0, 10).map((p, i) => (
+                <Reveal key={p.id} variant="zoom" delay={(i % 5) * 55}>
+                  <PartCard part={p} priority={i < 5} />
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ════════════════ CATEGORY BENTO — curated ════════════════ */}
       <section className="carbon-weave relative py-20 md:py-28">
         <div className="container">
@@ -240,48 +267,23 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ════════════════ JUST LANDED — inventory (light breather) ════════════════ */}
-      {featured.length > 0 && (
-        <section className="bg-background py-20 text-foreground md:py-28">
-          <div className="container">
-            <Reveal>
-              <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-                <div>
-                  <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-primary">
-                    Fresh in the bay
-                  </p>
-                  <h2 className="mt-2 font-display text-[clamp(2.25rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight">
-                    Just landed
-                  </h2>
-                </div>
-                <Link
-                  href="/parts"
-                  className="group inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Shop all parts
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border transition-transform duration-300 ease-smooth group-hover:translate-x-1">
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                </Link>
-              </div>
-            </Reveal>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-              {featured.slice(0, 10).map((p, i) => (
-                <Reveal key={p.id} variant="zoom" delay={(i % 5) * 55}>
-                  <PartCard part={p} priority={i < 5} />
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* ════════════════ PROMISE — why strip (distinct graphite field) ════════════════ */}
+      <section className="relative isolate overflow-hidden border-y border-white/10 py-20 md:py-28">
+        {/* graphite gradient, fine carbon weave, torch wash + brushed hairlines */}
+        <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#121419_0%,#0b0c10_60%,#0a0b0d_100%)]" />
+        <div className="carbon-weave pointer-events-none absolute inset-0 -z-10 opacity-70" aria-hidden />
+        <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[460px] w-[460px] rounded-full bg-primary/10 blur-[150px]" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden />
 
-      {/* ════════════════ PROMISE — why strip ════════════════ */}
-      <section className="relative overflow-hidden py-20 md:py-28">
         <div className="container">
-          <div className="grid gap-10 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
+          <div className="grid gap-12 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
             <Reveal variant="left">
-              <h2 className="font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+                <span className="h-px w-8 bg-primary/60" />
+                The AMP standard
+              </span>
+              <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-white">
                 A specialist,<br />not a warehouse
               </h2>
               <p className="mt-5 max-w-md text-base leading-relaxed text-white/65">
@@ -292,16 +294,20 @@ export default async function HomePage() {
               <Cta href="/parts" label="See the catalog" className="mt-8" />
             </Reveal>
             <Reveal variant="right" delay={120}>
-              <ul className="grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/5 sm:grid-cols-2">
+              <ul className="grid gap-px overflow-hidden rounded-[1.75rem] border border-white/12 bg-white/10 shadow-[0_40px_90px_-50px_rgba(0,0,0,0.9)] sm:grid-cols-2">
                 {WHY.map((w) => (
-                  <li key={w.title} className="bg-[#0c0e12] p-6 transition-colors duration-300 hover:bg-[#12151b]">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+                  <li
+                    key={w.title}
+                    className="group/why relative bg-[#0d1014]/95 p-7 transition-colors duration-300 hover:bg-[#13171d]"
+                  >
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/20 shadow-[inset_0_1px_0_0_hsl(0_0%_100%/0.06)] transition-transform duration-300 ease-smooth group-hover/why:scale-105">
                       <w.icon className="h-5 w-5" strokeWidth={1.75} />
                     </span>
-                    <p className="mt-4 font-display text-base font-bold uppercase tracking-tight text-white">
+                    <p className="mt-5 font-display text-base font-bold uppercase tracking-tight text-white">
                       {w.title}
                     </p>
-                    <p className="mt-1 text-sm leading-relaxed text-white/55">{w.sub}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-white/55">{w.sub}</p>
+                    <span className="mt-4 block h-px w-8 bg-primary/40 transition-all duration-300 ease-smooth group-hover/why:w-16 group-hover/why:bg-primary/70" />
                   </li>
                 ))}
               </ul>
@@ -320,12 +326,18 @@ export default async function HomePage() {
           className="-z-10 object-cover object-center opacity-25"
         />
         <div className="absolute inset-0 -z-10 bg-[#0a0b0d]/85" />
+        {/* warm torch core + a cold vapour backlight above it */}
         <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/25 blur-[120px]" />
+        <div className="pointer-events-none absolute left-1/2 top-[34%] -z-10 h-56 w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(60%_100%_at_50%_50%,hsl(205_40%_80%/0.14),transparent_72%)] blur-2xl" />
         <div className="container flex flex-col items-center gap-7 py-24 text-center md:py-32">
           <Reveal>
-            <h2 className="font-display text-[clamp(2.5rem,7vw,6rem)] font-bold uppercase leading-[0.86] tracking-tight text-white">
-              Know what you<br /><span className="text-primary">drive.</span> Shop in minutes.
-            </h2>
+            <VaporHeading
+              className="text-[clamp(2.5rem,7vw,6rem)]"
+              lines={[
+                [{ text: "Know what you" }],
+                [{ text: "drive.", accent: true }, { text: " Shop in minutes." }],
+              ]}
+            />
           </Reveal>
           <p className="max-w-lg text-base leading-relaxed text-white/65">
             Tell us your year, make and model once — {SITE.shortName} shows only the parts that fit,
@@ -339,6 +351,45 @@ export default async function HomePage() {
 }
 
 /* ───────────────────────── pieces ───────────────────────── */
+
+function MarqueeBand({
+  words,
+  direction = "ltr",
+}: {
+  words: string[];
+  direction?: "ltr" | "rtl";
+}) {
+  return (
+    <div className="marquee-3d relative overflow-hidden border-y border-white/10 bg-[#060708] py-10 shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.9),inset_0_-14px_30px_-18px_rgba(0,0,0,0.9)] md:py-14">
+      {/* faint torch underglow so the strip reads as its own layer */}
+      <div
+        className="pointer-events-none absolute inset-0 -z-0 bg-[radial-gradient(60%_120%_at_50%_120%,hsl(var(--primary)/0.12),transparent_70%)]"
+        aria-hidden
+      />
+      <div className="marquee-stage">
+        <div
+          className={cn(
+            "marquee-track gap-8 md:gap-14",
+            direction === "ltr" && "marquee-track--ltr",
+          )}
+          aria-hidden
+        >
+          {[...words, ...words].map((w, i) => (
+            <span
+              key={i}
+              className={cn(
+                "marquee-word shrink-0 font-display text-5xl font-bold uppercase leading-none tracking-tight md:text-7xl",
+                i % 5 === 2 ? "text-primary/80" : "text-outline",
+              )}
+            >
+              {w}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const WHY = [
   { icon: BadgeCheck, title: "Verified fitment", sub: "Matched to your exact year, make & model." },
