@@ -9,7 +9,10 @@ const ICONS = [Truck, BadgeCheck, ShieldCheck, MapPin];
  */
 export function AnnouncementBar() {
   return (
-    <div className="bg-brand-ink text-brand-silver">
+    <div className="relative border-b border-white/10 bg-[#141619] text-brand-silver">
+      {/* Torch hairline at the seam so the strip reads as its own band, distinct
+          from the (darker) nav below it. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
       <div className="container flex h-9 items-center justify-center gap-6 overflow-hidden text-[11px] font-medium uppercase tracking-[0.14em]">
         {ANNOUNCEMENT_MESSAGES.map((msg, i) => {
           const Icon = ICONS[i % ICONS.length];

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { X, Check, Copy, Tag, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -148,22 +149,34 @@ export function DiscountPopup() {
           <X className="h-4 w-4" />
         </button>
 
-        {/* Torch header band */}
-        <div className="relative overflow-hidden bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(350_84%_34%)_100%)] px-6 py-7 text-center">
-          <div className="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(60%_120%_at_50%_-10%,#fff,transparent_60%)]" />
-          <span className="relative inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white ring-1 ring-white/20">
+        {/* Logo header — dark carbon with a restrained torch glow (brand colour
+            is an accent here, never a full fill). */}
+        <div className="relative px-6 pb-6 pt-9 text-center">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-36 [background:radial-gradient(72%_100%_at_50%_0%,hsl(var(--primary)/0.22),transparent_72%)]" />
+          <Image
+            src="/brand/amp-wordmark-stacked.webp"
+            alt="American Muscle Parts Direct"
+            width={459}
+            height={297}
+            priority
+            className="relative mx-auto h-14 w-auto select-none"
+          />
+          <span className="relative mt-5 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
             <Tag className="h-3 w-3" /> Welcome offer
           </span>
-          <p className="relative mt-3 font-display text-5xl font-bold uppercase leading-none tracking-tight text-white">
-            15% Off
+          <p className="relative mt-3 font-display text-[3.25rem] font-bold uppercase leading-none tracking-tight text-white">
+            <span className="text-primary">15%</span> Off
           </p>
-          <p className="relative mt-1 text-xs font-medium uppercase tracking-[0.18em] text-white/80">
+          <p className="relative mt-1 text-xs font-medium uppercase tracking-[0.18em] text-white/55">
             Your first order
           </p>
         </div>
 
+        {/* hairline divider */}
+        <div className="mx-6 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+
         {/* Body */}
-        <div className="p-6">
+        <div className="px-6 pb-6 pt-5">
           {status === "done" ? (
             <div className="text-center">
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">

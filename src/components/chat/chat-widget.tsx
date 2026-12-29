@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { MessageCircle, X, Send, Zap, Maximize2, Minimize2 } from "lucide-react";
+import { MessageCircle, X, Send, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StaffOnlineLabel } from "./presence";
 
@@ -165,8 +166,14 @@ export function ChatWidget() {
                 style={expanded ? { paddingTop: "max(0.75rem, env(safe-area-inset-top))" } : undefined}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_40%))] text-white shadow-[0_6px_16px_-6px_hsl(var(--primary))]">
-                    <Zap className="size-5" strokeWidth={2.4} />
+                  <span className="relative grid size-10 shrink-0 place-items-center">
+                    <Image
+                      src="/brand/amp-shield.webp"
+                      alt="AMP Direct"
+                      fill
+                      sizes="40px"
+                      className="object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]"
+                    />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-sm font-bold uppercase leading-tight tracking-tight text-white">
