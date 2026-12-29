@@ -51,7 +51,7 @@ export default async function HomePage() {
   return (
     <div className="bg-[#0a0b0d] text-white">
       {/* ════════════════ HERO — exactly one screen · text left · 3D shield + fitment right ════════════════ */}
-      <section className="relative isolate flex min-h-[100svh] items-center overflow-hidden">
+      <section className="relative isolate flex min-h-[calc(100svh-104px)] items-center overflow-hidden lg:min-h-[calc(100svh-112px)]">
         <Image
           src="/brand/hero-muscle.webp"
           alt="American muscle car under studio light"
@@ -63,7 +63,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
 
-        <div className="container grid w-full items-center gap-y-8 pb-10 pt-24 md:pt-24 lg:grid-cols-[1.08fr_0.92fr] lg:gap-x-6 lg:pb-14 lg:pt-24">
+        <div className="container grid w-full items-center gap-y-8 py-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-x-6 lg:py-10">
           {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
           <div className="max-w-xl lg:self-center">
             <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
