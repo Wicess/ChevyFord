@@ -9,7 +9,7 @@ import {
   BadgeCheck,
   Headphones,
 } from "lucide-react";
-import { SITE, BRAND_PROMISE, CORVETTE_GENERATIONS, MUSTANG_GENERATIONS } from "@/lib/constants";
+import { SITE, BRAND_PROMISE, CORVETTE_GENERATIONS, MUSTANG_GENERATIONS, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import { slugify, cn } from "@/lib/utils";
 import { YmmSelector } from "@/components/fitment/ymm-selector";
 import { Reveal } from "@/components/motion/reveal";
@@ -128,12 +128,31 @@ export default async function HomePage() {
 
       {/* ════════════════ MARQUE SPLIT — classic ════════════════ */}
       <section className="mx-auto max-w-[1760px]">
+        <div className="container pb-10 pt-20 text-center md:pt-28">
+          <Reveal>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-white/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-chevy" />
+              <span className="h-1.5 w-1.5 rounded-full bg-ford" />
+              Two marques · one specialist
+            </span>
+            <h2 className="mx-auto mt-5 max-w-3xl font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance">
+              Parts built for <span className="text-chevy">Chevrolet</span> &amp;{" "}
+              <span className="text-ford">Ford</span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-relaxed text-white/60">
+              {SITE.shortName} is the independent specialist for Chevy and Ford parts — from C1–C8
+              Corvette to the S650 Mustang. Road-tested, verified to the trim, shipped to all 50
+              states. Pick your lane:
+            </p>
+          </Reveal>
+        </div>
         <div className="grid gap-px overflow-hidden md:grid-cols-2">
           <Reveal variant="left">
             <Lane
               lane="chevy"
               name="Chevrolet"
-              crest="C"
+              logo="/brand/marques/chevy-bowtie.png"
+              logoAlt="Chevrolet"
               line="Corvette · Camaro · Silverado"
               desc="C1 through C8 Corvette, plus Camaro and Silverado — restoration and performance, verified to the trim."
               href="/parts/chevrolet"
@@ -144,7 +163,8 @@ export default async function HomePage() {
             <Lane
               lane="ford"
               name="Ford"
-              crest="F"
+              logo="/brand/marques/ford-oval.png"
+              logoAlt="Ford"
               line="Mustang · F-150 · Bronco"
               desc="Fox-body to S650 Mustang, plus F-150 and Bronco — the parts that bolt on and last."
               href="/parts/ford"
@@ -152,6 +172,9 @@ export default async function HomePage() {
             />
           </Reveal>
         </div>
+        <p className="container pt-6 text-center text-[11px] leading-relaxed text-white/35">
+          {TRADEMARK_DISCLAIMER}
+        </p>
       </section>
 
       {/* ════════════════ CATEGORY BENTO — curated ════════════════ */}
@@ -355,7 +378,8 @@ function Cta({
 function Lane({
   lane,
   name,
-  crest,
+  logo,
+  logoAlt,
   line,
   desc,
   href,
@@ -363,7 +387,8 @@ function Lane({
 }: {
   lane: "chevy" | "ford";
   name: string;
-  crest: string;
+  logo: string;
+  logoAlt: string;
   line: string;
   desc: string;
   href: string;
@@ -383,15 +408,21 @@ function Lane({
         wash,
       )}
     >
-      {/* classic chrome crest (brand emblem slot — swap for the real marque logo) */}
+      {/* Brand crest — the real marque logo on a chrome plate (compatibility cue). */}
       <div className="relative">
         <span
           className={cn(
-            "flex h-20 w-20 items-center justify-center rounded-full bg-white/[0.04] font-display text-4xl font-bold text-white ring-1 ring-inset transition-transform duration-500 ease-smooth group-hover:scale-105",
+            "flex h-16 w-36 items-center justify-center rounded-2xl bg-white/[0.05] px-5 ring-1 ring-inset backdrop-blur-sm transition-transform duration-500 ease-smooth group-hover:scale-105",
             ring,
           )}
         >
-          {crest}
+          <Image
+            src={logo}
+            alt={logoAlt}
+            width={220}
+            height={96}
+            className="h-9 w-auto object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]"
+          />
         </span>
       </div>
 
