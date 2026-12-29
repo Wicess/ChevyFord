@@ -16,12 +16,25 @@ export function RegisterSW() {
     // shipped. So outside production we proactively unregister any SW and wipe
     // its caches instead of registering one.
     if (process.env.NODE_ENV !== "production") {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((r) => r.unregister());
+      // If a leftover SW is actually controlling THIS page, the CSS/JS that
+      // already rendered came from its stale cache. Unregistering alone won't
+      // fix the current paint — the page must reload (now SW-free) once.
+      const hadController = !!navigator.serviceWorker.controller;
+      Promise.all([
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {}),
+        "caches" in window
+          ? caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {})
+          : Promise.resolve(),
+      ]).then(() => {
+        if (hadController && !sessionStorage.getItem("amp-sw-cleared")) {
+          // One-shot guard so we never loop.
+          sessionStorage.setItem("amp-sw-cleared", "1");
+          window.location.reload();
+        }
       });
-      if ("caches" in window) {
-        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
-      }
       return;
     }
 
