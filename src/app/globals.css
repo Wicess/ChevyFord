@@ -22,7 +22,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 351 80% 50%;
+    --primary: 350 84% 43%; /* deep torch red (#c8102e) — muscular, not pink */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 214 32% 95%;
