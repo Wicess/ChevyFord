@@ -63,12 +63,12 @@ export default async function HomePage() {
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
 
-        <div className="container grid w-full items-center gap-y-8 py-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-x-6 lg:py-10">
+        <div className="mx-auto grid w-full max-w-[1180px] items-center gap-y-6 px-5 py-4 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-10 lg:py-5">
           {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
           <div className="max-w-xl lg:self-center">
             <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
-              <span className="block text-[clamp(3rem,8vw,7rem)] text-white">Built to</span>
-              <span className="block text-[clamp(3rem,8vw,7rem)]">
+              <span className="block text-[clamp(2.5rem,6.6vw,6rem)] text-white">Built to</span>
+              <span className="block text-[clamp(2.5rem,6.6vw,6rem)]">
                 <span className="chrome-text animate-sheen">outlast</span>{" "}
                 <span className="text-primary">the road.</span>
               </span>
@@ -86,8 +86,8 @@ export default async function HomePage() {
           </div>
 
           {/* RIGHT — 3D emblem (tilt + float) + compact fitment (slides up after text) */}
-          <div className="rise flex flex-col items-center gap-5 [animation-delay:360ms]">
-            <Logo3D className="w-[224px] md:w-[280px] lg:w-[300px]" />
+          <div className="rise flex flex-col items-center gap-4 [animation-delay:360ms]">
+            <Logo3D className="w-[184px] md:w-[216px] lg:w-[232px]" />
 
             <div
               id="find"
@@ -101,14 +101,16 @@ export default async function HomePage() {
                   Exact fit
                 </span>
               </div>
-              <YmmSelector stacked className="dark border-0 bg-transparent p-0 shadow-none [&_h2]:hidden" />
+              <YmmSelector stacked className="dark border-0 bg-transparent p-0 shadow-none [&>div:first-child]:hidden [&_h2]:hidden" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* ════════════════ 3D MARQUE MARQUEE — left→right ════════════════ */}
-      <div className="marquee-3d relative overflow-hidden border-y border-white/5 py-10 md:py-14">
+      {/* ════════════════ 3D MARQUE MARQUEE — left→right (recessed ticker band) ════════════════ */}
+      <div className="marquee-3d relative overflow-hidden border-y border-white/10 bg-[#060708] py-10 shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.9),inset_0_-14px_30px_-18px_rgba(0,0,0,0.9)] md:py-14">
+        {/* faint torch underglow so the strip reads as its own layer */}
+        <div className="pointer-events-none absolute inset-0 -z-0 bg-[radial-gradient(60%_120%_at_50%_120%,hsl(var(--primary)/0.12),transparent_70%)]" aria-hidden />
         <div className="marquee-stage">
           <div className="marquee-track marquee-track--ltr gap-8 md:gap-14" aria-hidden>
             {[...marque, ...marque].map((m, i) => (
