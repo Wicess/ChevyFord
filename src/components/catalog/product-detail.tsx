@@ -79,7 +79,11 @@ export function ProductDetail({
         {/* Cap the gallery width (a full half-column renders ~700px on wide
             screens) and let it stick while the details scroll. */}
         <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none lg:sticky lg:top-24 lg:self-start">
-          <PartGallery images={part.images} name={part.name} />
+          <div className="rounded-[2rem] bg-foreground/[0.03] p-1.5 ring-1 ring-foreground/10 shadow-soft-lg">
+            <div className="rounded-[calc(2rem-0.375rem)] bg-card p-3">
+              <PartGallery images={part.images} name={part.name} />
+            </div>
+          </div>
         </div>
 
         <div>
@@ -111,45 +115,58 @@ export function ProductDetail({
             </p>
           )}
 
-          <div className="mt-4 flex items-baseline gap-3">
-            <span className="font-display text-3xl font-bold">{formatPrice(part.priceCents)}</span>
-            {onSale && (
-              <span className="text-base text-muted-foreground line-through">
-                {formatPrice(part.compareAtCents!)}
-              </span>
-            )}
-          </div>
-
-          <p className="mt-1 text-sm">
-            {inStock ? (
-              <span className="font-medium text-emerald-600">In stock — ready to ship</span>
-            ) : (
-              <span className="font-medium text-muted-foreground">Currently unavailable</span>
-            )}
-          </p>
-
           {part.shortDescription && (
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               {part.shortDescription}
             </p>
           )}
 
-          <div className="mt-6">
-            <AddToCart
-              inStock={inStock}
-              item={{
-                slug: part.slug,
-                name: part.name,
-                priceCents: part.priceCents,
-                image: part.images[0]?.url ?? null,
-                maxStock: part.stock,
-              }}
-            />
+          {/* Buy box — nested-bezel card grouping price + stock + add-to-cart */}
+          <div className="mt-6 rounded-3xl bg-foreground/[0.035] p-1.5 ring-1 ring-foreground/10 shadow-soft">
+            <div className="rounded-[calc(1.75rem-0.375rem)] bg-card p-5 shadow-[inset_0_1px_1px_hsl(0_0%_100%/0.6)]">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className={`font-display text-4xl font-bold tabular-nums ${onSale ? "text-primary" : ""}`}>
+                  {formatPrice(part.priceCents)}
+                </span>
+                {onSale && (
+                  <>
+                    <span className="text-base text-muted-foreground line-through tabular-nums">
+                      {formatPrice(part.compareAtCents!)}
+                    </span>
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
+                      Save {Math.round(((part.compareAtCents! - part.priceCents) / part.compareAtCents!) * 100)}%
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm">
+                <span className={`h-2 w-2 rounded-full ${inStock ? "bg-emerald-500" : "bg-muted-foreground"}`} />
+                {inStock ? (
+                  <span className="font-medium text-emerald-600">In stock — ready to ship</span>
+                ) : (
+                  <span className="font-medium text-muted-foreground">Currently unavailable</span>
+                )}
+              </p>
+
+              <div className="mt-5">
+                <AddToCart
+                  inStock={inStock}
+                  item={{
+                    slug: part.slug,
+                    name: part.name,
+                    priceCents: part.priceCents,
+                    image: part.images[0]?.url ?? null,
+                    maxStock: part.stock,
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
           {/* Trust row — only claim "verified fitment" when fitment data exists;
               otherwise show a neutral signal so we never overstate. */}
-          <div className="mt-6 grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-4 text-sm">
+          <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-4 text-sm shadow-soft">
             {part.fitments.length > 0 ? (
               <Trust icon={PackageCheck} text="Verified fitment" />
             ) : (
