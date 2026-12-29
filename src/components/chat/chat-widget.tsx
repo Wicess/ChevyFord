@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { MessageCircle, X, Send } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { MessageCircle, X, Send, Zap, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { StaffOnlineLabel } from "./presence";
 
 type Msg = {
   id: string;
@@ -19,7 +21,9 @@ const POLL_MS = 6000;
 
 export function ChatWidget() {
   const pathname = usePathname();
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [email, setEmail] = useState("");
@@ -43,23 +47,20 @@ export function ChatWidget() {
 
   // Poll ONLY while the panel is open and the tab is visible. Closing the panel
   // or hiding the tab stops the timer so we never hold Neon awake in the
-  // background (cost discipline).
+  // background (cost discipline — the #1 Neon spend lever).
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-
     const tick = async () => {
       if (cancelled) return;
       if (document.visibilityState === "visible") await poll();
       if (!cancelled) timer.current = setTimeout(tick, POLL_MS);
     };
     void tick();
-
     const onVisible = () => {
       if (document.visibilityState === "visible") void poll();
     };
     document.addEventListener("visibilitychange", onVisible);
-
     return () => {
       cancelled = true;
       if (timer.current) clearTimeout(timer.current);
@@ -67,16 +68,47 @@ export function ChatWidget() {
     };
   }, [open, poll]);
 
+  // Deep-link: /?openchat=1 (payment-detail CTAs, push notifications) pops the
+  // panel straight open, then strips the param so a refresh doesn't re-open it.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("openchat") !== "1") return;
+    setOpen(true);
+    params.delete("openchat");
+    const qs = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
+  }, []);
+
+  // Close expand when the panel closes; Escape closes.
+  useEffect(() => {
+    if (!open) setExpanded(false);
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  // Lock the page behind the full-screen chat.
+  useEffect(() => {
+    if (!expanded) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [expanded]);
+
   // Keep the transcript pinned to the newest message.
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages, open]);
+  }, [messages, open, expanded]);
 
   async function send() {
     const body = draft.trim();
     if (!body || sending) return;
     setSending(true);
-    // Optimistic append.
     const optimistic: Msg = {
       id: `tmp-${Date.now()}`,
       sender: "CUSTOMER",
@@ -99,124 +131,183 @@ export function ChatWidget() {
     }
   }
 
-  // Never show on the admin back-office.
   if (pathname.startsWith("/admin")) return null;
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label={open ? "Close chat" : "Chat with us"}
-        className={cn(
-          // Sits above the mobile bottom tab bar (h-14 + safe area); drops to the corner on lg where the bar is hidden.
-          "fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg transition-transform duration-150 ease-smooth hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:bottom-4",
-          open && "scale-0 opacity-0",
-        )}
-      >
-        <MessageCircle className="h-6 w-6" />
-      </button>
-
-      <div
-        role="dialog"
-        aria-label="Customer support chat"
-        className={cn(
-          "fixed bottom-0 right-0 z-50 flex h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border bg-card shadow-2xl transition-all duration-200 ease-smooth sm:bottom-4 sm:right-4 sm:h-[32rem] sm:w-[22rem] sm:rounded-2xl",
-          open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
-        )}
-      >
-        <header className="flex items-center justify-between border-b bg-brand-ink px-4 py-3 text-brand-silver">
-          <div>
-            <p className="font-display text-sm uppercase tracking-wide">AMP Direct</p>
-            <p className="text-[11px] text-brand-silver/70">We usually reply fast.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close chat"
-            className="rounded-md p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      {/* ───────── Panel ───────── */}
+      <AnimatePresence>
+        {open && (
+          <div
+            className={
+              expanded
+                ? "fixed inset-0 z-[60] flex justify-center bg-black/55 backdrop-blur-sm sm:p-4"
+                : "chat-glow pointer-events-none fixed inset-x-3 bottom-[5.5rem] z-50 rounded-3xl sm:inset-x-auto sm:right-5 sm:w-[360px] lg:bottom-[5.5rem]"
+            }
+            onClick={expanded ? (e) => e.target === e.currentTarget && setExpanded(false) : undefined}
           >
-            <X className="h-5 w-5" />
-          </button>
-        </header>
-
-        <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto p-3">
-          {messages.length === 0 ? (
-            <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-              Ask us anything — fitment, availability, shipping. We&apos;ll get right back to you.
-            </p>
-          ) : (
-            messages.map((m) => (
-              <div
-                key={m.id}
-                className={cn(
-                  "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
-                  m.sender === "CUSTOMER"
-                    ? "ml-auto rounded-br-sm bg-accent text-accent-foreground"
-                    : m.sender === "SYSTEM"
-                      ? "mx-auto bg-muted text-xs text-muted-foreground"
-                      : "rounded-bl-sm bg-muted",
-                )}
-              >
-                {m.attachmentUrl ? (
-                  <a
-                    href={m.attachmentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={m.attachmentUrl}
-                      alt={m.attachmentName ?? "Attachment"}
-                      className="mb-1 max-h-72 w-full rounded-lg border border-border object-contain"
-                      loading="lazy"
-                    />
-                  </a>
-                ) : null}
-                {m.body?.trim() ? <span className="whitespace-pre-wrap">{m.body}</span> : null}
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="border-t p-3">
-          {!hasThread ? (
-            <input
-              type="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email (optional, so we can follow up)"
-              className="mb-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          ) : null}
-          <div className="flex items-end gap-2">
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void send();
-                }
-              }}
-              rows={1}
-              placeholder="Type a message…"
-              className="max-h-24 min-h-[2.5rem] flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <button
-              type="button"
-              onClick={() => void send()}
-              disabled={sending || !draft.trim()}
-              aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground transition-transform duration-150 ease-smooth active:scale-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            <motion.div
+              initial={reduce ? false : { opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 320, damping: 26 }}
+              role="dialog"
+              aria-label="Chat with AMP Direct"
+              className={
+                expanded
+                  ? "pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-[#0e1116] text-white sm:max-w-2xl sm:rounded-3xl sm:border sm:border-white/10 sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.85)]"
+                  : "pointer-events-auto flex h-[440px] w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0e1116] text-white shadow-[0_30px_70px_-20px_rgba(0,0,0,0.75)] sm:h-[470px]"
+              }
             >
-              <Send className="h-4 w-4" />
-            </button>
+              {/* Header */}
+              <div
+                className="flex shrink-0 items-center justify-between gap-2 border-b border-white/8 bg-[#0b0d11] px-3.5 py-3"
+                style={expanded ? { paddingTop: "max(0.75rem, env(safe-area-inset-top))" } : undefined}
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_40%))] text-white shadow-[0_6px_16px_-6px_hsl(var(--primary))]">
+                    <Zap className="size-5" strokeWidth={2.4} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold uppercase leading-tight tracking-tight text-white">
+                      AMP Direct
+                    </p>
+                    <StaffOnlineLabel className="text-[11px] text-white/55" />
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((v) => !v)}
+                    aria-label={expanded ? "Shrink chat" : "Expand chat"}
+                    title={expanded ? "Shrink" : "Full screen"}
+                    className="grid size-8 place-items-center rounded-full text-white/55 transition-all duration-150 hover:bg-white/10 hover:text-white active:scale-95"
+                  >
+                    {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    aria-label="Close chat"
+                    className="grid size-8 place-items-center rounded-full text-white/55 transition-all duration-150 hover:bg-white/10 hover:text-white active:scale-95"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Transcript */}
+              <div
+                ref={scrollRef}
+                className="flex-1 space-y-2.5 overflow-y-auto bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)] p-3.5"
+              >
+                {messages.length === 0 ? (
+                  <div className="flex flex-col items-center px-3 py-8 text-center">
+                    <span className="mb-3 grid size-12 place-items-center rounded-2xl bg-primary/12 text-primary ring-1 ring-primary/20">
+                      <MessageCircle className="size-6" />
+                    </span>
+                    <p className="text-sm font-medium text-white">How can we help?</p>
+                    <p className="mt-1 max-w-[16rem] text-xs leading-relaxed text-white/55">
+                      Ask us anything — fitment, availability, shipping. We&apos;ll get right back to you.
+                    </p>
+                  </div>
+                ) : (
+                  messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={cn(
+                        "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed",
+                        m.sender === "CUSTOMER"
+                          ? "ml-auto rounded-br-md bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-primary-foreground shadow-[0_8px_20px_-10px_hsl(var(--primary))]"
+                          : m.sender === "SYSTEM"
+                            ? "mx-auto bg-white/5 text-xs text-white/50"
+                            : "mr-auto rounded-bl-md bg-white/[0.06] text-white ring-1 ring-inset ring-white/10",
+                      )}
+                    >
+                      {m.attachmentUrl ? (
+                        <a href={m.attachmentUrl} target="_blank" rel="noopener noreferrer" className="block">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={m.attachmentUrl}
+                            alt={m.attachmentName ?? "Attachment"}
+                            className="mb-1 max-h-72 w-full rounded-lg border border-white/10 object-contain"
+                            loading="lazy"
+                          />
+                        </a>
+                      ) : null}
+                      {m.body?.trim() ? <span className="whitespace-pre-wrap">{m.body}</span> : null}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Composer */}
+              <div className="border-t border-white/8 bg-[#0b0d11] p-3">
+                {!hasThread ? (
+                  <input
+                    type="email"
+                    inputMode="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email (optional, so we can follow up)"
+                    className="mb-2 w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-primary/60"
+                  />
+                ) : null}
+                <div className="flex items-end gap-2">
+                  <textarea
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void send();
+                      }
+                    }}
+                    rows={1}
+                    placeholder="Type a message…"
+                    className="max-h-24 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-primary/60"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void send()}
+                    disabled={sending || !draft.trim()}
+                    aria-label="Send message"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-primary-foreground shadow-[0_10px_24px_-14px_hsl(var(--primary))] transition-transform duration-150 ease-smooth hover:-translate-y-px active:scale-95 disabled:opacity-50"
+                  >
+                    <Send className="size-4" />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      </div>
+        )}
+      </AnimatePresence>
+
+      {/* ───────── Launcher ───────── */}
+      <motion.button
+        type="button"
+        aria-label={open ? "Close chat" : "Chat with us"}
+        onClick={() => setOpen((o) => !o)}
+        initial={reduce ? false : { scale: 0, opacity: 0, y: 20 }}
+        animate={{ scale: open ? 0 : 1, opacity: open ? 0 : 1, y: 0 }}
+        transition={{ delay: open ? 0 : 0.6, type: "spring", stiffness: 320, damping: 18 }}
+        whileHover={{ scale: 1.08 }}
+        whileTap={{ scale: 0.9 }}
+        className="chat-glow chat-glow-strong fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 grid size-14 place-items-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-primary/30 lg:bottom-5"
+      >
+        {!reduce &&
+          [0, 1.2].map((d) => (
+            <span
+              key={d}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-full bg-primary/40 motion-safe:animate-pulse-ring"
+              style={{ animationDelay: `${d}s` }}
+            />
+          ))}
+        <span className="relative z-10 grid size-full place-items-center rounded-full bg-[#0b0d11] text-primary shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-colors duration-200 hover:text-white">
+          <MessageCircle className="size-6" />
+        </span>
+      </motion.button>
     </>
   );
 }
