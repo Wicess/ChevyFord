@@ -55,7 +55,7 @@ export function CardActions({
 
   if (soldOut) {
     return (
-      <div className="rounded-xl bg-white/5 py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45 ring-1 ring-inset ring-white/10">
+      <div className="rounded-xl bg-black/[0.04] py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-black/40 ring-1 ring-inset ring-black/10 dark:bg-white/5 dark:text-white/45 dark:ring-white/10">
         Sold out
       </div>
     );
@@ -88,7 +88,7 @@ export function CardActions({
           "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-[transform,background-color,color] duration-200 ease-smooth active:scale-[0.94]",
           added
             ? "bg-emerald-600 text-white ring-emerald-500"
-            : "bg-white/[0.06] text-white ring-white/15 hover:bg-white/[0.12] hover:ring-white/25",
+            : "bg-black/[0.04] text-neutral-900 ring-black/10 hover:bg-black/[0.07] hover:ring-black/20 dark:bg-white/[0.06] dark:text-white dark:ring-white/15 dark:hover:bg-white/[0.12] dark:hover:ring-white/25",
         )}
       >
         {added ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}

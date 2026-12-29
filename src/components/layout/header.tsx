@@ -7,6 +7,7 @@ import { Menu, Search, User, ChevronDown, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, type NavItem } from "@/lib/nav";
 import { Wordmark } from "./wordmark";
+import { ThemeToggle } from "./theme-toggle";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,6 +78,7 @@ export function Header() {
               <Search className="h-5 w-5" />
             </Link>
           </Button>
+          <ThemeToggle className="text-white hover:bg-white/10 hover:text-white" />
           <Button variant="ghost" size="icon" asChild aria-label="Account" className="hidden text-white hover:bg-white/10 hover:text-white sm:inline-flex">
             <Link href="/account">
               <User className="h-5 w-5" />
@@ -201,6 +203,10 @@ function MobileNav({ items }: { items: NavItem[] }) {
           </li>
         ))}
       </ul>
+      <div className="mt-3 flex items-center justify-between border-t border-white/10 px-3 pt-4">
+        <span className="text-sm font-medium text-white/70">Appearance</span>
+        <ThemeToggle className="border border-white/10 bg-white/5 text-white hover:bg-white/10" />
+      </div>
     </nav>
   );
 }
