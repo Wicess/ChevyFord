@@ -63,7 +63,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
 
-        <div className="container grid w-full items-center gap-y-8 pb-10 pt-24 md:pt-24 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-12 lg:pb-14 lg:pt-24">
+        <div className="container grid w-full items-center gap-y-8 pb-10 pt-24 md:pt-24 lg:grid-cols-[1.08fr_0.92fr] lg:gap-x-6 lg:pb-14 lg:pt-24">
           {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
           <div className="max-w-xl lg:self-center">
             <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
@@ -87,7 +87,7 @@ export default async function HomePage() {
 
           {/* RIGHT — 3D emblem (tilt + float) + compact fitment (slides up after text) */}
           <div className="rise flex flex-col items-center gap-5 [animation-delay:360ms]">
-            <Logo3D className="h-[180px] w-full max-w-[300px] md:h-[214px] lg:h-[232px] lg:max-w-[360px]" />
+            <Logo3D className="w-[224px] md:w-[280px] lg:w-[300px]" />
 
             <div
               id="find"
@@ -126,55 +126,51 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* ════════════════ MARQUE SPLIT — classic ════════════════ */}
-      <section className="mx-auto max-w-[1760px]">
-        <div className="container pb-10 pt-20 text-center md:pt-28">
+      {/* ════════════════ SHOP BY MARQUE — editorial carbon panels ════════════════ */}
+      <section id="marques" className="scroll-mt-24 border-y border-white/5 bg-[#0a0b0d] py-20 md:py-28">
+        <div className="container">
           <Reveal>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-white/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-chevy" />
-              <span className="h-1.5 w-1.5 rounded-full bg-ford" />
-              Two marques · one specialist
-            </span>
-            <h2 className="mx-auto mt-5 max-w-3xl font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance">
-              Parts built for <span className="text-chevy">Chevrolet</span> &amp;{" "}
-              <span className="text-ford">Ford</span>
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-relaxed text-white/60">
-              {SITE.shortName} is the independent specialist for Chevy and Ford parts — from C1–C8
-              Corvette to the S650 Mustang. Road-tested, verified to the trim, shipped to all 50
-              states. Pick your lane:
-            </p>
+            <div className="max-w-2xl">
+              <h2 className="font-display text-[clamp(2rem,4.5vw,3.25rem)] font-bold uppercase leading-[0.95] tracking-tight text-balance text-white">
+                Built for Chevrolet &amp; Ford
+              </h2>
+              <p className="mt-4 text-pretty text-base leading-relaxed text-white/55">
+                {SITE.shortName} is an independent specialist for Chevrolet and Ford parts — from
+                C1–C8 Corvette to the S650 Mustang. Road-tested, verified to the trim, and shipped
+                to all 50 states.
+              </p>
+            </div>
           </Reveal>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-6">
+            <Reveal variant="left">
+              <Lane
+                name="Chevrolet"
+                logo="/brand/marques/chevy-bowtie.png"
+                logoAlt="Chevrolet"
+                line="Corvette · Camaro · Silverado"
+                desc="C1 through C8 Corvette, plus Camaro and Silverado — restoration and performance parts, verified to the trim."
+                href="/parts/chevrolet"
+                gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
+              />
+            </Reveal>
+            <Reveal variant="right" delay={90}>
+              <Lane
+                name="Ford"
+                logo="/brand/marques/ford-oval.png"
+                logoAlt="Ford"
+                line="Mustang · F-150 · Bronco"
+                desc="Fox-body to S650 Mustang, plus F-150 and Bronco — the replacement and performance parts that bolt on and last."
+                href="/parts/ford"
+                gens={MUSTANG_GENERATIONS.slice(-5).map((g) => `${g.code} Mustang`)}
+              />
+            </Reveal>
+          </div>
+
+          <p className="mt-8 max-w-3xl text-[11px] leading-relaxed text-white/35">
+            {TRADEMARK_DISCLAIMER}
+          </p>
         </div>
-        <div className="grid gap-px overflow-hidden md:grid-cols-2">
-          <Reveal variant="left">
-            <Lane
-              lane="chevy"
-              name="Chevrolet"
-              logo="/brand/marques/chevy-bowtie.png"
-              logoAlt="Chevrolet"
-              line="Corvette · Camaro · Silverado"
-              desc="C1 through C8 Corvette, plus Camaro and Silverado — restoration and performance, verified to the trim."
-              href="/parts/chevrolet"
-              gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
-            />
-          </Reveal>
-          <Reveal variant="right" delay={90}>
-            <Lane
-              lane="ford"
-              name="Ford"
-              logo="/brand/marques/ford-oval.png"
-              logoAlt="Ford"
-              line="Mustang · F-150 · Bronco"
-              desc="Fox-body to S650 Mustang, plus F-150 and Bronco — the parts that bolt on and last."
-              href="/parts/ford"
-              gens={MUSTANG_GENERATIONS.slice(-5).map((g) => `${g.code} Mustang`)}
-            />
-          </Reveal>
-        </div>
-        <p className="container pt-6 text-center text-[11px] leading-relaxed text-white/35">
-          {TRADEMARK_DISCLAIMER}
-        </p>
       </section>
 
       {/* ════════════════ CATEGORY BENTO — curated ════════════════ */}
@@ -376,7 +372,6 @@ function Cta({
 }
 
 function Lane({
-  lane,
   name,
   logo,
   logoAlt,
@@ -385,7 +380,6 @@ function Lane({
   href,
   gens,
 }: {
-  lane: "chevy" | "ford";
   name: string;
   logo: string;
   logoAlt: string;
@@ -394,63 +388,54 @@ function Lane({
   href: string;
   gens: string[];
 }) {
-  const accent = lane === "chevy" ? "text-chevy" : "text-ford";
-  const ring = lane === "chevy" ? "ring-chevy/40" : "ring-ford/40";
-  const wash =
-    lane === "chevy"
-      ? "bg-[radial-gradient(120%_120%_at_50%_0%,hsl(var(--chevy)/0.16),transparent_60%)]"
-      : "bg-[radial-gradient(120%_120%_at_50%_0%,hsl(var(--ford)/0.18),transparent_60%)]";
   return (
     <Link
       href={href}
-      className={cn(
-        "group relative flex h-full min-h-[25rem] flex-col items-center justify-between overflow-hidden bg-[#0c0e12] px-8 py-12 text-center transition-colors duration-500 ease-smooth hover:bg-[#101319] md:min-h-[30rem] md:px-12",
-        wash,
-      )}
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0e1116] p-7 transition-colors duration-300 ease-smooth hover:border-white/20 hover:bg-[#12151b] md:p-9"
     >
-      {/* Brand crest — the real marque logo on a chrome plate (compatibility cue). */}
-      <div className="relative">
-        <span
-          className={cn(
-            "flex h-16 w-36 items-center justify-center rounded-2xl bg-white/[0.05] px-5 ring-1 ring-inset backdrop-blur-sm transition-transform duration-500 ease-smooth group-hover:scale-105",
-            ring,
-          )}
-        >
-          <Image
-            src={logo}
-            alt={logoAlt}
-            width={220}
-            height={96}
-            className="h-9 w-auto object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]"
-          />
-        </span>
+      {/* Big marque logo + name (real logo = the only color; no washes). */}
+      <div className="flex items-center gap-5">
+        <Image
+          src={logo}
+          alt={logoAlt}
+          width={260}
+          height={120}
+          className="h-14 w-auto shrink-0 object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.6)] transition-transform duration-300 ease-smooth group-hover:scale-[1.04] md:h-20"
+        />
+        <div className="min-w-0">
+          <h3 className="font-display text-3xl font-bold uppercase leading-none tracking-tight text-white md:text-[2.75rem]">
+            {name}
+          </h3>
+          <span className="mt-2 block text-[11px] font-medium uppercase tracking-[0.22em] text-white/45">
+            {line}
+          </span>
+        </div>
       </div>
 
-      <div className="relative mt-6">
-        <h3 className="font-display text-[clamp(2.75rem,6vw,4.5rem)] font-bold uppercase leading-[0.9] tracking-tight text-white">
-          {name}
-        </h3>
-        <span className={cn("mt-3 block text-[11px] font-semibold uppercase tracking-[0.3em]", accent)}>
-          {line}
-        </span>
-        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-white/60">{desc}</p>
-      </div>
+      <p className="mt-6 max-w-md text-sm leading-relaxed text-white/55">{desc}</p>
 
-      <div className="relative mt-8">
-        <div className="flex flex-wrap justify-center gap-2">
+      <div className="mt-6">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
+          Browse by generation
+        </span>
+        <div className="mt-3 flex flex-wrap gap-2">
           {gens.map((g) => (
-            <span key={g} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
+            <span
+              key={g}
+              className="rounded-md border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-white/75 transition-colors group-hover:border-white/20"
+            >
               {g}
             </span>
           ))}
         </div>
-        <span className={cn("mt-6 inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-wide", accent)}>
-          Shop all {name}
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-transform duration-500 ease-smooth group-hover:translate-x-1.5">
-            <ArrowRight className="h-4 w-4" />
-          </span>
-        </span>
       </div>
+
+      <span className="mt-auto inline-flex items-center gap-2.5 pt-7 text-sm font-semibold uppercase tracking-wide text-white">
+        Shop all {name}
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-all duration-300 ease-smooth group-hover:translate-x-1 group-hover:bg-primary">
+          <ArrowRight className="h-4 w-4" />
+        </span>
+      </span>
     </Link>
   );
 }

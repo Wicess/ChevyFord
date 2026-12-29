@@ -9,8 +9,21 @@ import { useEffect } from "react";
  */
 export function RegisterSW() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
+
+    // In dev, a left-over *production* service worker keeps serving the cached
+    // app shell (stale JS/CSS/HTML) — which makes edits look like they never
+    // shipped. So outside production we proactively unregister any SW and wipe
+    // its caches instead of registering one.
+    if (process.env.NODE_ENV !== "production") {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister());
+      });
+      if ("caches" in window) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      }
+      return;
+    }
 
     const onLoad = () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {

@@ -92,9 +92,9 @@
   }
   html {
     scroll-behavior: smooth;
-    /* Firefox: thin steel thumb, torch on the brand. */
+    /* Firefox: steel thumb on a carbon track. */
     scrollbar-width: thin;
-    scrollbar-color: hsl(220 9% 56% / 0.55) transparent;
+    scrollbar-color: hsl(220 9% 58%) #0e1013;
   }
   body {
     @apply bg-background text-foreground;
@@ -105,25 +105,26 @@
   /* Custom scrollbar — a slim chrome rail that reads on both the dark hero and
      the light pages, with a torch-red thumb on hover. */
   ::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
   }
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: #0e1013;
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(220 10% 52% / 0.55);
+    background: linear-gradient(180deg, hsl(220 10% 64%), hsl(220 12% 40%));
     border-radius: 9999px;
-    border: 3px solid transparent;
+    border: 3px solid #0e1013;
     background-clip: padding-box;
     transition: background 0.2s ease;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--primary) / 0.9);
+    background: linear-gradient(180deg, hsl(var(--primary)), hsl(350 84% 34%));
+    border: 3px solid #0e1013;
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-corner {
-    background: transparent;
+    background: #0e1013;
   }
   /* Keyboard focus ring for bare interactive buttons (qty steppers, gallery
      thumbs, filter controls). Scoped with :not([class*="ring"]) so the shadcn
