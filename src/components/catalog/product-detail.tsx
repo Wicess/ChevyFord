@@ -13,6 +13,7 @@ import { graph, productSchema, breadcrumbSchema, type BreadcrumbItem } from "@/l
 import { ProductReviews } from "@/components/reviews/product-reviews";
 import type { ReviewSummary } from "@/lib/reviews";
 import { Reveal } from "@/components/motion/reveal";
+import { SectionHeading } from "@/components/layout/page-header";
 
 type FullPart = Part & {
   category: PartCategory | null;
@@ -103,7 +104,7 @@ export function ProductDetail({
             )}
           </div>
 
-          <h1 className="mt-3 font-display text-2xl font-bold leading-tight md:text-3xl">
+          <h1 className="mt-3 font-display text-2xl font-bold uppercase leading-[1.05] tracking-tight md:text-[2rem] [text-wrap:balance]">
             {part.name}
           </h1>
 
@@ -192,8 +193,8 @@ export function ProductDetail({
       {/* Description */}
       {part.description && (
         <section className="mt-12 max-w-3xl">
-          <h2 className="font-display text-xl font-bold uppercase">Description</h2>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+          <SectionHeading>Description</SectionHeading>
+          <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
             {part.description}
           </p>
         </section>
@@ -202,10 +203,10 @@ export function ProductDetail({
       {/* Specs */}
       {specs && Object.keys(specs).length > 0 && (
         <section className="mt-10 max-w-3xl">
-          <h2 className="font-display text-xl font-bold uppercase">Specifications</h2>
-          <dl className="mt-3 divide-y divide-border rounded-lg border border-border">
+          <SectionHeading>Specifications</SectionHeading>
+          <dl className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border">
             {Object.entries(specs).map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-2.5 text-sm">
+              <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3 text-sm odd:bg-muted/30">
                 <dt className="text-muted-foreground">{k}</dt>
                 <dd className="font-medium">{String(v)}</dd>
               </div>
@@ -228,7 +229,7 @@ export function ProductDetail({
       {/* Related */}
       {related.length > 0 && (
         <section className="mt-14">
-          <h2 className="mb-5 font-display text-xl font-bold uppercase">Related parts</h2>
+          <SectionHeading className="mb-5">Related parts</SectionHeading>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {related.map((p, i) => (
               <Reveal key={p.id} variant="zoom" delay={(i % 4) * 60}>
@@ -293,27 +294,27 @@ function FitmentTable({ fitments }: { fitments: (Fitment & { vehicle: Vehicle })
 
   return (
     <section className="mt-10 max-w-3xl">
-      <h2 className="font-display text-xl font-bold uppercase">Vehicle fitment</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <SectionHeading>Vehicle fitment</SectionHeading>
+      <p className="mt-2 text-sm text-muted-foreground">
         This part is confirmed to fit the following vehicles.
       </p>
-      <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+      <div className="mt-4 overflow-x-auto rounded-xl border border-border shadow-soft">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/50 text-left">
-              <th className="px-4 py-2.5 font-medium">Vehicle</th>
-              <th className="px-4 py-2.5 font-medium">Years</th>
-              <th className="px-4 py-2.5 font-medium">Generation</th>
-              <th className="px-4 py-2.5 font-medium">Notes</th>
+            <tr className="border-b border-border bg-muted/60 text-left">
+              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Vehicle</th>
+              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Years</th>
+              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Generation</th>
+              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Notes</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i} className="border-b border-border last:border-0">
-                <td className="px-4 py-2.5 font-medium">{r.vehicle}</td>
-                <td className="px-4 py-2.5 font-mono text-xs tabular-nums">{r.years}</td>
-                <td className="px-4 py-2.5">{r.generation}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">{r.notes}</td>
+              <tr key={i} className="border-b border-border last:border-0 odd:bg-muted/20">
+                <td className="px-4 py-3 font-medium">{r.vehicle}</td>
+                <td className="px-4 py-3 font-mono text-xs tabular-nums text-primary">{r.years}</td>
+                <td className="px-4 py-3">{r.generation}</td>
+                <td className="px-4 py-3 text-muted-foreground">{r.notes}</td>
               </tr>
             ))}
           </tbody>

@@ -4,6 +4,7 @@ import { listParts, getCategoriesWithCounts, type ListOpts } from "@/lib/catalog
 import { PartCard } from "./part-card";
 import { CatalogToolbar, CatalogSidebar, CategoryChips } from "./catalog-controls";
 import { Pagination } from "./pagination";
+import { PageHeader } from "@/components/layout/page-header";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema } from "@/lib/schema";
 
@@ -58,15 +59,13 @@ export async function CatalogBrowse({
         </nav>
       )}
 
-      <header className="mb-6">
-        {eyebrow && (
-          <p className="font-mono text-xs uppercase tracking-[0.25em] text-muted-foreground">
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="mt-1 font-display text-display-md font-bold uppercase">{heading}</h1>
-        {description && <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p>}
-      </header>
+      <PageHeader
+        eyebrow={eyebrow}
+        title={heading}
+        description={description}
+        className="mb-7"
+      />
+
 
       <CatalogToolbar total={total} categories={categories} hideCategory={hideCategory} />
 
