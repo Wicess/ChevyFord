@@ -293,18 +293,33 @@
     background-position: 0 0, 3.5px 3.5px;
   }
 
-  /* Edge-to-edge horizontal marquee track (duplicate children inside). */
+  /* Edge-to-edge horizontal marquee track (duplicate children inside).
+     Slow, continuous drift — never pauses, so the band always feels alive. */
   .marquee-track {
     display: flex;
     width: max-content;
-    animation: marquee 38s linear infinite;
+    animation: marquee 56s linear infinite;
   }
   /* Left-to-right variant (content starts shifted, slides back to 0). */
   .marquee-track--ltr {
     animation-name: marquee-ltr;
   }
-  .marquee-3d:hover .marquee-track {
-    animation-play-state: paused;
+
+  /* Per-word hover: fills the hollow stroke, lifts the word out of the
+     3D road and lights a torch glow under it — the strip keeps moving. */
+  .marquee-word {
+    cursor: default;
+    transition:
+      color 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+      transform 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+      text-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+      -webkit-text-stroke-color 0.45s ease;
+  }
+  .marquee-word:hover {
+    color: hsl(var(--primary));
+    -webkit-text-stroke-color: transparent;
+    transform: translateY(-9px) scale(1.06);
+    text-shadow: 0 14px 38px hsl(var(--primary) / 0.5);
   }
 
   /* 3D tilted "road" stage for the marque marquee — real perspective depth. */

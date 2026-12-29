@@ -117,7 +117,7 @@ export default async function HomePage() {
               <span
                 key={i}
                 className={cn(
-                  "shrink-0 font-display text-5xl font-bold uppercase leading-none tracking-tight md:text-7xl",
+                  "marquee-word shrink-0 font-display text-5xl font-bold uppercase leading-none tracking-tight md:text-7xl",
                   i % 5 === 2 ? "text-primary/80" : "text-outline",
                 )}
               >
@@ -132,11 +132,20 @@ export default async function HomePage() {
       <section id="marques" className="scroll-mt-24 border-y border-white/5 bg-[#0a0b0d] py-20 md:py-28">
         <div className="container">
           <Reveal>
-            <div className="max-w-2xl">
-              <h2 className="font-display text-[clamp(2rem,4.5vw,3.25rem)] font-bold uppercase leading-[0.95] tracking-tight text-balance text-white">
-                Built for Chevrolet &amp; Ford
+            <div className="mx-auto max-w-3xl text-center">
+              <h2 className="font-display font-bold uppercase leading-[0.86] tracking-tight text-balance">
+                <span className="block text-[clamp(1.1rem,2.6vw,1.75rem)] tracking-[0.12em] text-white/55">
+                  Built for
+                </span>
+                <span className="chrome-text animate-sheen mt-2 block text-[clamp(2.75rem,8vw,5.5rem)]">
+                  Chevrolet <span className="text-primary">&amp;</span> Ford
+                </span>
               </h2>
-              <p className="mt-4 text-pretty text-base leading-relaxed text-white/55">
+              <span
+                className="mx-auto mt-6 block h-px w-24 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+                aria-hidden
+              />
+              <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-white/55">
                 {SITE.shortName} is an independent specialist for Chevrolet and Ford parts — from
                 C1–C8 Corvette to the S650 Mustang. Road-tested, verified to the trim, and shipped
                 to all 50 states.
@@ -169,7 +178,7 @@ export default async function HomePage() {
             </Reveal>
           </div>
 
-          <p className="mt-8 max-w-3xl text-[11px] leading-relaxed text-white/35">
+          <p className="mx-auto mt-10 max-w-3xl text-center text-[11px] leading-relaxed text-white/35">
             {TRADEMARK_DISCLAIMER}
           </p>
         </div>
