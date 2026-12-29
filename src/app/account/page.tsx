@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TrackOrderForm } from "@/components/account/track-order-form";
+import { PageHeader, SectionHeading } from "@/components/layout/page-header";
 import { requestLoginLinkAction, signOutAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -42,14 +43,14 @@ export default async function AccountPage({
 
   return (
     <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
-      <h1 className="font-display text-3xl font-bold uppercase tracking-wide">My account</h1>
+      <PageHeader
+        eyebrow="Account"
+        title="My account"
+        description="Track an order by its number, or sign in with your email to see all your orders, invoices and conversations."
+      />
 
       {/* Track a single order without signing in. */}
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        Track an order by its number, or sign in with your email to see all your orders, invoices and
-        conversations.
-      </p>
-      <div className="mt-6 rounded-lg border border-border bg-card p-5">
+      <div className="mt-8 rounded-lg border border-border bg-card p-5">
         <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
           Track an order
         </h2>
@@ -169,9 +170,7 @@ async function Dashboard({
       ) : null}
 
       {/* Orders */}
-      <h2 className="mt-8 font-display text-sm font-semibold uppercase tracking-[0.12em]">
-        Order history
-      </h2>
+      <SectionHeading className="mt-9">Order history</SectionHeading>
       {orders.length === 0 ? (
         <div className="mt-3 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
           No orders yet.{" "}

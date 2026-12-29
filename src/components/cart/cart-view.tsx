@@ -15,6 +15,7 @@ import {
   type CartItem,
 } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
 
 function estimateShipping(subtotal: number): number {
   if (subtotal === 0) return 0;
@@ -56,7 +57,7 @@ export function CartView() {
 
   return (
     <div className="container py-8 md:py-10">
-      <h1 className="mb-6 font-display text-display-md font-bold uppercase">Your Cart</h1>
+      <PageHeader eyebrow="Your order" title="Your Cart" className="mb-7" />
 
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         {/* Items */}

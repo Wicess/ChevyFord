@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { YmmSelector } from "@/components/fitment/ymm-selector";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = {
   title: "Find Parts by Vehicle — Year, Make & Model Fitment",
@@ -21,19 +22,12 @@ export const metadata: Metadata = {
 export default function FitmentPage() {
   return (
     <div className="container py-10 md:py-14">
-      <header className="max-w-2xl">
-        <p className="font-mono text-xs uppercase tracking-[0.25em] text-muted-foreground">
-          Shop by Vehicle
-        </p>
-        <h1 className="mt-2 font-display text-display-md font-bold uppercase">
-          Find the right parts for your {MAKES.join(" or ")}
-        </h1>
-        <p className="mt-3 text-muted-foreground">
-          Pick your vehicle once and we&apos;ll keep it in your garage — every page then shows
-          whether a part fits. Fitment is matched by year, make and model, so you order with
-          confidence.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Shop by Vehicle"
+        title={`Find the right parts for your ${MAKES.join(" or ")}`}
+        description="Pick your vehicle once and we'll keep it in your garage — every page then shows whether a part fits. Fitment is matched by year, make and model, so you order with confidence."
+        className="max-w-2xl"
+      />
 
       <YmmSelector className="mt-6 max-w-3xl" />
 

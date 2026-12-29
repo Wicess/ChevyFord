@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { listPublishedPosts } from "@/lib/blog";
 import { pageMeta } from "@/lib/seo";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const revalidate = 3600;
 
@@ -25,15 +26,8 @@ export default async function BlogIndex() {
 
   return (
     <div className="container py-8 md:py-12">
-      <header className="max-w-3xl">
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-          Guides &amp; Resources
-        </p>
-        <h1 className="mt-2 font-display text-display-md font-bold uppercase tracking-tight md:text-display-lg">
-          Garage Notes
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">{INTRO}</p>
-      </header>
+      <PageHeader eyebrow="Guides & Resources" title="Garage Notes" description={INTRO} />
+
 
       {posts.length === 0 ? (
         <p className="mt-10 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-sm text-muted-foreground">
