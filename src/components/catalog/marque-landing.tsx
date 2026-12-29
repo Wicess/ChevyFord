@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ChevronRight, ArrowRight } from "lucide-react";
+import { ChevronRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { GenerationSummary, Marque } from "@/lib/fitment-pages";
 import { marqueModelHref } from "@/lib/fitment-pages";
 import { SITE_URL, TRADEMARK_DISCLAIMER } from "@/lib/constants";
+import { Reveal } from "@/components/motion/reveal";
+import { cn } from "@/lib/utils";
 
 type Props = {
   marque: Marque;
@@ -18,6 +20,11 @@ function marqueLabel(marque: Marque): string {
 export function MarqueLandingView({ marque, title, intro, generations }: Props) {
   const label = marqueLabel(marque);
   const modelHref = marqueModelHref(marque);
+  // Corvette rides the Chevy (gold) lane; Mustang the Ford (blue) lane.
+  const lane = marque === "corvette" ? "chevy" : "ford";
+  const laneDot = lane === "chevy" ? "bg-chevy" : "bg-ford";
+  const laneText = lane === "chevy" ? "text-chevy" : "text-ford";
+  const laneWash = lane === "chevy" ? "bg-chevy-wash" : "bg-ford-wash";
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -38,39 +45,54 @@ export function MarqueLandingView({ marque, title, intro, generations }: Props) 
         <span className="text-foreground">{label}</span>
       </nav>
 
-      <header className="mt-4 max-w-3xl">
-        <h1 className="font-display text-display-md font-bold uppercase tracking-tight md:text-display-lg">
-          {title}
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">{intro}</p>
-        <Link
-          href={modelHref}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-        >
-          Browse all {label} parts <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </header>
-
-      <section className="mt-8">
-        <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
-          Shop {label} by generation
-        </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {generations.map((g) => (
+      {/* Hero — lane-washed double-bezel panel */}
+      <Reveal className="mt-4">
+        <div className={cn("relative overflow-hidden rounded-[2rem] border border-border p-1.5 ring-1 ring-foreground/5 shadow-soft", laneWash)}>
+          <div className="rounded-[calc(2rem-0.375rem)] bg-card/70 px-6 py-10 backdrop-blur-sm md:px-10 md:py-12">
+            <span className={cn("inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em]", laneText)}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", laneDot)} />
+              {label} Parts
+            </span>
+            <h1 className="mt-4 max-w-3xl font-display text-display-md font-bold uppercase tracking-tight md:text-display-lg">
+              {title}
+            </h1>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">{intro}</p>
             <Link
-              key={g.slug}
-              href={`/${marque}/${g.slug}`}
-              className="group flex items-center justify-between rounded-lg border border-border bg-card p-4 transition hover:border-primary hover:shadow-sm"
+              href={modelHref}
+              className="group mt-6 inline-flex items-center gap-3 rounded-full bg-primary py-2.5 pl-6 pr-2.5 text-sm font-semibold text-primary-foreground shadow-[0_14px_40px_-16px_hsl(var(--primary)/0.8)] transition-transform duration-300 ease-smooth active:scale-[0.98]"
             >
-              <div>
-                <p className="font-display text-lg font-semibold uppercase tracking-tight">{g.label}</p>
-                <p className="text-xs text-muted-foreground">{g.years}</p>
-              </div>
-              <span className="text-sm text-muted-foreground">
-                {g.count > 0 ? `${g.count} part${g.count === 1 ? "" : "s"}` : "Browse"}
-                <ArrowRight className="ml-1 inline h-3.5 w-3.5 text-primary transition group-hover:translate-x-0.5" />
+              Browse all {label} parts
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 transition-transform duration-300 ease-smooth group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                <ArrowUpRight className="h-4 w-4" />
               </span>
             </Link>
+          </div>
+        </div>
+      </Reveal>
+
+      <section className="mt-10">
+        <Reveal as="h2" className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
+          Shop {label} by generation
+        </Reveal>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {generations.map((g, i) => (
+            <Reveal key={g.slug} delay={(i % 3) * 70}>
+              <Link
+                href={`/${marque}/${g.slug}`}
+                className="group flex h-full items-center justify-between rounded-2xl border border-border bg-card p-4 shadow-soft transition-all duration-300 ease-smooth hover:-translate-y-1 hover:border-primary/40 hover:shadow-soft-lg active:scale-[0.99]"
+              >
+                <div>
+                  <p className="font-display text-lg font-semibold uppercase tracking-tight">{g.label}</p>
+                  <p className="text-xs text-muted-foreground">{g.years}</p>
+                </div>
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  {g.count > 0 ? `${g.count} part${g.count === 1 ? "" : "s"}` : "Browse"}
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 ease-smooth group-hover:translate-x-0.5">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </span>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </section>

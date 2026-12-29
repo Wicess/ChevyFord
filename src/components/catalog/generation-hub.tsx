@@ -3,7 +3,9 @@ import { ChevronRight, ArrowRight } from "lucide-react";
 import type { GenerationHub } from "@/lib/fitment-pages";
 import { marqueModelHref } from "@/lib/fitment-pages";
 import { PartCard } from "@/components/catalog/part-card";
+import { Reveal } from "@/components/motion/reveal";
 import { SITE_URL, TRADEMARK_DISCLAIMER } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 function marqueLabel(marque: GenerationHub["marque"]): string {
   return marque === "corvette" ? "Corvette" : "Mustang";
@@ -14,6 +16,10 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
   const heading = content?.heading ?? `${gen.label} Parts (${gen.years})`;
   const marqueHref = `/${marque}`;
   const modelHref = marqueModelHref(marque);
+  const lane = marque === "corvette" ? "chevy" : "ford";
+  const laneDot = lane === "chevy" ? "bg-chevy" : "bg-ford";
+  const laneText = lane === "chevy" ? "text-chevy" : "text-ford";
+  const laneWash = lane === "chevy" ? "bg-chevy-wash" : "bg-ford-wash";
 
   // Breadcrumb + FAQ structured data (visible content already present below).
   const breadcrumbLd = {
@@ -53,15 +59,23 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
         <span className="text-foreground">{gen.label}</span>
       </nav>
 
-      {/* Header + intro answer block */}
-      <header className="mt-4 max-w-3xl">
-        <h1 className="font-display text-display-md font-bold uppercase tracking-tight md:text-display-lg">
-          {heading}
-        </h1>
-        {content?.intro && (
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">{content.intro}</p>
-        )}
-      </header>
+      {/* Header + intro answer block — lane-washed double-bezel panel */}
+      <Reveal className="mt-4">
+        <div className={cn("relative overflow-hidden rounded-[2rem] border border-border p-1.5 ring-1 ring-foreground/5 shadow-soft", laneWash)}>
+          <header className="rounded-[calc(2rem-0.375rem)] bg-card/70 px-6 py-9 backdrop-blur-sm md:px-10 md:py-11">
+            <span className={cn("inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em]", laneText)}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", laneDot)} />
+              {marqueLabel(marque)} · {gen.label}
+            </span>
+            <h1 className="mt-4 max-w-3xl font-display text-display-md font-bold uppercase tracking-tight md:text-display-lg">
+              {heading}
+            </h1>
+            {content?.intro && (
+              <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">{content.intro}</p>
+            )}
+          </header>
+        </div>
+      </Reveal>
 
       {/* Category facet strip */}
       {categories.length > 0 && (
@@ -84,9 +98,11 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
           {count > 0 ? `${count} part${count === 1 ? "" : "s"} that fit the ${gen.label}` : `${gen.label} parts`}
         </h2>
         {parts.length > 0 ? (
-          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {parts.map((p, i) => (
-              <PartCard key={p.id} part={p} priority={i < 4} />
+              <Reveal key={p.id} variant="zoom" delay={(i % 4) * 60}>
+                <PartCard part={p} priority={i < 4} />
+              </Reveal>
             ))}
           </div>
         ) : (
