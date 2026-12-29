@@ -64,9 +64,9 @@ export default async function HomePage() {
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
 
         <div className="container grid items-center gap-y-12 pb-16 pt-24 md:pt-28 lg:grid-cols-[1.02fr_0.98fr] lg:gap-x-10 lg:pb-24 lg:pt-32">
-          {/* LEFT — editorial headline */}
+          {/* LEFT — editorial headline (staggered entrance on load) */}
           <div className="max-w-xl">
-            <h1 className="font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
+            <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
               <span className="block text-[clamp(3rem,8vw,7rem)] text-white">Built to</span>
               <span className="block text-[clamp(3rem,8vw,7rem)]">
                 <span className="chrome-text animate-sheen">outlast</span>{" "}
@@ -74,37 +74,35 @@ export default async function HomePage() {
               </span>
             </h1>
 
-            <p className="mt-6 max-w-md text-pretty text-base leading-relaxed text-white/70 md:text-lg">
+            <p className="rise mt-6 max-w-md text-pretty text-base leading-relaxed text-white/70 [animation-delay:140ms] md:text-lg">
               {BRAND_PROMISE} Road-tested parts for Corvette, Camaro, Silverado, Mustang &amp;
               F-150 — matched to your exact vehicle, shipped to all 50 states.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="rise mt-8 flex flex-wrap items-center gap-4 [animation-delay:260ms]">
               <Cta href="#find" label="Find my vehicle" filled />
               <Cta href="/parts" label="Browse the garage" />
             </div>
           </div>
 
-          {/* RIGHT — 3D spinning shield + compact fitment */}
-          <div className="flex flex-col items-center gap-7">
+          {/* RIGHT — 3D spinning shield + compact fitment (slides up after text) */}
+          <div className="rise flex flex-col items-center gap-7 [animation-delay:360ms]">
             <Logo3D className="h-[220px] w-full max-w-[340px] md:h-[280px] lg:h-[320px] lg:max-w-[400px]" />
 
-            <Reveal className="w-full max-w-[460px]">
-              <div
-                id="find"
-                className="scroll-mt-24 rounded-2xl border border-white/10 bg-[#0e1116]/92 p-5 shadow-soft-xl backdrop-blur-xl"
-              >
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <p className="font-display text-base font-bold uppercase tracking-tight text-white">
-                    Tell us what you drive
-                  </p>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-                    Exact fit
-                  </span>
-                </div>
-                <YmmSelector stacked className="dark border-0 bg-transparent p-0 shadow-none [&_h2]:hidden" />
+            <div
+              id="find"
+              className="w-full max-w-[460px] scroll-mt-24 rounded-2xl border border-white/10 bg-[#0e1116]/92 p-5 shadow-soft-xl backdrop-blur-xl"
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="font-display text-base font-bold uppercase tracking-tight text-white">
+                  Tell us what you drive
+                </p>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+                  Exact fit
+                </span>
               </div>
-            </Reveal>
+              <YmmSelector stacked className="dark border-0 bg-transparent p-0 shadow-none [&_h2]:hidden" />
+            </div>
           </div>
         </div>
       </section>
@@ -130,8 +128,8 @@ export default async function HomePage() {
 
       {/* ════════════════ MARQUE SPLIT — classic ════════════════ */}
       <section className="mx-auto max-w-[1760px]">
-        <Reveal>
-          <div className="grid gap-px overflow-hidden md:grid-cols-2">
+        <div className="grid gap-px overflow-hidden md:grid-cols-2">
+          <Reveal variant="left">
             <Lane
               lane="chevy"
               name="Chevrolet"
@@ -141,6 +139,8 @@ export default async function HomePage() {
               href="/parts/chevrolet"
               gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
             />
+          </Reveal>
+          <Reveal variant="right" delay={90}>
             <Lane
               lane="ford"
               name="Ford"
@@ -150,8 +150,8 @@ export default async function HomePage() {
               href="/parts/ford"
               gens={MUSTANG_GENERATIONS.slice(-5).map((g) => `${g.code} Mustang`)}
             />
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </section>
 
       {/* ════════════════ CATEGORY BENTO — curated ════════════════ */}
@@ -249,19 +249,19 @@ export default async function HomePage() {
       {/* ════════════════ PROMISE — why strip ════════════════ */}
       <section className="relative overflow-hidden py-20 md:py-28">
         <div className="container">
-          <Reveal>
-            <div className="grid gap-10 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
-              <div>
-                <h2 className="font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance">
-                  A specialist,<br />not a warehouse
-                </h2>
-                <p className="mt-5 max-w-md text-base leading-relaxed text-white/65">
-                  Two marques, done right. Every part is inspected, road-tested where we can, and
-                  matched to the exact year, make and model it fits — so you order once and bolt it
-                  on. No cross-reference roulette.
-                </p>
-                <Cta href="/parts" label="See the catalog" className="mt-8" />
-              </div>
+          <div className="grid gap-10 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
+            <Reveal variant="left">
+              <h2 className="font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance">
+                A specialist,<br />not a warehouse
+              </h2>
+              <p className="mt-5 max-w-md text-base leading-relaxed text-white/65">
+                Two marques, done right. Every part is inspected, road-tested where we can, and
+                matched to the exact year, make and model it fits — so you order once and bolt it
+                on. No cross-reference roulette.
+              </p>
+              <Cta href="/parts" label="See the catalog" className="mt-8" />
+            </Reveal>
+            <Reveal variant="right" delay={120}>
               <ul className="grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/5 sm:grid-cols-2">
                 {WHY.map((w) => (
                   <li key={w.title} className="bg-[#0c0e12] p-6 transition-colors duration-300 hover:bg-[#12151b]">
@@ -275,8 +275,8 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ul>
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
         </div>
       </section>
 
@@ -379,7 +379,7 @@ function Lane({
     <Link
       href={href}
       className={cn(
-        "group relative flex min-h-[25rem] flex-col items-center justify-between overflow-hidden bg-[#0c0e12] px-8 py-12 text-center transition-colors duration-500 ease-smooth hover:bg-[#101319] md:min-h-[30rem] md:px-12",
+        "group relative flex h-full min-h-[25rem] flex-col items-center justify-between overflow-hidden bg-[#0c0e12] px-8 py-12 text-center transition-colors duration-500 ease-smooth hover:bg-[#101319] md:min-h-[30rem] md:px-12",
         wash,
       )}
     >

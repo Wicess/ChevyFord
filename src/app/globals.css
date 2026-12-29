@@ -90,10 +90,40 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+    /* Firefox: thin steel thumb, torch on the brand. */
+    scrollbar-width: thin;
+    scrollbar-color: hsl(220 9% 56% / 0.55) transparent;
+  }
   body {
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Custom scrollbar — a slim chrome rail that reads on both the dark hero and
+     the light pages, with a torch-red thumb on hover. */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(220 10% 52% / 0.55);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    transition: background 0.2s ease;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.9);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
   /* Keyboard focus ring for bare interactive buttons (qty steppers, gallery
      thumbs, filter controls). Scoped with :not([class*="ring"]) so the shadcn
@@ -164,6 +194,55 @@
       opacity: 0;
       transform: scale(0.94);
       filter: blur(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: blur(0);
+    }
+  }
+  /* Directional slide-ins — horizontal entrances for split / two-column rows. */
+  [data-reveal-variant="left"][data-reveal="in"] {
+    animation-name: reveal-in-left;
+  }
+  [data-reveal-variant="right"][data-reveal="in"] {
+    animation-name: reveal-in-right;
+  }
+  @keyframes reveal-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-32px);
+      filter: blur(7px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: blur(0);
+    }
+  }
+  @keyframes reveal-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(32px);
+      filter: blur(7px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: blur(0);
+    }
+  }
+
+  /* One-shot hero entrance (above the fold → fires on load, not scroll-gated).
+     `both` + near-zero duration under reduced-motion leaves content visible. */
+  .rise {
+    animation: rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+      filter: blur(6px);
     }
     to {
       opacity: 1;
