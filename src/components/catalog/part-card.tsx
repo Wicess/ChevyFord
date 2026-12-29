@@ -21,24 +21,24 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
   return (
     <article
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card",
-        "shadow-[0_1px_0_0_hsl(var(--foreground)/0.04)_inset]",
-        "transition-[transform,box-shadow,border-color] duration-300 ease-smooth",
-        "hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-[0_30px_64px_-30px_hsl(var(--primary)/0.45)]",
+        "group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.08]",
+        "bg-[linear-gradient(180deg,#16191f_0%,#0d0f13_100%)]",
+        "transition-[transform,border-color,box-shadow] duration-300 ease-smooth",
+        "hover:-translate-y-1.5 hover:border-primary/45 hover:shadow-[0_26px_60px_-28px_hsl(var(--primary)/0.55)]",
       )}
     >
       {/* Image + info navigate to the product */}
       <Link href={`/parts/${part.slug}`} className="block focus-visible:outline-none">
-        {/* Studio image tile — clean light backdrop so product photos pop on any theme */}
-        <div className="img-sheen relative aspect-square overflow-hidden bg-[linear-gradient(160deg,#fbfbfc_0%,#eef0f3_72%,#e6e9ee_100%)]">
+        {/* Studio image tile */}
+        <div className="img-sheen relative aspect-square overflow-hidden bg-[linear-gradient(160deg,#fbfbfc_0%,#eef0f3_72%,#e4e7ec_100%)]">
           {part.image ? (
             <Image
               src={part.image.url}
               alt={part.image.alt}
               fill
-              sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw"
+              sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 20vw"
               priority={priority}
-              className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-[1.08]"
+              className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-[1.07]"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-neutral-400">
@@ -46,40 +46,43 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
             </div>
           )}
 
-          {/* bottom scrim fades the photo into the info panel */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-b from-transparent to-card/35" />
+          {/* legibility scrim at the very top for the chips */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/35 to-transparent" />
 
-          {/* Top tags */}
-          <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
-            <span className="rounded-md bg-black/70 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur-sm">
+          {/* Chips */}
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
+            <span className="rounded-md bg-black/55 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/95 backdrop-blur-sm ring-1 ring-white/15">
               {CONDITION_LABEL[part.condition] ?? part.condition}
             </span>
             {onSale && pct > 0 && (
-              <span className="rounded-md bg-primary px-2 py-1 text-[10px] font-bold tabular-nums text-primary-foreground shadow-sm">
+              <span className="rounded-md bg-primary px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary-foreground shadow-[0_6px_16px_-6px_hsl(var(--primary))]">
                 −{pct}%
               </span>
             )}
           </div>
         </div>
 
+        {/* torch hairline seam between photo and carbon body (lights up on hover) */}
+        <span className="block h-px w-full bg-gradient-to-r from-transparent via-primary/55 to-transparent opacity-50 transition-opacity duration-300 group-hover:opacity-100" />
+
         {/* Info */}
         <div className="px-3.5 pt-3">
           {part.fitmentLabel && (
-            <span className="mb-1.5 inline-flex w-fit items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
+            <span className="mb-1.5 inline-flex w-fit items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-primary">
               <Car className="h-3 w-3" />
               {part.fitmentLabel}
             </span>
           )}
-          <h3 className="line-clamp-2 min-h-[2.5rem] text-[13px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+          <h3 className="line-clamp-2 min-h-[2.5rem] font-display text-[15px] font-semibold uppercase leading-[1.08] tracking-tight text-white transition-colors group-hover:text-primary">
             {part.name}
           </h3>
 
-          <div className="mt-2.5 flex items-baseline gap-1.5 border-t border-border/60 pt-2.5">
-            <span className={cn("font-display text-lg font-bold tabular-nums", onSale ? "text-primary" : "text-foreground")}>
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <span className={cn("font-display text-xl font-bold tabular-nums", onSale ? "text-primary" : "text-white")}>
               {formatPrice(part.priceCents)}
             </span>
             {onSale && (
-              <span className="text-[11px] text-muted-foreground line-through tabular-nums">
+              <span className="text-[11px] text-white/40 line-through tabular-nums">
                 {formatPrice(part.compareAtCents!)}
               </span>
             )}
@@ -88,7 +91,7 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
       </Link>
 
       {/* Commerce controls (outside the link — valid, independently clickable) */}
-      <div className="mt-auto px-3.5 pb-3.5">
+      <div className="mt-auto px-3.5 pb-3.5 pt-3">
         <CardActions
           slug={part.slug}
           name={part.name}

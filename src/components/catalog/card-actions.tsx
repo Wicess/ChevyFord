@@ -55,40 +55,43 @@ export function CardActions({
 
   if (soldOut) {
     return (
-      <div className="mt-3 rounded-xl bg-secondary py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="rounded-xl bg-white/5 py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45 ring-1 ring-inset ring-white/10">
         Sold out
       </div>
     );
   }
 
   return (
-    <div className="mt-3 grid grid-cols-2 gap-1.5">
-      <button
-        type="button"
-        onClick={onAdd}
-        aria-label={`Add ${name} to cart`}
-        className={cn(
-          "inline-flex h-9 items-center justify-center gap-1.5 rounded-xl text-[11px] font-semibold uppercase tracking-wide",
-          "ring-1 ring-inset transition-[transform,background-color,color] duration-200 ease-smooth active:scale-[0.97]",
-          added
-            ? "bg-emerald-600 text-white ring-emerald-600"
-            : "bg-secondary text-foreground ring-border hover:bg-accent",
-        )}
-      >
-        {added ? <Check className="h-3.5 w-3.5" /> : <ShoppingCart className="h-3.5 w-3.5" />}
-        <span>{added ? "Added" : "Add"}</span>
-      </button>
+    <div className="flex items-stretch gap-1.5">
+      {/* Primary — Buy now (torch, app-like) */}
       <button
         type="button"
         onClick={onBuy}
         aria-label={`Buy ${name} now`}
         className={cn(
-          "inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary text-[11px] font-semibold uppercase tracking-wide text-primary-foreground",
-          "shadow-[0_10px_24px_-14px_hsl(var(--primary)/0.9)] transition-transform duration-200 ease-smooth hover:-translate-y-px active:scale-[0.97]",
+          "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.1em] text-primary-foreground",
+          "bg-[linear-gradient(180deg,hsl(var(--primary))_0%,hsl(350_84%_42%)_100%)]",
+          "shadow-[0_12px_26px_-14px_hsl(var(--primary)),inset_0_1px_0_0_hsl(0_0%_100%/0.22)]",
+          "transition-transform duration-200 ease-smooth hover:-translate-y-px active:scale-[0.97]",
         )}
       >
-        <Zap className="h-3.5 w-3.5" />
+        <Zap className="h-3.5 w-3.5" strokeWidth={2.4} />
         <span>Buy now</span>
+      </button>
+      {/* Secondary — Add to cart (compact chrome icon) */}
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label={`Add ${name} to cart`}
+        title="Add to cart"
+        className={cn(
+          "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-[transform,background-color,color] duration-200 ease-smooth active:scale-[0.94]",
+          added
+            ? "bg-emerald-600 text-white ring-emerald-500"
+            : "bg-white/[0.06] text-white ring-white/15 hover:bg-white/[0.12] hover:ring-white/25",
+        )}
+      >
+        {added ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
       </button>
     </div>
   );

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ShieldCheck, Truck, MapPin } from "lucide-react";
 import { SITE, FOOTER_LINKS, TRADEMARK_DISCLAIMER, MAKES } from "@/lib/constants";
 import { Wordmark } from "./wordmark";
+import { InstallPWA } from "@/components/pwa/install-pwa";
 
 const COLUMNS: { heading: string; links: readonly { label: string; href: string }[] }[] = [
   { heading: "Shop", links: FOOTER_LINKS.shop },
@@ -63,6 +64,9 @@ export function Footer() {
                 </li>
               ))}
             </ul>
+            <div className="mt-6">
+              <InstallPWA />
+            </div>
           </div>
 
           {COLUMNS.map((col) => (

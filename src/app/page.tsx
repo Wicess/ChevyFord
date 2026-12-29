@@ -117,7 +117,7 @@ export default async function HomePage() {
       <MarqueeBand words={marque} direction="ltr" />
 
       {/* ════════════════ SHOP BY MARQUE — editorial carbon panels ════════════════ */}
-      <section id="marques" className="scroll-mt-24 border-y border-white/5 bg-[#0a0b0d] py-20 md:py-28">
+      <section id="marques" className="scroll-mt-24 border-y border-white/5 bg-[#0a0b0d] py-12 md:py-20">
         <div className="container">
           <Reveal>
             <div className="mx-auto max-w-3xl text-center">
@@ -141,7 +141,7 @@ export default async function HomePage() {
             </div>
           </Reveal>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-6">
+          <div className="mt-8 grid gap-4 md:mt-10 md:grid-cols-2 md:gap-6">
             <Reveal variant="left">
               <Lane
                 name="Chevrolet"
@@ -177,15 +177,15 @@ export default async function HomePage() {
 
       {/* ════════════════ JUST LANDED — inventory (dark, matches the site) ════════════════ */}
       {featured.length > 0 && (
-        <section className="dark bg-[#0b0c0f] py-20 text-white md:py-28">
+        <section className="dark bg-[#0b0c0f] py-12 text-white md:py-20">
           <div className="container">
             <Reveal>
-              <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+              <div className="mb-7 flex flex-wrap md:mb-10 items-end justify-between gap-6">
                 <div>
                   <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-primary">
                     Fresh in the bay
                   </p>
-                  <h2 className="mt-2 font-display text-[clamp(2.25rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-white">
+                  <h2 className="mt-2 font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-white">
                     Just landed
                   </h2>
                 </div>
@@ -212,11 +212,11 @@ export default async function HomePage() {
       )}
 
       {/* ════════════════ CATEGORY BENTO — curated ════════════════ */}
-      <section className="carbon-weave relative py-20 md:py-28">
+      <section className="carbon-weave relative py-12 md:py-20">
         <div className="container">
           <Reveal>
-            <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-              <h2 className="max-w-2xl font-display text-[clamp(2.25rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance">
+            <div className="mb-7 flex flex-wrap md:mb-10 items-end justify-between gap-6">
+              <h2 className="max-w-2xl font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance">
                 Everything your<br />build needs
               </h2>
               <Link
@@ -268,7 +268,7 @@ export default async function HomePage() {
       </section>
 
       {/* ════════════════ PROMISE — why strip (distinct graphite field) ════════════════ */}
-      <section className="relative isolate overflow-hidden border-y border-white/10 py-20 md:py-28">
+      <section className="relative isolate overflow-hidden border-y border-white/10 py-12 md:py-20">
         {/* graphite gradient, fine carbon weave, torch wash + brushed hairlines */}
         <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#121419_0%,#0b0c10_60%,#0a0b0d_100%)]" />
         <div className="carbon-weave pointer-events-none absolute inset-0 -z-10 opacity-70" aria-hidden />
@@ -277,13 +277,13 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden />
 
         <div className="container">
-          <div className="grid gap-12 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
+          <div className="grid gap-9 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
             <Reveal variant="left">
               <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
                 <span className="h-px w-8 bg-primary/60" />
                 The AMP standard
               </span>
-              <h2 className="mt-4 font-display text-[clamp(2rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-white">
+              <h2 className="mt-4 font-display text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-white">
                 A specialist,<br />not a warehouse
               </h2>
               <p className="mt-5 max-w-md text-base leading-relaxed text-white/65">
@@ -329,10 +329,10 @@ export default async function HomePage() {
         {/* warm torch core + a cold vapour backlight above it */}
         <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/25 blur-[120px]" />
         <div className="pointer-events-none absolute left-1/2 top-[34%] -z-10 h-56 w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(60%_100%_at_50%_50%,hsl(205_40%_80%/0.14),transparent_72%)] blur-2xl" />
-        <div className="container flex flex-col items-center gap-7 py-24 text-center md:py-32">
+        <div className="container flex flex-col items-center gap-6 py-14 text-center md:gap-7 md:py-24">
           <Reveal>
             <VaporHeading
-              className="text-[clamp(2.5rem,7vw,6rem)]"
+              className="text-[clamp(2.2rem,7vw,6rem)]"
               lines={[
                 [{ text: "Know what you" }],
                 [{ text: "drive.", accent: true }, { text: " Shop in minutes." }],
@@ -363,7 +363,7 @@ function MarqueeBand({
   direction?: "ltr" | "rtl";
 }) {
   return (
-    <div className="marquee-3d relative overflow-hidden border-y border-white/10 bg-[#060708] py-10 shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.9),inset_0_-14px_30px_-18px_rgba(0,0,0,0.9)] md:py-14">
+    <div className="marquee-3d relative overflow-hidden border-y border-white/10 bg-[#060708] py-7 shadow-[inset_0_14px_30px_-18px_rgba(0,0,0,0.9),inset_0_-14px_30px_-18px_rgba(0,0,0,0.9)] md:py-12">
       {/* faint torch underglow so the strip reads as its own layer */}
       <div
         className="pointer-events-none absolute inset-0 -z-0 bg-[radial-gradient(60%_120%_at_50%_120%,hsl(var(--primary)/0.12),transparent_70%)]"
