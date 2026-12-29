@@ -22,7 +22,7 @@ export function Footer() {
 
   return (
     <footer className="relative isolate overflow-hidden border-t border-white/10 bg-brand-ink text-brand-silver">
-      {/* Giant wordmark watermark bleeding off the base */}
+      {/* Giant wordmark watermark bleeding off the base — slow "bip" pulse */}
       <div
         className="pointer-events-none absolute inset-x-0 bottom-[-14%] z-0 flex justify-center"
         aria-hidden
@@ -32,9 +32,11 @@ export function Footer() {
           alt=""
           width={459}
           height={297}
-          className="w-[min(1280px,150%)] max-w-none select-none opacity-[0.055] blur-[1.5px]"
+          className="footer-bip w-[min(1280px,150%)] max-w-none select-none blur-[1.5px]"
         />
       </div>
+      {/* Light-waves drifting across the base at different speeds */}
+      <div className="footer-wave" aria-hidden />
       {/* Torch top seam + wash */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 z-0 h-px bg-gradient-to-r from-transparent via-primary/55 to-transparent"

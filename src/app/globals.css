@@ -353,6 +353,51 @@
     animation-delay: 2.6s;
   }
 
+  /* ── Footer ambience — two light-waves drifting across the base at different
+     speeds (reads as random), plus a slow "bip" pulse on the logo watermark. ─ */
+  .footer-wave {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .footer-wave::before,
+  .footer-wave::after {
+    content: "";
+    position: absolute;
+    top: -45%;
+    bottom: -45%;
+    left: 0;
+    width: 55%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsl(var(--primary) / 0.1) 50%,
+      transparent 100%
+    );
+    filter: blur(46px);
+    transform: translateX(-140%) rotate(8deg);
+    animation: footer-sweep 11s ease-in-out infinite;
+    will-change: transform;
+  }
+  .footer-wave::after {
+    width: 42%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsl(205 42% 74% / 0.07) 50%,
+      transparent 100%
+    );
+    animation-duration: 16.5s;
+    animation-delay: 4.2s;
+  }
+  .footer-bip {
+    opacity: 0.055;
+    animation: footer-bip 5.5s ease-in-out infinite;
+    will-change: opacity, filter;
+  }
+
   /* 3D tilted "road" stage for the marque marquee — real perspective depth. */
   .marquee-3d {
     perspective: 720px;
@@ -523,6 +568,25 @@
   }
   50% {
     transform: translateY(-3px);
+  }
+}
+@keyframes footer-sweep {
+  0% {
+    transform: translateX(-140%) rotate(8deg);
+  }
+  100% {
+    transform: translateX(300%) rotate(8deg);
+  }
+}
+@keyframes footer-bip {
+  0%,
+  100% {
+    opacity: 0.04;
+    filter: blur(1.5px);
+  }
+  50% {
+    opacity: 0.09;
+    filter: blur(0.5px);
   }
 }
 @keyframes vapor-rise {
