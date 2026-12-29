@@ -92,6 +92,16 @@ const config: Config = {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        "2xl": "1.25rem",
+        "3xl": "1.75rem",
+        "4xl": "2.25rem",
+      },
+      // Soft, highly-diffused ambient shadows — the "floating card" look. No
+      // harsh dark drop shadows anywhere.
+      boxShadow: {
+        soft: "0 18px 50px -24px hsl(220 30% 18% / 0.18)",
+        "soft-lg": "0 34px 90px -34px hsl(220 30% 18% / 0.22)",
+        "soft-xl": "0 50px 120px -44px hsl(220 30% 18% / 0.28)",
       },
       // Strong custom easing curves — the built-in CSS easings are too weak to
       // feel intentional. `smooth` = responsive ease-out for enter/hover/press;
