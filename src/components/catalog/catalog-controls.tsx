@@ -163,6 +163,48 @@ function FilterPanel({ categories, hideCategory }: { categories: Cat[]; hideCate
   );
 }
 
+/**
+ * Horizontally-scrollable category chips — the app-style rail shown under the
+ * toolbar on mobile (desktop uses the sidebar). Tapping toggles the category.
+ */
+export function CategoryChips({ categories }: { categories: Cat[] }) {
+  const { sp, setParams } = useParamNav();
+  if (categories.length === 0) return null;
+  const active = sp.get("category");
+
+  return (
+    <div className="mb-5 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <button
+        type="button"
+        onClick={() => setParams({ category: null })}
+        className={cn(
+          "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+          !active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
+        )}
+      >
+        All
+      </button>
+      {categories.map((c) => {
+        const on = active === c.slug;
+        return (
+          <button
+            key={c.slug}
+            type="button"
+            onClick={() => setParams({ category: on ? null : c.slug })}
+            className={cn(
+              "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+              on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent",
+            )}
+          >
+            {c.name}
+            <span className="ml-1.5 text-xs opacity-60">{c.count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function CatalogSidebar({ categories, hideCategory }: { categories: Cat[]; hideCategory?: boolean }) {
   return (
     <aside className="hidden w-56 shrink-0 lg:block">

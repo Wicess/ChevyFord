@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PackageSearch } from "lucide-react";
 import { listParts, getCategoriesWithCounts, type ListOpts } from "@/lib/catalog";
 import { PartCard } from "./part-card";
-import { CatalogToolbar, CatalogSidebar } from "./catalog-controls";
+import { CatalogToolbar, CatalogSidebar, CategoryChips } from "./catalog-controls";
 import { Pagination } from "./pagination";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema } from "@/lib/schema";
@@ -69,6 +69,8 @@ export async function CatalogBrowse({
       </header>
 
       <CatalogToolbar total={total} categories={categories} hideCategory={hideCategory} />
+
+      {!hideCategory && <CategoryChips categories={categories} />}
 
       <div className="flex gap-8">
         <CatalogSidebar categories={categories} hideCategory={hideCategory} />

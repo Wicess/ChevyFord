@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Car, ImageOff, ArrowUpRight } from "lucide-react";
+import { Car, ImageOff } from "lucide-react";
 import { formatPrice, cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { QuickAdd } from "@/components/catalog/quick-add";
 import type { PartCard as PartCardData } from "@/lib/catalog";
 
 const CONDITION_LABEL: Record<string, string> = {
@@ -63,10 +64,16 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
           </span>
         )}
 
-        {/* Hover affordance */}
-        <span className="absolute bottom-2.5 right-2.5 flex h-8 w-8 translate-y-2 items-center justify-center rounded-full bg-white/90 text-foreground opacity-0 shadow-md transition-all duration-300 ease-smooth group-hover:translate-y-0 group-hover:opacity-100">
-          <ArrowUpRight className="h-4 w-4" />
-        </span>
+        {/* App-style quick-add — always visible on touch, lifts on hover */}
+        <div className="absolute bottom-2.5 right-2.5 transition-transform duration-300 ease-smooth group-hover:-translate-y-0.5">
+          <QuickAdd
+            slug={part.slug}
+            name={part.name}
+            priceCents={part.priceCents}
+            image={part.image?.url ?? null}
+            stock={part.stock}
+          />
+        </div>
       </div>
 
       {/* Body */}

@@ -50,6 +50,7 @@ export type PartCard = {
   priceCents: number;
   compareAtCents: number | null;
   condition: string;
+  stock: number;
   image: { url: string; alt: string } | null;
   fitmentLabel: string | null;
 };
@@ -111,6 +112,7 @@ export const PART_CARD_SELECT = {
   priceCents: true,
   compareAtCents: true,
   condition: true,
+  stock: true,
   images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
   fitments: { select: { vehicle: { select: { make: true, model: true, year: true } } } },
 } satisfies Prisma.PartSelect;
@@ -122,6 +124,7 @@ type PartCardRow = {
   priceCents: number;
   compareAtCents: number | null;
   condition: string;
+  stock: number;
   images: { url: string; alt: string | null }[];
   fitments: { vehicle: { make: string; model: string; year: number } }[];
 };
@@ -135,6 +138,7 @@ export function toPartCard(r: PartCardRow): PartCard {
     priceCents: r.priceCents,
     compareAtCents: r.compareAtCents,
     condition: r.condition,
+    stock: r.stock,
     image: r.images[0] ? { url: r.images[0].url, alt: r.images[0].alt ?? r.name } : null,
     fitmentLabel: fitmentLabel(r.fitments),
   };
