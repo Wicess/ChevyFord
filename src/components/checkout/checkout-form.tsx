@@ -168,14 +168,17 @@ export function CheckoutForm() {
                 <dd>{formatPrice(subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Shipping</dt>
-                <dd>{shipping === 0 ? "Free" : formatPrice(shipping)}</dd>
+                <dt className="text-muted-foreground">Shipping (flat rate)</dt>
+                <dd>{shipping === 0 ? "—" : formatPrice(shipping)}</dd>
               </div>
               <div className="flex justify-between border-t border-border pt-2 font-display text-base font-bold">
                 <dt>Total</dt>
                 <dd>{formatPrice(total)}</dd>
               </div>
             </dl>
+            <p className="mt-3 text-center text-[11px] text-muted-foreground">
+              $30 flat-rate shipping · taxes reconciled at fulfillment
+            </p>
 
             {error && (
               <p className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">

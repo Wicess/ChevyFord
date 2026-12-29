@@ -67,7 +67,7 @@ export const TRADEMARK_DISCLAIMER =
   "Vehicle names are used only to indicate part compatibility.";
 
 export const ANNOUNCEMENT_MESSAGES = [
-  "Free shipping on orders $99+",
+  "$30 flat-rate shipping — ships to all 50 states",
   "Verified fitment — parts matched to your exact vehicle",
   "Road-tested, premium-grade parts",
   "Fast, tracked shipping to all 50 states",
@@ -161,11 +161,14 @@ export const PART_COLLECTIONS = ["Performance", "Restoration", "Accessories"] as
 
 export const PART_CONDITIONS = ["NEW", "OEM", "REMANUFACTURED", "USED"] as const;
 
+// Flat-rate shipping: a single $30 fee on every order, all 50 states. The
+// legacy free-threshold/expedited/freight tiers are retained only so older
+// callers type-check; the live calc is a flat `standard_cents`.
 export const SHIPPING_RATES = {
-  free_threshold_cents: 9900, // free shipping from $99
-  standard_cents: 1299,
-  expedited_cents: 2499,
-  freight_cents: 7999, // oversized / heavy parts
+  free_threshold_cents: Number.MAX_SAFE_INTEGER, // free shipping disabled (flat rate)
+  standard_cents: 3000, // $30 flat
+  expedited_cents: 3000,
+  freight_cents: 3000,
 } as const;
 
 export const FOOTER_LINKS = {

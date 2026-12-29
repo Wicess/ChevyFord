@@ -7,7 +7,7 @@ import { Menu, Search, User, ChevronDown, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, type NavItem } from "@/lib/nav";
 import { Wordmark } from "./wordmark";
-import { CartBadge } from "@/components/cart/cart-badge";
+import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -82,7 +82,7 @@ export function Header() {
               <User className="h-5 w-5" />
             </Link>
           </Button>
-          <CartBadge />
+          <CartDrawer />
         </div>
       </div>
     </header>

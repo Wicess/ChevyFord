@@ -50,8 +50,8 @@ export default async function HomePage() {
 
   return (
     <div className="bg-[#0a0b0d] text-white">
-      {/* ════════════════ HERO — text left · 3D shield + fitment right ════════════════ */}
-      <section className="relative isolate overflow-hidden">
+      {/* ════════════════ HERO — exactly one screen · text left · 3D shield + fitment right ════════════════ */}
+      <section className="relative isolate flex min-h-[100svh] items-center overflow-hidden">
         <Image
           src="/brand/hero-muscle.webp"
           alt="American muscle car under studio light"
@@ -63,9 +63,9 @@ export default async function HomePage() {
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
 
-        <div className="container grid items-center gap-y-12 pb-16 pt-24 md:pt-28 lg:grid-cols-[1.02fr_0.98fr] lg:gap-x-10 lg:pb-24 lg:pt-32">
-          {/* LEFT — editorial headline (staggered entrance on load) */}
-          <div className="max-w-xl">
+        <div className="container grid w-full items-center gap-y-8 pb-10 pt-24 md:pt-24 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-12 lg:pb-14 lg:pt-24">
+          {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
+          <div className="max-w-xl lg:self-center">
             <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
               <span className="block text-[clamp(3rem,8vw,7rem)] text-white">Built to</span>
               <span className="block text-[clamp(3rem,8vw,7rem)]">
@@ -85,13 +85,13 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* RIGHT — 3D spinning shield + compact fitment (slides up after text) */}
-          <div className="rise flex flex-col items-center gap-7 [animation-delay:360ms]">
-            <Logo3D className="h-[220px] w-full max-w-[340px] md:h-[280px] lg:h-[320px] lg:max-w-[400px]" />
+          {/* RIGHT — 3D emblem (tilt + float) + compact fitment (slides up after text) */}
+          <div className="rise flex flex-col items-center gap-5 [animation-delay:360ms]">
+            <Logo3D className="h-[180px] w-full max-w-[300px] md:h-[214px] lg:h-[232px] lg:max-w-[360px]" />
 
             <div
               id="find"
-              className="w-full max-w-[460px] scroll-mt-24 rounded-2xl border border-white/10 bg-[#0e1116]/92 p-5 shadow-soft-xl backdrop-blur-xl"
+              className="w-full max-w-[440px] scroll-mt-24 rounded-2xl border border-white/10 bg-[#0e1116]/92 p-4 shadow-soft-xl backdrop-blur-xl"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <p className="font-display text-base font-bold uppercase tracking-tight text-white">

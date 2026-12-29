@@ -316,39 +316,99 @@
     transform-style: preserve-3d;
   }
 
-  /* ── 3D spinning AMP shield (hero centerpiece) ────────────────────────── */
+  /* ── Premium 3D AMP emblem (hero centerpiece) — tilt + idle float, no spin ─ */
   .logo3d-wrap {
     position: relative;
     display: grid;
     place-items: center;
-    perspective: 1100px;
+    perspective: 1000px;
   }
   .logo3d-glow {
     position: absolute;
     inset: 0;
     margin: auto;
-    width: 72%;
-    height: 72%;
+    width: 68%;
+    height: 68%;
     border-radius: 9999px;
-    background: radial-gradient(circle, hsl(var(--primary) / 0.5), transparent 68%);
-    filter: blur(44px);
-    animation: torch-pulse 5s ease-in-out infinite;
+    background: radial-gradient(circle, hsl(var(--primary) / 0.45), transparent 66%);
+    filter: blur(46px);
+    transform: translate(var(--glowX, 0), var(--glowY, 0));
+    transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+    animation: torch-pulse 6s ease-in-out infinite;
   }
   .logo3d-stage {
+    position: relative;
+    width: 100%;
     transform: rotateX(var(--tiltX, 0deg)) rotateY(var(--tiltY, 0deg));
     transform-style: preserve-3d;
-    transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+    transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+    will-change: transform;
   }
-  .logo3d-spin {
+  .logo3d-plate {
+    position: relative;
     transform-style: preserve-3d;
-    animation: amp-spin-y 15s linear infinite;
-  }
-  .logo3d-wrap:hover .logo3d-spin {
-    animation-duration: 7s;
+    animation: amp-float 6s ease-in-out infinite;
   }
   .logo3d-img {
+    display: block;
+    width: 100%;
     height: auto;
-    filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.6));
+    transform: translateZ(42px);
+    filter: drop-shadow(0 30px 50px rgba(0, 0, 0, 0.62));
+  }
+  /* Slow sheen that crosses the emblem face. */
+  .logo3d-sheen {
+    position: absolute;
+    inset: 6% 8%;
+    border-radius: 20px;
+    background: linear-gradient(
+      115deg,
+      transparent 40%,
+      hsl(0 0% 100% / 0.22) 50%,
+      transparent 60%
+    );
+    mix-blend-mode: screen;
+    transform: translateZ(58px) translateX(-130%);
+    animation: logo3d-sheen 7s ease-in-out infinite;
+    pointer-events: none;
+  }
+  /* Machined HUD corner brackets — float just in front of the badge. */
+  .logo3d-corner {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border: 0 solid hsl(0 0% 100% / 0.55);
+    transform: translateZ(66px);
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+    pointer-events: none;
+  }
+  .logo3d-corner--tl {
+    top: 2%;
+    left: 6%;
+    border-top-width: 2px;
+    border-left-width: 2px;
+    border-top-left-radius: 7px;
+  }
+  .logo3d-corner--tr {
+    top: 2%;
+    right: 6%;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-top-right-radius: 7px;
+  }
+  .logo3d-corner--bl {
+    bottom: 2%;
+    left: 6%;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-bottom-left-radius: 7px;
+  }
+  .logo3d-corner--br {
+    bottom: 2%;
+    right: 6%;
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+    border-bottom-right-radius: 7px;
   }
 
   /* Image-tile sheen sweep — a diagonal highlight that crosses product photos
@@ -373,12 +433,24 @@
 }
 
 /* Keyframes consumed by the 3D hero logo + left-to-right marquee. */
-@keyframes amp-spin-y {
-  from {
-    transform: rotateY(0deg);
+@keyframes amp-float {
+  0%,
+  100% {
+    transform: translateY(0);
   }
-  to {
-    transform: rotateY(360deg);
+  50% {
+    transform: translateY(-11px);
+  }
+}
+@keyframes logo3d-sheen {
+  0% {
+    transform: translateZ(58px) translateX(-130%);
+  }
+  26% {
+    transform: translateZ(58px) translateX(130%);
+  }
+  100% {
+    transform: translateZ(58px) translateX(130%);
   }
 }
 @keyframes marquee-ltr {

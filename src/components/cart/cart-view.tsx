@@ -53,7 +53,6 @@ export function CartView() {
   const subtotal = cartSubtotalCents(items);
   const shipping = estimateShipping(subtotal);
   const total = subtotal + shipping;
-  const toFree = SHIPPING_RATES.free_threshold_cents - subtotal;
 
   return (
     <div className="container py-8 md:py-10">
@@ -132,17 +131,17 @@ export function CartView() {
                 <dd className="font-medium">{formatPrice(subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Shipping</dt>
-                <dd className="font-medium">{shipping === 0 ? "Free" : formatPrice(shipping)}</dd>
+                <dt className="flex items-center gap-1.5 text-muted-foreground">
+                  <Truck className="h-3.5 w-3.5 text-primary" /> Shipping (flat rate)
+                </dt>
+                <dd className="font-medium">{shipping === 0 ? "—" : formatPrice(shipping)}</dd>
               </div>
             </dl>
 
-            {toFree > 0 && (
-              <p className="mt-3 flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs text-muted-foreground">
-                <Truck className="h-3.5 w-3.5 text-primary" />
-                Add {formatPrice(toFree)} for free shipping
-              </p>
-            )}
+            <p className="mt-3 flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs text-muted-foreground">
+              <Truck className="h-3.5 w-3.5 text-primary" />
+              $30 flat-rate shipping to all 50 states
+            </p>
 
             <div className="mt-4 flex justify-between border-t border-border pt-4">
               <span className="font-display text-base font-bold">Total</span>

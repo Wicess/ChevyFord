@@ -6,7 +6,7 @@ import { TrustPage } from "@/components/legal/trust-page";
 export const metadata: Metadata = pageMeta({
   title: "Shipping Policy — Fast, Tracked Delivery to All 50 States",
   description:
-    "How American Muscle Parts Direct ships: processing times, free shipping over $99, tracked delivery to every US state, and oversized/freight handling.",
+    "How American Muscle Parts Direct ships: processing times, flat $30 shipping, tracked delivery to every US state, and oversized/freight handling.",
   path: "/policies/shipping",
 });
 
@@ -32,12 +32,11 @@ export default function ShippingPolicyPage() {
 
       <h2>Shipping cost</h2>
       <ul>
-        <li>Orders of $99 or more ship free (standard ground).</li>
-        <li>Standard ground shipping applies to orders under the free-shipping threshold.</li>
-        <li>Expedited service is available at checkout where offered.</li>
+        <li>Flat $30 shipping on every order — one simple rate, no surprises at checkout.</li>
+        <li>The $30 rate applies to all 50 states, including Alaska and Hawaii.</li>
         <li>
-          Oversized or heavy items (body panels, large assemblies) ship by freight; the rate is shown
-          at checkout before you pay.
+          Oversized or heavy items (body panels, large assemblies) still ship on the same flat $30
+          rate; if an item needs special freight coordination we&apos;ll contact you first.
         </li>
       </ul>
 
