@@ -20,7 +20,7 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative isolate mt-20 overflow-hidden border-t border-white/10 bg-brand-ink text-brand-silver">
+    <footer className="relative isolate overflow-hidden border-t border-white/10 bg-brand-ink text-brand-silver">
       {/* Giant wordmark watermark bleeding off the base */}
       <div
         className="pointer-events-none absolute inset-x-0 bottom-[-14%] z-0 flex justify-center"
@@ -44,7 +44,7 @@ export function Footer() {
         aria-hidden
       />
 
-      <div className="container relative z-10 py-16">
+      <div className="container relative z-10 pt-16 pb-28 lg:pb-16">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           {/* Brand blurb + trust row */}
           <div>

@@ -346,6 +346,9 @@ export default async function HomePage() {
           <Cta href="#find" label="Find my vehicle" filled />
         </div>
       </section>
+
+      {/* ════════════════ PARTS TICKER — repeats into the footer (no light seam) ════════════════ */}
+      <MarqueeBand words={partWords} direction="ltr" />
     </div>
   );
 }

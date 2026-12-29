@@ -122,7 +122,7 @@ export default function RootLayout({
           <div className="flex min-h-dvh flex-col">
             <AnnouncementBar />
             <Header />
-            <main id="main" className="flex-1 pb-14 lg:pb-0">
+            <main id="main" className="flex-1">
               {children}
             </main>
             <Footer />
