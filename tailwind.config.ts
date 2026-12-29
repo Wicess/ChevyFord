@@ -53,6 +53,15 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Two brand "lanes" — carry colour without any GM/Ford logo.
+        chevy: {
+          DEFAULT: "hsl(var(--chevy))",
+          foreground: "hsl(var(--chevy-foreground))",
+        },
+        ford: {
+          DEFAULT: "hsl(var(--ford))",
+          foreground: "hsl(var(--ford-foreground))",
+        },
         // Brand palette — carbon base, steel/chrome neutrals, torch-red accent.
         brand: {
           ink: "#0b0c0e",
@@ -145,6 +154,11 @@ const config: Config = {
           "linear-gradient(90deg, #9b0c22 0%, #e11d33 50%, #9b0c22 100%)",
         "chrome-sheen":
           "linear-gradient(110deg, #6b7280 0%, #e6e8ec 45%, #ffffff 50%, #e6e8ec 55%, #6b7280 100%)",
+        // Brand-lane gradients for hero / door tiles (accent, not full bg).
+        "chevy-gradient":
+          "linear-gradient(135deg, hsl(var(--chevy) / 0.16) 0%, hsl(351 80% 50% / 0.14) 100%)",
+        "ford-gradient":
+          "linear-gradient(135deg, hsl(var(--ford) / 0.18) 0%, hsl(214 60% 40% / 0.1) 100%)",
       },
     },
   },
