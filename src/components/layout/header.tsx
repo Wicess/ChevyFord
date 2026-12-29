@@ -28,7 +28,7 @@ export function Header() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 shadow-[0_8px_30px_-24px_hsl(var(--foreground)/0.35)] backdrop-blur-md supports-[backdrop-filter]:bg-background/65">
       <div className="container flex h-16 items-center gap-4">
         {/* Mobile menu trigger */}
         <Sheet open={open} onOpenChange={setOpen}>
@@ -87,8 +87,8 @@ function isActive(pathname: string, href: string) {
 
 function DesktopNavItem({ item, active }: { item: NavItem; active: boolean }) {
   const linkCls = cn(
-    "inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    active && "text-foreground",
+    "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    active && "bg-accent text-foreground",
   );
 
   if (!item.groups) {
@@ -106,7 +106,7 @@ function DesktopNavItem({ item, active }: { item: NavItem; active: boolean }) {
         {item.label}
         <ChevronDown className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:rotate-180" />
       </Link>
-      <div className="invisible absolute left-0 top-full z-50 min-w-[16rem] translate-y-1 rounded-lg border border-border bg-popover p-4 opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+      <div className="invisible absolute left-0 top-full z-50 min-w-[16rem] translate-y-2 rounded-2xl border border-border bg-popover p-4 opacity-0 shadow-soft-lg transition-all duration-200 ease-smooth group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
         <div className="flex gap-6">
           {item.groups.map((grp) => (
             <div key={grp.heading} className="min-w-[13rem]">
