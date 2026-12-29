@@ -12,6 +12,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { graph, productSchema, breadcrumbSchema, type BreadcrumbItem } from "@/lib/schema";
 import { ProductReviews } from "@/components/reviews/product-reviews";
 import type { ReviewSummary } from "@/lib/reviews";
+import { Reveal } from "@/components/motion/reveal";
 
 type FullPart = Part & {
   category: PartCategory | null;
@@ -74,8 +75,12 @@ export function ProductDetail({
         </ol>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <PartGallery images={part.images} name={part.name} />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-12">
+        {/* Cap the gallery width (a full half-column renders ~700px on wide
+            screens) and let it stick while the details scroll. */}
+        <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none lg:sticky lg:top-24 lg:self-start">
+          <PartGallery images={part.images} name={part.name} />
+        </div>
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -208,8 +213,10 @@ export function ProductDetail({
         <section className="mt-14">
           <h2 className="mb-5 font-display text-xl font-bold uppercase">Related parts</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
-            {related.map((p) => (
-              <PartCard key={p.id} part={p} />
+            {related.map((p, i) => (
+              <Reveal key={p.id} variant="zoom" delay={(i % 4) * 60}>
+                <PartCard part={p} />
+              </Reveal>
             ))}
           </div>
         </section>

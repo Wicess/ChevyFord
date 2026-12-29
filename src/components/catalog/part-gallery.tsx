@@ -22,14 +22,15 @@ export function PartGallery({ images, name }: { images: Img[]; name: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-muted">
+      <div className="img-sheen group relative aspect-square overflow-hidden rounded-xl border border-border bg-gradient-to-br from-muted to-secondary">
         <Image
+          key={main.url}
           src={main.url}
           alt={main.alt ?? name}
           fill
           priority
-          sizes="(max-width:1024px) 100vw, 50vw"
-          className="object-contain"
+          sizes="(max-width:1024px) 100vw, 460px"
+          className="animate-fade-in object-contain p-2 transition-transform duration-500 ease-smooth group-hover:scale-105"
         />
       </div>
 
