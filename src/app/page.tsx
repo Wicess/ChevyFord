@@ -13,148 +13,148 @@ import { SITE, BRAND_PROMISE, CORVETTE_GENERATIONS, MUSTANG_GENERATIONS } from "
 import { slugify, cn } from "@/lib/utils";
 import { YmmSelector } from "@/components/fitment/ymm-selector";
 import { Reveal } from "@/components/motion/reveal";
+import { Logo3D } from "@/components/motion/logo-3d";
 import { PartCard } from "@/components/catalog/part-card";
 import { listParts, getCategoriesWithCounts } from "@/lib/catalog";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
- * "Carbon & Torch" — a cinematic, dark-dominant editorial homepage. Full-bleed
- * bands (no floating-card monotony), oversized condensed display type, a
- * split-screen marque moment, a marque marquee, an asymmetric category bento,
- * and the live inventory. Torch red is the live wire; chrome + carbon carry the
- * rest. Everything eases in on scroll (visible by default; reduced-motion safe).
+ * "Carbon & Torch" — a cinematic, dark-dominant editorial landing page. The
+ * hero is a two-column composition: editorial headline left, a 3D-spinning AMP
+ * shield + a compact fitment picker right. Below: a 3D marque marquee, a classic
+ * marque split, a curated category bento, live inventory, and the closing CTA.
+ * Everything is visible by default and eases in on scroll (reduced-motion safe).
  */
 export default async function HomePage() {
   const [{ parts: featured }, categories] = await Promise.all([
-    listParts({ sort: "newest", pageSize: 8 }),
+    listParts({ sort: "newest", pageSize: 10 }),
     getCategoriesWithCounts(),
   ]);
 
   const tileDefs = [
-    { name: "Performance", label: "Engine & Performance", img: "/brand/sections/cat-engine.webp", span: "lg:col-span-7 lg:row-span-2" },
-    { name: "Wheels & Tires", label: "Wheels & Tires", img: "/brand/sections/cat-wheels.webp", span: "lg:col-span-5" },
-    { name: "Interior", label: "Interior", img: "/brand/sections/cat-interior.webp", span: "lg:col-span-5" },
-    { name: "Body & Exterior", label: "Body & Exterior", img: "/brand/sections/cat-body.webp", span: "lg:col-span-7" },
+    { name: "Performance", label: "Engine & Performance", img: "/brand/sections/cat-engine.webp", span: "lg:col-span-7 lg:row-span-2", blurb: "Intakes, exhausts, internals" },
+    { name: "Wheels & Tires", label: "Wheels & Tires", img: "/brand/sections/cat-wheels.webp", span: "lg:col-span-5", blurb: "Forged, staggered, track-ready" },
+    { name: "Interior", label: "Interior", img: "/brand/sections/cat-interior.webp", span: "lg:col-span-5", blurb: "Trim, seats, electronics" },
+    { name: "Body & Exterior", label: "Body & Exterior", img: "/brand/sections/cat-body.webp", span: "lg:col-span-7", blurb: "Panels, lighting, restoration" },
   ];
-  const tiles = tileDefs.map((t) => {
+  const tiles = tileDefs.map((t, i) => {
     const cat = categories.find((c) => c.name === t.name);
-    return { ...t, href: cat ? `/parts/${cat.slug}` : `/parts/${slugify(t.name)}`, count: cat?.count ?? 0 };
+    return { ...t, idx: i + 1, href: cat ? `/parts/${cat.slug}` : `/parts/${slugify(t.name)}`, count: cat?.count ?? 0 };
   });
 
   const marque = [
     "Corvette", "Camaro", "Silverado", "Mustang", "F-150", "Bronco",
-    "Stingray", "Z/28", "Raptor", "Shelby GT", "Blazer", "Explorer",
+    "Stingray", "Z/28", "Raptor", "Shelby", "Blazer", "Sierra",
   ];
 
   return (
     <div className="bg-[#0a0b0d] text-white">
-      {/* ════════════════ HERO — full-bleed cinematic ════════════════ */}
-      <section className="relative isolate flex min-h-[600px] items-end overflow-hidden md:min-h-[740px] lg:min-h-[800px]">
+      {/* ════════════════ HERO — text left · 3D shield + fitment right ════════════════ */}
+      <section className="relative isolate overflow-hidden">
         <Image
           src="/brand/hero-muscle.webp"
-          alt="American muscle car detailed under studio light"
+          alt="American muscle car under studio light"
           fill
           priority
           sizes="100vw"
-          className="-z-10 object-cover object-[64%_center]"
+          className="-z-10 object-cover object-[58%_center] opacity-70"
         />
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#06070a_8%,rgba(6,7,10,0.82)_42%,rgba(6,7,10,0.15)_78%,rgba(6,7,10,0.55)_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0a0b0d] to-transparent" />
 
-        {/* rotated editorial side label */}
-        <span className="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rotate-90 text-[11px] font-semibold uppercase tracking-[0.5em] text-white/40 lg:block">
-          Chevrolet × Ford · Road-tested
-        </span>
-
-        <div className="container relative z-10 pb-28 pt-28 md:pb-36">
-          <div className="max-w-4xl">
-            <span className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/80 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-chevy" />
-              <span className="h-1.5 w-1.5 rounded-full bg-ford" />
-              Verified-fitment parts, no mystery boxes
-            </span>
-
-            <h1 className="mt-7 font-display font-bold uppercase leading-[0.82] tracking-[-0.01em]">
-              <span className="block text-[clamp(3.25rem,11vw,9rem)] text-white">Built to</span>
-              <span className="block text-[clamp(3.25rem,11vw,9rem)]">
+        <div className="container grid items-center gap-y-12 pb-16 pt-24 md:pt-28 lg:grid-cols-[1.02fr_0.98fr] lg:gap-x-10 lg:pb-24 lg:pt-32">
+          {/* LEFT — editorial headline */}
+          <div className="max-w-xl">
+            <h1 className="font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
+              <span className="block text-[clamp(3rem,8vw,7rem)] text-white">Built to</span>
+              <span className="block text-[clamp(3rem,8vw,7rem)]">
                 <span className="chrome-text animate-sheen">outlast</span>{" "}
                 <span className="text-primary">the road.</span>
               </span>
             </h1>
 
-            <p className="mt-7 max-w-xl text-pretty text-base leading-relaxed text-white/70 md:text-lg">
-              {BRAND_PROMISE} Road-tested performance &amp; restoration parts for Corvette,
-              Camaro, Silverado, Mustang &amp; F-150 — matched to your exact vehicle, shipped to
-              all 50 states.
+            <p className="mt-6 max-w-md text-pretty text-base leading-relaxed text-white/70 md:text-lg">
+              {BRAND_PROMISE} Road-tested parts for Corvette, Camaro, Silverado, Mustang &amp;
+              F-150 — matched to your exact vehicle, shipped to all 50 states.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-4">
               <Cta href="#find" label="Find my vehicle" filled />
               <Cta href="/parts" label="Browse the garage" />
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* ════════════════ FITMENT BAR — floats over hero ════════════════ */}
-      <section id="find" className="relative z-20 scroll-mt-24">
-        <div className="container -mt-16 md:-mt-20">
-          <Reveal>
-            <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#111318]/95 p-5 shadow-soft-xl backdrop-blur-xl md:p-7">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <p className="font-display text-lg font-bold uppercase tracking-tight text-white md:text-xl">
-                  Tell us what you drive
-                </p>
-                <p className="text-xs text-white/55">
-                  Year · Make · Model — we only show parts that bolt on.
-                </p>
+          {/* RIGHT — 3D spinning shield + compact fitment */}
+          <div className="flex flex-col items-center gap-7">
+            <Logo3D className="h-[220px] w-full max-w-[340px] md:h-[280px] lg:h-[320px] lg:max-w-[400px]" />
+
+            <Reveal className="w-full max-w-[460px]">
+              <div
+                id="find"
+                className="scroll-mt-24 rounded-2xl border border-white/10 bg-[#0e1116]/92 p-5 shadow-soft-xl backdrop-blur-xl"
+              >
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="font-display text-base font-bold uppercase tracking-tight text-white">
+                    Tell us what you drive
+                  </p>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+                    Exact fit
+                  </span>
+                </div>
+                <YmmSelector stacked className="dark border-0 bg-transparent p-0 shadow-none [&_h2]:hidden" />
               </div>
-              <YmmSelector className="dark border-0 bg-transparent p-0 shadow-none [&_h2]:hidden" />
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
         </div>
       </section>
 
-      {/* ════════════════ MARQUE MARQUEE ════════════════ */}
-      <div className="relative overflow-hidden border-y border-white/5 py-8 md:py-10">
-        <div className="marquee-track gap-8 md:gap-12" aria-hidden>
-          {[...marque, ...marque].map((m, i) => (
-            <span
-              key={i}
-              className="text-outline shrink-0 font-display text-4xl font-bold uppercase leading-none tracking-tight md:text-6xl"
-            >
-              {m}
-            </span>
-          ))}
+      {/* ════════════════ 3D MARQUE MARQUEE — left→right ════════════════ */}
+      <div className="marquee-3d relative overflow-hidden border-y border-white/5 py-10 md:py-14">
+        <div className="marquee-stage">
+          <div className="marquee-track marquee-track--ltr gap-8 md:gap-14" aria-hidden>
+            {[...marque, ...marque].map((m, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "shrink-0 font-display text-5xl font-bold uppercase leading-none tracking-tight md:text-7xl",
+                  i % 5 === 2 ? "text-primary/80" : "text-outline",
+                )}
+              >
+                {m}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* ════════════════ PICK YOUR LANE — split screen ════════════════ */}
-      <section className="relative">
-        <div className="mx-auto max-w-[1760px]">
-          <Reveal>
-            <div className="grid gap-px overflow-hidden md:grid-cols-2">
-              <Lane
-                lane="chevy"
-                name="Chevrolet"
-                tagline="Corvette · Camaro · Silverado"
-                href="/parts/chevrolet"
-                gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
-              />
-              <Lane
-                lane="ford"
-                name="Ford"
-                tagline="Mustang · F-150 · Bronco"
-                href="/parts/ford"
-                gens={MUSTANG_GENERATIONS.slice(-5).map((g) => `${g.code} Mustang`)}
-              />
-            </div>
-          </Reveal>
-        </div>
+      {/* ════════════════ MARQUE SPLIT — classic ════════════════ */}
+      <section className="mx-auto max-w-[1760px]">
+        <Reveal>
+          <div className="grid gap-px overflow-hidden md:grid-cols-2">
+            <Lane
+              lane="chevy"
+              name="Chevrolet"
+              crest="C"
+              line="Corvette · Camaro · Silverado"
+              desc="C1 through C8 Corvette, plus Camaro and Silverado — restoration and performance, verified to the trim."
+              href="/parts/chevrolet"
+              gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
+            />
+            <Lane
+              lane="ford"
+              name="Ford"
+              crest="F"
+              line="Mustang · F-150 · Bronco"
+              desc="Fox-body to S650 Mustang, plus F-150 and Bronco — the parts that bolt on and last."
+              href="/parts/ford"
+              gens={MUSTANG_GENERATIONS.slice(-5).map((g) => `${g.code} Mustang`)}
+            />
+          </div>
+        </Reveal>
       </section>
 
-      {/* ════════════════ CATEGORY BENTO ════════════════ */}
+      {/* ════════════════ CATEGORY BENTO — curated ════════════════ */}
       <section className="carbon-weave relative py-20 md:py-28">
         <div className="container">
           <Reveal>
@@ -174,10 +174,10 @@ export default async function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid auto-rows-[200px] grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12 lg:auto-rows-[220px]">
+          <div className="grid auto-rows-[190px] grid-cols-2 gap-3 md:gap-4 lg:auto-rows-[230px] lg:grid-cols-12">
             {tiles.map((t, i) => (
               <Reveal key={t.name} variant="zoom" delay={(i % 4) * 80} className={cn("group relative", t.span)}>
-                <Link href={t.href} className="relative block h-full overflow-hidden rounded-2xl ring-1 ring-white/10">
+                <Link href={t.href} className="relative block h-full overflow-hidden rounded-2xl ring-1 ring-white/10 transition-[ring-color] duration-300 hover:ring-primary/40">
                   <Image
                     src={t.img}
                     alt={t.label}
@@ -185,19 +185,23 @@ export default async function HomePage() {
                     sizes="(max-width:1024px) 50vw, 40vw"
                     className="object-cover transition-transform duration-[900ms] ease-smooth group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                  <div className="absolute inset-0 flex flex-col justify-end p-5">
-                    <div className="flex items-end justify-between gap-3">
-                      <div>
-                        <h3 className="font-display text-xl font-bold uppercase leading-tight text-white md:text-2xl">
-                          {t.label}
-                        </h3>
-                        {t.count > 0 && <p className="mt-1 text-xs text-white/60">{t.count} parts in stock</p>}
-                      </div>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 ease-smooth group-hover:-translate-y-1 group-hover:rotate-12">
-                        <ArrowUpRight className="h-5 w-5" />
-                      </span>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
+                  <span className="absolute left-5 top-4 font-display text-sm font-bold tabular-nums text-white/55">
+                    {String(t.idx).padStart(2, "0")}
+                  </span>
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+                    <div>
+                      <h3 className="font-display text-xl font-bold uppercase leading-tight text-white md:text-2xl">
+                        {t.label}
+                      </h3>
+                      <p className="mt-1 text-xs text-white/65">
+                        {t.blurb}
+                        {t.count > 0 && <span className="text-white/40"> · {t.count} in stock</span>}
+                      </p>
                     </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 ease-smooth group-hover:-translate-y-1 group-hover:rotate-12">
+                      <ArrowUpRight className="h-5 w-5" />
+                    </span>
                   </div>
                 </Link>
               </Reveal>
@@ -231,10 +235,10 @@ export default async function HomePage() {
                 </Link>
               </div>
             </Reveal>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {featured.slice(0, 8).map((p, i) => (
-                <Reveal key={p.id} variant="zoom" delay={(i % 4) * 60}>
-                  <PartCard part={p} priority={i < 4} />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+              {featured.slice(0, 10).map((p, i) => (
+                <Reveal key={p.id} variant="zoom" delay={(i % 5) * 55}>
+                  <PartCard part={p} priority={i < 5} />
                 </Reveal>
               ))}
             </div>
@@ -351,47 +355,58 @@ function Cta({
 function Lane({
   lane,
   name,
-  tagline,
+  crest,
+  line,
+  desc,
   href,
   gens,
 }: {
   lane: "chevy" | "ford";
   name: string;
-  tagline: string;
+  crest: string;
+  line: string;
+  desc: string;
   href: string;
   gens: string[];
 }) {
   const accent = lane === "chevy" ? "text-chevy" : "text-ford";
-  const dot = lane === "chevy" ? "bg-chevy" : "bg-ford";
+  const ring = lane === "chevy" ? "ring-chevy/40" : "ring-ford/40";
   const wash =
     lane === "chevy"
-      ? "bg-[radial-gradient(130%_130%_at_0%_100%,hsl(var(--chevy)/0.28),transparent_55%)]"
-      : "bg-[radial-gradient(130%_130%_at_100%_100%,hsl(var(--ford)/0.3),transparent_55%)]";
+      ? "bg-[radial-gradient(120%_120%_at_50%_0%,hsl(var(--chevy)/0.16),transparent_60%)]"
+      : "bg-[radial-gradient(120%_120%_at_50%_0%,hsl(var(--ford)/0.18),transparent_60%)]";
   return (
     <Link
       href={href}
       className={cn(
-        "group relative flex min-h-[26rem] flex-col justify-between overflow-hidden bg-[#0c0e12] p-8 transition-colors duration-500 ease-smooth hover:bg-[#101319] md:min-h-[32rem] md:p-12",
+        "group relative flex min-h-[25rem] flex-col items-center justify-between overflow-hidden bg-[#0c0e12] px-8 py-12 text-center transition-colors duration-500 ease-smooth hover:bg-[#101319] md:min-h-[30rem] md:px-12",
         wash,
       )}
     >
-      {/* giant ghost initial */}
-      <span className="text-outline pointer-events-none absolute -bottom-10 -right-4 select-none font-display text-[16rem] font-bold uppercase leading-none opacity-40 transition-transform duration-700 ease-smooth group-hover:-translate-y-2 md:text-[22rem]">
-        {name[0]}
-      </span>
-
+      {/* classic chrome crest (brand emblem slot — swap for the real marque logo) */}
       <div className="relative">
-        <span className={cn("inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em]", accent)}>
-          <span className={cn("h-2 w-2 rounded-full", dot)} />
-          {tagline}
+        <span
+          className={cn(
+            "flex h-20 w-20 items-center justify-center rounded-full bg-white/[0.04] font-display text-4xl font-bold text-white ring-1 ring-inset transition-transform duration-500 ease-smooth group-hover:scale-105",
+            ring,
+          )}
+        >
+          {crest}
         </span>
-        <h3 className="mt-4 font-display text-[clamp(3rem,8vw,6rem)] font-bold uppercase leading-[0.85] tracking-tight text-white">
-          {name}
-        </h3>
       </div>
 
-      <div className="relative">
-        <div className="flex flex-wrap gap-2">
+      <div className="relative mt-6">
+        <h3 className="font-display text-[clamp(2.75rem,6vw,4.5rem)] font-bold uppercase leading-[0.9] tracking-tight text-white">
+          {name}
+        </h3>
+        <span className={cn("mt-3 block text-[11px] font-semibold uppercase tracking-[0.3em]", accent)}>
+          {line}
+        </span>
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-white/60">{desc}</p>
+      </div>
+
+      <div className="relative mt-8">
+        <div className="flex flex-wrap justify-center gap-2">
           {gens.map((g) => (
             <span key={g} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
               {g}

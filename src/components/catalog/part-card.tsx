@@ -70,33 +70,33 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3">
         {part.fitmentLabel && (
-          <span className="mb-2 inline-flex w-fit items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
+          <span className="mb-1.5 inline-flex w-fit items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
             <Car className="h-3 w-3" />
             {part.fitmentLabel}
           </span>
         )}
-        <h3 className="line-clamp-2 font-medium leading-snug text-foreground">
+        <h3 className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
           {part.name}
         </h3>
 
         {/* Torch hairline grows on hover */}
-        <span className="mt-3 block h-px w-8 bg-primary/40 transition-all duration-300 ease-smooth group-hover:w-full group-hover:bg-primary/70" />
+        <span className="mt-2 block h-px w-6 bg-primary/40 transition-all duration-300 ease-smooth group-hover:w-full group-hover:bg-primary/70" />
 
-        <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-baseline gap-2">
-            <span className={cn("font-display text-2xl font-bold tabular-nums", onSale ? "text-primary" : "text-foreground")}>
+        <div className="mt-2 flex items-center justify-between">
+          <div className="flex items-baseline gap-1.5">
+            <span className={cn("font-display text-lg font-bold tabular-nums", onSale ? "text-primary" : "text-foreground")}>
               {formatPrice(part.priceCents)}
             </span>
             {onSale && (
-              <span className="text-xs text-muted-foreground line-through tabular-nums">
+              <span className="text-[11px] text-muted-foreground line-through tabular-nums">
                 {formatPrice(part.compareAtCents!)}
               </span>
             )}
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-foreground opacity-0 transition-all duration-300 ease-smooth group-hover:opacity-100 group-hover:bg-primary group-hover:text-primary-foreground">
-            <ArrowUpRight className="h-4 w-4" />
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-foreground opacity-0 transition-all duration-300 ease-smooth group-hover:opacity-100 group-hover:bg-primary group-hover:text-primary-foreground">
+            <ArrowUpRight className="h-3.5 w-3.5" />
           </span>
         </div>
       </div>

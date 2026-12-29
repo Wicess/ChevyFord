@@ -34,7 +34,14 @@ import { Label } from "@/components/ui/label";
  * cookie and routes to the right browse hub. (Engine is added once the catalog
  * carries engine-level fitment — plan step 4.)
  */
-export function YmmSelector({ className }: { className?: string }) {
+export function YmmSelector({
+  className,
+  stacked = false,
+}: {
+  className?: string;
+  /** Stack the three selects vertically (narrow columns, e.g. the hero). */
+  stacked?: boolean;
+}) {
   const router = useRouter();
   const [make, setMake] = React.useState<Make | "">("");
   const [model, setModel] = React.useState("");
@@ -107,7 +114,7 @@ export function YmmSelector({ className }: { className?: string }) {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={cn("grid gap-3", stacked ? "grid-cols-1" : "sm:grid-cols-3")}>
         <div className="space-y-1.5">
           <Label htmlFor="ymm-make">Make</Label>
           <Select value={make} onValueChange={onMakeChange}>
@@ -157,7 +164,7 @@ export function YmmSelector({ className }: { className?: string }) {
         </div>
       </div>
 
-      <Button className="mt-4 w-full sm:w-auto" disabled={!ready} onClick={submit}>
+      <Button className={cn("mt-4 w-full", !stacked && "sm:w-auto")} disabled={!ready} onClick={submit}>
         <Search className="h-4 w-4" />
         Show parts that fit
       </Button>

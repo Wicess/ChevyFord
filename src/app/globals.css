@@ -219,8 +219,57 @@
     width: max-content;
     animation: marquee 38s linear infinite;
   }
-  .marquee-track:hover {
+  /* Left-to-right variant (content starts shifted, slides back to 0). */
+  .marquee-track--ltr {
+    animation-name: marquee-ltr;
+  }
+  .marquee-3d:hover .marquee-track {
     animation-play-state: paused;
+  }
+
+  /* 3D tilted "road" stage for the marque marquee — real perspective depth. */
+  .marquee-3d {
+    perspective: 720px;
+    perspective-origin: 50% 40%;
+  }
+  .marquee-stage {
+    transform: rotateX(20deg);
+    transform-style: preserve-3d;
+  }
+
+  /* ── 3D spinning AMP shield (hero centerpiece) ────────────────────────── */
+  .logo3d-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    perspective: 1100px;
+  }
+  .logo3d-glow {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 72%;
+    height: 72%;
+    border-radius: 9999px;
+    background: radial-gradient(circle, hsl(var(--primary) / 0.5), transparent 68%);
+    filter: blur(44px);
+    animation: torch-pulse 5s ease-in-out infinite;
+  }
+  .logo3d-stage {
+    transform: rotateX(var(--tiltX, 0deg)) rotateY(var(--tiltY, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .logo3d-spin {
+    transform-style: preserve-3d;
+    animation: amp-spin-y 15s linear infinite;
+  }
+  .logo3d-wrap:hover .logo3d-spin {
+    animation-duration: 7s;
+  }
+  .logo3d-img {
+    height: auto;
+    filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.6));
   }
 
   /* Image-tile sheen sweep — a diagonal highlight that crosses product photos
@@ -241,6 +290,35 @@
   }
   .group:hover .img-sheen::after {
     transform: translateX(120%);
+  }
+}
+
+/* Keyframes consumed by the 3D hero logo + left-to-right marquee. */
+@keyframes amp-spin-y {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes marquee-ltr {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes torch-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
   }
 }
 
