@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { RegisterSW } from "@/components/pwa/register-sw";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import { PageTracker } from "@/components/analytics/page-tracker";
@@ -121,11 +122,12 @@ export default function RootLayout({
           <div className="flex min-h-dvh flex-col">
             <AnnouncementBar />
             <Header />
-            <main id="main" className="flex-1">
+            <main id="main" className="flex-1 pb-14 lg:pb-0">
               {children}
             </main>
             <Footer />
           </div>
+          <BottomNav />
           <Toaster position="top-center" richColors closeButton />
           <PageTracker />
           <ChatWidget />
