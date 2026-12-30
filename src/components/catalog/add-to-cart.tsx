@@ -41,8 +41,8 @@ export function AddToCart({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="flex h-12 items-center rounded-md border border-input">
+    <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex h-12 items-center rounded-sm border border-input">
         <button
           type="button"
           onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -86,7 +86,7 @@ export function AddToCart({
         )}
       </Button>
 
-      <Button size="lg" variant="outline" asChild className="flex-1 sm:flex-none">
+      <Button size="lg" variant="outline" asChild className="w-full sm:w-auto sm:flex-none">
         <Link href="/cart">View cart</Link>
       </Button>
     </div>

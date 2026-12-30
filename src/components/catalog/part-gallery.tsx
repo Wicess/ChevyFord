@@ -12,7 +12,7 @@ export function PartGallery({ images, name }: { images: Img[]; name: string }) {
 
   if (images.length === 0) {
     return (
-      <div className="flex aspect-square w-full items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
+      <div className="flex aspect-square w-full items-center justify-center rounded-sm border border-border bg-muted text-muted-foreground">
         <ImageOff className="h-10 w-10" />
       </div>
     );
@@ -21,29 +21,29 @@ export function PartGallery({ images, name }: { images: Img[]; name: string }) {
   const main = images[Math.min(active, images.length - 1)];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="img-sheen group relative aspect-square overflow-hidden rounded-xl border border-border bg-gradient-to-br from-muted to-secondary">
+    <div className="flex flex-col gap-2.5">
+      <div className="group relative aspect-square overflow-hidden rounded-sm border border-border bg-white">
         <Image
           key={main.url}
           src={main.url}
           alt={main.alt ?? name}
           fill
           priority
-          sizes="(max-width:1024px) 100vw, 460px"
-          className="animate-fade-in object-contain p-2 transition-transform duration-500 ease-smooth group-hover:scale-105"
+          sizes="(max-width:1024px) 100vw, 560px"
+          className="animate-fade-in object-contain p-3"
         />
       </div>
 
       {images.length > 1 && (
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
+        <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 lg:grid-cols-7">
           {images.map((img, i) => (
             <button
               key={img.url}
               type="button"
               onClick={() => setActive(i)}
               className={cn(
-                "relative aspect-square overflow-hidden rounded-md border bg-muted transition-colors",
-                i === active ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/50",
+                "relative aspect-square overflow-hidden rounded-sm border bg-white transition-colors",
+                i === active ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/50",
               )}
               aria-label={`View image ${i + 1}`}
               aria-current={i === active}

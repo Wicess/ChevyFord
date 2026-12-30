@@ -1,19 +1,20 @@
 import Link from "next/link";
-import { Car, PackageCheck, MapPin, ShieldCheck, RotateCcw, AlertTriangle, Truck } from "lucide-react";
+import { Car, MapPin, ShieldCheck, RotateCcw, AlertTriangle, Truck, Mail } from "lucide-react";
 import type { Part, PartCategory, PartImage, Fitment, Vehicle } from "@prisma/client";
 import { formatPrice } from "@/lib/utils";
 import { TRADEMARK_DISCLAIMER } from "@/lib/constants";
-import { Badge } from "@/components/ui/badge";
 import { PartGallery } from "./part-gallery";
 import { AddToCart } from "./add-to-cart";
 import { PartCard } from "./part-card";
 import type { PartCard as PartCardData } from "@/lib/catalog";
 import { JsonLd } from "@/components/seo/json-ld";
-import { graph, productSchema, breadcrumbSchema, type BreadcrumbItem } from "@/lib/schema";
+import { partJsonLd } from "@/lib/schema";
 import { ProductReviews } from "@/components/reviews/product-reviews";
 import type { ReviewSummary } from "@/lib/reviews";
 import { Reveal } from "@/components/motion/reveal";
-import { SectionHeading } from "@/components/layout/page-header";
+import { PartContentSections } from "@/components/catalog/part-content-sections";
+import { PartInternalLinks } from "@/components/catalog/part-internal-links";
+import { readPartContent } from "@/lib/part-content";
 
 type FullPart = Part & {
   category: PartCategory | null;
@@ -41,31 +42,24 @@ export function ProductDetail({
   const onSale = part.compareAtCents != null && part.compareAtCents > part.priceCents;
   const specs = (part.specs ?? null) as Record<string, string> | null;
   const primaryModel = part.fitments[0]?.vehicle;
-
-  const crumbs: BreadcrumbItem[] = [
-    { name: "Home", path: "/" },
-    { name: "Parts", path: "/parts" },
-    ...(part.category ? [{ name: part.category.name, path: `/parts/${part.category.slug}` }] : []),
-    { name: part.name, path: `/parts/${part.slug}` },
-  ];
+  const content = readPartContent(part.content);
+  const paragraphs = (part.description ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const specEntries = specs ? Object.entries(specs) : [];
 
   return (
-    <div className="container py-6 md:py-10">
+    <div className="mx-auto w-full max-w-[1240px] px-4 py-5 md:px-8 md:py-8">
       <JsonLd
-        data={graph(
-          productSchema(part, { average: reviews.average, count: reviews.count }),
-          breadcrumbSchema(crumbs),
-        )}
+        data={partJsonLd(part, content, reviews)}
       />
       {/* Breadcrumb */}
-      <nav className="mb-5 text-xs text-muted-foreground" aria-label="Breadcrumb">
+      <nav className="mb-4 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li><Link href="/" className="hover:text-foreground">Home</Link></li>
-          <li>/</li>
+          <li aria-hidden>/</li>
           <li><Link href="/parts" className="hover:text-foreground">Parts</Link></li>
           {part.category && (
             <>
-              <li>/</li>
+              <li aria-hidden>/</li>
               <li>
                 <Link href={`/parts/${part.category.slug}`} className="hover:text-foreground">
                   {part.category.name}
@@ -76,111 +70,105 @@ export function ProductDetail({
         </ol>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-12">
-        {/* Cap the gallery width (a full half-column renders ~700px on wide
-            screens) and let it stick while the details scroll. */}
-        <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-[2rem] bg-foreground/[0.03] p-1.5 ring-1 ring-foreground/10 shadow-soft-lg">
-            <div className="rounded-[calc(2rem-0.375rem)] bg-card p-3">
-              <PartGallery images={part.images} name={part.name} />
-            </div>
-          </div>
+      {/* Hero: gallery + buy box */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+        <div className="mx-auto w-full max-w-lg lg:mx-0 lg:max-w-none lg:sticky lg:top-24 lg:self-start">
+          <PartGallery images={part.images} name={part.name} />
         </div>
 
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={part.condition === "NEW" ? "torch" : "default"}>
-              {CONDITION_LABEL[part.condition] ?? part.condition}
-            </Badge>
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <span>Condition: <span className="text-foreground">{CONDITION_LABEL[part.condition] ?? part.condition}</span></span>
             {part.category && (
-              <Link href={`/parts/${part.category.slug}`}>
-                <Badge variant="outline">{part.category.name}</Badge>
-              </Link>
+              <>
+                <span aria-hidden>·</span>
+                <span>
+                  Category:{" "}
+                  <Link href={`/parts/${part.category.slug}`} className="text-foreground underline-offset-4 hover:underline">
+                    {part.category.name}
+                  </Link>
+                </span>
+              </>
             )}
             {part.offRoadOnly && (
-              <Badge variant="muted" className="gap-1">
-                <AlertTriangle className="h-3 w-3" /> Off-road use only
-              </Badge>
+              <>
+                <span aria-hidden>·</span>
+                <span className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-foreground">
+                  <AlertTriangle className="h-3 w-3" /> Off-road use only
+                </span>
+              </>
             )}
-          </div>
+          </p>
 
-          <h1 className="mt-3 font-display text-2xl font-bold uppercase leading-[1.05] tracking-tight md:text-[2rem] [text-wrap:balance]">
+          <h1 className="mt-2.5 font-display text-2xl font-bold uppercase leading-[1.08] tracking-tight md:text-[2rem] [text-wrap:balance] [overflow-wrap:anywhere]">
             {part.name}
           </h1>
 
           {primaryModel && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Car className="h-4 w-4 text-primary" />
-              Fits {primaryModel.make} {primaryModel.model}
-              {part.fitments.length > 1 && " and more — see fitment below"}
+            <p className="mt-2 flex items-start gap-1.5 text-sm text-muted-foreground">
+              <Car className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Fits {primaryModel.make} {primaryModel.model}
+                {part.fitments.length > 1 && " and more — see fitment below"}
+              </span>
             </p>
           )}
 
           {part.shortDescription && (
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              {part.shortDescription}
-            </p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{part.shortDescription}</p>
           )}
 
-          {/* Buy box — nested-bezel card grouping price + stock + add-to-cart */}
-          <div className="mt-6 rounded-3xl bg-foreground/[0.035] p-1.5 ring-1 ring-foreground/10 shadow-soft">
-            <div className="rounded-[calc(1.75rem-0.375rem)] bg-card p-5 shadow-[inset_0_1px_1px_hsl(0_0%_100%/0.6)]">
-              <div className="flex flex-wrap items-baseline gap-3">
-                <span className={`font-display text-4xl font-bold tabular-nums ${onSale ? "text-primary" : ""}`}>
-                  {formatPrice(part.priceCents)}
-                </span>
-                {onSale && (
-                  <>
-                    <span className="text-base text-muted-foreground line-through tabular-nums">
-                      {formatPrice(part.compareAtCents!)}
-                    </span>
-                    <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
-                      Save {Math.round(((part.compareAtCents! - part.priceCents) / part.compareAtCents!) * 100)}%
-                    </span>
-                  </>
-                )}
-              </div>
-
-              <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm">
-                <span className={`h-2 w-2 rounded-full ${inStock ? "bg-emerald-500" : "bg-muted-foreground"}`} />
-                {inStock ? (
-                  <span className="font-medium text-emerald-600">In stock — ready to ship</span>
-                ) : (
-                  <span className="font-medium text-muted-foreground">Currently unavailable</span>
-                )}
-              </p>
-
-              <div className="mt-5">
-                <AddToCart
-                  inStock={inStock}
-                  item={{
-                    slug: part.slug,
-                    name: part.name,
-                    priceCents: part.priceCents,
-                    image: part.images[0]?.url ?? null,
-                    maxStock: part.stock,
-                  }}
-                />
-              </div>
+          {/* Buy box: hairline-ruled, no nested cards */}
+          <div className="mt-5 border-y border-border py-5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className={`font-display text-4xl font-bold tabular-nums ${onSale ? "text-primary" : ""}`}>
+                {formatPrice(part.priceCents)}
+              </span>
+              {onSale && (
+                <>
+                  <span className="text-base text-muted-foreground line-through tabular-nums">
+                    {formatPrice(part.compareAtCents!)}
+                  </span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+                    Save {Math.round(((part.compareAtCents! - part.priceCents) / part.compareAtCents!) * 100)}%
+                  </span>
+                </>
+              )}
             </div>
-          </div>
 
-          {/* Trust row — only claim "verified fitment" when fitment data exists;
-              otherwise show a neutral signal so we never overstate. */}
-          <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-4 text-sm shadow-soft">
-            {part.fitments.length > 0 ? (
-              <Trust icon={PackageCheck} text="Verified fitment" />
-            ) : (
-              <Trust icon={Truck} text="Fast US dispatch" />
-            )}
-            <Trust icon={MapPin} text="Ships to all 50 states" />
-            <Trust icon={ShieldCheck} text="Inspected & guaranteed" />
-            <Trust icon={RotateCcw} text="Hassle-free returns" />
+            <p className="mt-1.5 flex items-center gap-2 text-sm">
+              <span className={`h-1.5 w-1.5 rounded-full ${inStock ? "bg-emerald-600" : "bg-muted-foreground"}`} />
+              {inStock ? (
+                <span className="font-medium text-foreground/80">In stock — ready to ship</span>
+              ) : (
+                <span className="font-medium text-muted-foreground">Currently unavailable</span>
+              )}
+            </p>
+
+            <div className="mt-4">
+              <AddToCart
+                inStock={inStock}
+                item={{
+                  slug: part.slug,
+                  name: part.name,
+                  priceCents: part.priceCents,
+                  image: part.images[0]?.url ?? null,
+                  maxStock: part.stock,
+                }}
+              />
+            </div>
+
+            {/* Trust: one slim inline row. Only claim verified fitment when data exists. */}
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
+              <Trust icon={part.fitments.length > 0 ? ShieldCheck : Truck} text={part.fitments.length > 0 ? "Verified fitment" : "Fast US dispatch"} />
+              <Trust icon={MapPin} text="Ships to all 50 states" />
+              <Trust icon={RotateCcw} text="Returns accepted" />
+            </ul>
           </div>
 
           {/* Part meta */}
           {(part.brand || part.oemPartNumber || part.mpn || part.sku) && (
-            <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
               {part.brand && <MetaRow label="Brand" value={part.brand} />}
               {part.oemPartNumber && <MetaRow label="OEM part #" value={part.oemPartNumber} mono />}
               {part.mpn && <MetaRow label="MPN" value={part.mpn} mono />}
@@ -190,47 +178,90 @@ export function ProductDetail({
         </div>
       </div>
 
-      {/* Description */}
-      {part.description && (
-        <section className="mt-12 max-w-3xl">
-          <SectionHeading>Description</SectionHeading>
-          <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
-            {part.description}
-          </p>
-        </section>
-      )}
-
-      {/* Specs */}
-      {specs && Object.keys(specs).length > 0 && (
-        <section className="mt-10 max-w-3xl">
-          <SectionHeading>Specifications</SectionHeading>
-          <dl className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border">
-            {Object.entries(specs).map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3 text-sm odd:bg-muted/30">
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className="font-medium">{String(v)}</dd>
+      {/* Details: main column + sticky sidebar */}
+      <div className="mt-10 grid gap-10 border-t border-border pt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14 lg:pt-10">
+        <div className="min-w-0 space-y-10">
+          {paragraphs.length > 0 && !content && (
+            <section>
+              <H2>Description</H2>
+              <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-foreground/90">
+                {paragraphs.map((t, i) => (
+                  <p key={i} className="whitespace-pre-line">{t}</p>
+                ))}
               </div>
-            ))}
-          </dl>
-        </section>
-      )}
+            </section>
+          )}
 
-      {/* Visible fitment table (helps buyers + AI more than markup alone) */}
-      {part.fitments.length > 0 && <FitmentTable fitments={part.fitments} />}
+          <PartContentSections partName={part.name} content={content} />
 
-      {/* Non-affiliation disclaimer */}
-      <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted-foreground">
-        {TRADEMARK_DISCLAIMER}
-      </p>
+          {paragraphs.length > 0 && content && (
+            <details className="group border-y border-border py-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                Seller&apos;s listing
+                <span className="text-base leading-none group-open:hidden" aria-hidden>+</span>
+                <span className="hidden text-base leading-none group-open:inline" aria-hidden>−</span>
+              </summary>
+              <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                {paragraphs.map((t, i) => (
+                  <p key={i} className="whitespace-pre-line">{t}</p>
+                ))}
+              </div>
+            </details>
+          )}
 
-      {/* Reviews (owner-approved only) */}
-      <ProductReviews partSlug={part.slug} summary={reviews} />
+          {part.fitments.length > 0 && <FitmentTable fitments={part.fitments} />}
+
+          <PartInternalLinks partId={part.id} partSlug={part.slug} />
+
+          <div>
+            <p className="text-xs leading-relaxed text-muted-foreground">{TRADEMARK_DISCLAIMER}</p>
+            <ProductReviews partSlug={part.slug} summary={reviews} />
+          </div>
+        </div>
+
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <div className="divide-y divide-border border-y border-border text-sm">
+            {specEntries.length > 0 && (
+              <div className="py-5">
+                <H3>Key facts</H3>
+                <dl className="mt-3 space-y-2">
+                  {specEntries.map(([k, v]) => (
+                    <div key={k} className="grid grid-cols-[40%_1fr] gap-3">
+                      <dt className="text-muted-foreground">{k}</dt>
+                      <dd className="font-medium [overflow-wrap:anywhere]">{String(v)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+            <div className="py-5">
+              <H3>Shipping &amp; returns</H3>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
+                Flat-rate shipping to all 50 states. Inspect your part on arrival; see our policies for return and warranty terms.
+              </p>
+              <p className="mt-2 flex gap-4 text-xs font-medium">
+                <Link href="/policies/shipping" className="underline underline-offset-4 hover:text-primary">Shipping</Link>
+                <Link href="/policies/returns" className="underline underline-offset-4 hover:text-primary">Returns &amp; warranty</Link>
+              </p>
+            </div>
+            <div className="py-5">
+              <H3>Need help?</H3>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
+                Not sure this fits your vehicle? Ask before you order.
+              </p>
+              <Link href="/contact" className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium underline underline-offset-4 hover:text-primary">
+                <Mail className="h-3.5 w-3.5" /> Contact us
+              </Link>
+            </div>
+          </div>
+        </aside>
+      </div>
 
       {/* Related */}
       {related.length > 0 && (
-        <section className="mt-14">
-          <SectionHeading className="mb-5">Related parts</SectionHeading>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+        <section className="mt-12 border-t border-border pt-8">
+          <H2 className="mb-5">Related parts</H2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {related.map((p, i) => (
               <Reveal key={p.id} variant="zoom" delay={(i % 4) * 60}>
                 <PartCard part={p} />
@@ -243,12 +274,25 @@ export function ProductDetail({
   );
 }
 
+function H2({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <h2 className={`flex items-center gap-2.5 font-display text-lg font-semibold uppercase tracking-[0.06em] ${className}`}>
+      <span className="h-2 w-2 bg-primary" aria-hidden />
+      {children}
+    </h2>
+  );
+}
+
+function H3({ children }: { children: React.ReactNode }) {
+  return <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground">{children}</h2>;
+}
+
 function Trust({ icon: Icon, text }: { icon: React.ComponentType<{ className?: string }>; text: string }) {
   return (
-    <div className="flex items-center gap-2">
-      <Icon className="h-4 w-4 shrink-0 text-primary" />
+    <li className="flex items-center gap-1.5">
+      <Icon className="h-3.5 w-3.5 shrink-0" />
       <span>{text}</span>
-    </div>
+    </li>
   );
 }
 
@@ -256,7 +300,7 @@ function MetaRow({ label, value, mono }: { label: string; value: string; mono?: 
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={mono ? "font-mono text-xs" : ""}>{value}</dd>
+      <dd className={mono ? "font-mono text-xs leading-5" : ""}>{value}</dd>
     </>
   );
 }
@@ -293,28 +337,28 @@ function FitmentTable({ fitments }: { fitments: (Fitment & { vehicle: Vehicle })
   });
 
   return (
-    <section className="mt-10 max-w-3xl">
-      <SectionHeading>Vehicle fitment</SectionHeading>
+    <section>
+      <H2>Vehicle fitment</H2>
       <p className="mt-2 text-sm text-muted-foreground">
         This part is confirmed to fit the following vehicles.
       </p>
-      <div className="mt-4 overflow-x-auto rounded-xl border border-border shadow-soft">
+      <div className="mt-4 overflow-x-auto border-y border-border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/60 text-left">
-              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Vehicle</th>
-              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Years</th>
-              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Generation</th>
-              <th className="px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em]">Notes</th>
+            <tr className="border-b border-border text-left">
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Vehicle</th>
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Years</th>
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Generation</th>
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Notes</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i} className="border-b border-border last:border-0 odd:bg-muted/20">
-                <td className="px-4 py-3 font-medium">{r.vehicle}</td>
-                <td className="px-4 py-3 font-mono text-xs tabular-nums text-primary">{r.years}</td>
-                <td className="px-4 py-3">{r.generation}</td>
-                <td className="px-4 py-3 text-muted-foreground">{r.notes}</td>
+              <tr key={i} className="border-b border-border last:border-0">
+                <td className="px-3 py-2.5 font-medium">{r.vehicle}</td>
+                <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{r.years}</td>
+                <td className="px-3 py-2.5">{r.generation}</td>
+                <td className="px-3 py-2.5 text-muted-foreground">{r.notes}</td>
               </tr>
             ))}
           </tbody>
