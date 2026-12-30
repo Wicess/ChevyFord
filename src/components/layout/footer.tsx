@@ -3,6 +3,8 @@ import Image from "next/image";
 import { ShieldCheck, Truck, MapPin } from "lucide-react";
 import { SITE, FOOTER_LINKS, TRADEMARK_DISCLAIMER, MAKES } from "@/lib/constants";
 import { InstallPWA } from "@/components/pwa/install-pwa";
+import { getGenerationHubLinks } from "@/lib/part-links";
+import type { LinkItem } from "@/lib/part-links";
 
 const COLUMNS: { heading: string; links: readonly { label: string; href: string }[] }[] = [
   { heading: "Shop", links: FOOTER_LINKS.shop },
@@ -16,8 +18,21 @@ const TRUST = [
   { icon: MapPin, label: "Ships to all 50 states" },
 ] as const;
 
-export function Footer() {
+// Short chip label: the generation name without the trailing " parts".
+const chipLabel = (l: LinkItem) => l.label.replace(/\s+parts$/i, "");
+
+export async function Footer() {
   const year = new Date().getFullYear();
+  // Only indexable generation hubs (>= 3 fitting parts) come back, so these never go thin.
+  // Cached under the catalogue tag (5-min TTL) → shared across every page, no per-request DB cost.
+  const [corvetteGens, mustangGens] = await Promise.all([
+    getGenerationHubLinks("corvette"),
+    getGenerationHubLinks("mustang"),
+  ]);
+  const genMarques = [
+    { marque: "Corvette", items: corvetteGens },
+    { marque: "Mustang", items: mustangGens },
+  ].filter((g) => g.items.length > 0);
 
   return (
     <footer className="relative isolate overflow-hidden border-t border-black/10 bg-[#e7e9ee] text-neutral-700 dark:border-white/10 dark:bg-brand-ink dark:text-brand-silver">
@@ -108,6 +123,37 @@ export function Footer() {
             </nav>
           ))}
         </div>
+
+        {/* Shop by generation — the enthusiast search surface, linked site-wide. */}
+        {genMarques.length > 0 && (
+          <div className="mt-12 border-t border-black/10 pt-8 dark:border-white/10">
+            <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
+              Shop by generation
+            </h2>
+            <span className="mt-3 block h-px w-8 bg-primary/40" aria-hidden />
+            <div className="mt-5 grid gap-6 sm:grid-cols-2">
+              {genMarques.map((g) => (
+                <nav key={g.marque} aria-label={`${g.marque} by generation`}>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-500 dark:text-brand-chrome/60">
+                    {g.marque}
+                  </p>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {g.items.map((it) => (
+                      <li key={it.href}>
+                        <Link
+                          href={it.href}
+                          className="inline-flex items-center rounded-full border border-black/10 bg-black/[0.03] px-3 py-1 text-xs text-neutral-700 transition-colors hover:border-primary/40 hover:text-neutral-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-brand-chrome/80 dark:hover:border-primary/50 dark:hover:text-brand-silver"
+                        >
+                          {chipLabel(it)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Trademark / non-affiliation disclaimer */}
         <p className="mt-14 border-t border-black/10 pt-6 text-xs leading-relaxed text-neutral-500 dark:border-white/10 dark:text-brand-chrome/55">
