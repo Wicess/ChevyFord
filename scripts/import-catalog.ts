@@ -226,7 +226,7 @@ function detectTrim(t: string): string | null {
 function detectCategory(t: string): string {
   const s = t.toLowerCase();
   const rules: [RegExp, string][] = [
-    [/seat|console|climate|a\/c|heat|dash|switch|button|floor mat|woodgrain|steering wheel|interior|paddle shift/, "Interior"],
+    [/seat|console|climate|a\/c|heat|dash|switch|button|floor mat|woodgrain|steering wheel|interior|paddle shift|door panel|door card/, "Interior"],
     [/brake|caliper|rotor|\bpad\b|brembo/, "Brakes"],
     [/wheel|rim|\btire\b|center cap|michelin/, "Wheels & Tires"],
     [/exhaust|catback|cat-back|corsa|header|mid-?pipe|muffler/, "Exhaust"],
@@ -236,7 +236,11 @@ function detectCategory(t: string): string {
     [/radiator|coolant|cooling|water pump/, "Cooling"],
     [/wiring|harness|headlight|taillight|tail light|led|alternator|battery|ecu|sensor/, "Electrical"],
     [/crank|camshaft|cylinder|piston|engine|motor|block|manifold/, "Engine"],
-    [/hood|fender|bumper|splitter|spoiler|targa|roof|panel|grille|grill|body|lip|diffuser|mirror|door/, "Body & Exterior"],
+    [/targa|t-?top|hard\s?top|convertible top|roof panel|\broof\b/, "Roofs & Tops"],
+    [/\bhood\b|bonnet|cowl/, "Hoods"],
+    [/bumper|spoiler|\bwing\b|splitter|diffuser|\bchin\b|ground effect|\baero\b|air dam|valance|\blip\b/, "Bumpers & Aero"],
+    [/fender|quarter panel|wide ?body|body panel|\bpillar\b|tailgate|\bpanel\b/, "Fenders & Body Panels"],
+    [/grille|grill|mirror/, "Fenders & Body Panels"],
   ];
   // Electrical (lights) should beat Body for taillights/headlights.
   if (/tail ?light|head ?light|\bled\b/.test(s)) return "Electrical";

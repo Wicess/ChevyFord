@@ -46,7 +46,7 @@ export default async function HomePage() {
     { name: "Performance", label: "Engine & Performance", img: "/brand/sections/cat-engine.webp", span: "lg:col-span-7 lg:row-span-2", blurb: "Intakes, exhausts, internals" },
     { name: "Wheels & Tires", label: "Wheels & Tires", img: "/brand/sections/cat-wheels.webp", span: "lg:col-span-5", blurb: "Forged, staggered, track-ready" },
     { name: "Interior", label: "Interior", img: "/brand/sections/cat-interior.webp", span: "lg:col-span-5", blurb: "Trim, seats, electronics" },
-    { name: "Body & Exterior", label: "Body & Exterior", img: "/brand/sections/cat-body.webp", span: "lg:col-span-7", blurb: "Panels, lighting, restoration" },
+    { name: "Roofs & Tops", label: "Roofs & Tops", img: "/brand/sections/cat-body.webp", span: "lg:col-span-7", blurb: "Targa tops, T-tops, hardtops" },
   ];
   const tiles = tileDefs.map((t, i) => {
     const cat = categories.find((c) => c.name === t.name);

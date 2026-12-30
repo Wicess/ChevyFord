@@ -53,8 +53,11 @@ const COMPLEMENTARY: Record<string, string[]> = {
   "suspension-steering": ["wheels-tires", "brakes"],
   "transmission-drivetrain": ["engine", "performance", "fluids-maintenance"],
   electrical: ["engine", "interior"],
-  "body-exterior": ["interior", "wheels-tires"],
-  interior: ["body-exterior", "electrical"],
+  hoods: ["bumpers-aero", "fenders-body-panels", "performance"],
+  "roofs-tops": ["interior", "fenders-body-panels"],
+  "fenders-body-panels": ["bumpers-aero", "wheels-tires", "hoods"],
+  "bumpers-aero": ["fenders-body-panels", "wheels-tires", "hoods"],
+  interior: ["roofs-tops", "electrical"],
   "fluids-maintenance": ["engine", "cooling", "transmission-drivetrain"],
 };
 
