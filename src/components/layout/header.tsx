@@ -33,7 +33,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/10 bg-white/85 text-neutral-900 shadow-[0_10px_34px_-24px_rgba(0,0,0,0.25)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/70 dark:border-white/10 dark:bg-[#0a0b0d]/90 dark:text-white dark:shadow-[0_10px_34px_-24px_rgba(0,0,0,0.9)] dark:supports-[backdrop-filter]:bg-[#0a0b0d]/75">
-      <div className="container flex h-[4.25rem] items-center gap-3 lg:h-[4.75rem] lg:gap-5">
+      <div className="container flex h-[4.25rem] items-center gap-3 lg:h-[4.75rem] lg:gap-3 min-[1400px]:gap-5">
         {/* Mobile menu trigger */}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
@@ -95,7 +95,7 @@ export function Header() {
         <div className="ml-auto flex items-center gap-1">
           <Link
             href="/#find"
-            className="group mr-1 hidden items-center gap-2 rounded-full bg-primary py-2 pl-4 pr-2 text-sm font-semibold text-primary-foreground shadow-[0_12px_30px_-14px_hsl(var(--primary)/0.9)] transition-transform duration-300 ease-smooth hover:-translate-y-px active:scale-[0.98] lg:inline-flex"
+            className="group mr-1 hidden items-center gap-2 rounded-full bg-primary py-2 pl-4 pr-2 text-sm font-semibold text-primary-foreground shadow-[0_12px_30px_-14px_hsl(var(--primary)/0.9)] transition-transform duration-300 ease-smooth hover:-translate-y-px active:scale-[0.98] min-[1400px]:inline-flex"
           >
             Find my vehicle
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/15 transition-transform duration-300 ease-smooth group-hover:translate-x-0.5">
@@ -127,7 +127,7 @@ function isActive(pathname: string, href: string) {
 
 function DesktopNavItem({ item, active }: { item: NavItem; active: boolean }) {
   const linkCls = cn(
-    "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-sm font-medium transition-colors duration-200 min-[1400px]:px-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     "text-neutral-600 hover:bg-black/5 hover:text-neutral-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white",
     active && "bg-black/5 text-neutral-900 dark:bg-white/10 dark:text-white",
   );

@@ -165,6 +165,12 @@ export async function generatePartContent(
     // A template never replaces better content, and never stands in for a missing key on a part that has researched copy.
     if (built.kind === "template" && existing && by !== "template") return { status: "skipped", reason: "kept-existing" };
 
+    // Thin templated pages at scale are a Bing abuse signal: a template is stored only when
+    // PART_CONTENT_STORE_TEMPLATE=1. By default a part without researched copy keeps its plain listing page.
+    if (built.kind === "template" && process.env.PART_CONTENT_STORE_TEMPLATE !== "1") {
+      return { status: "skipped", reason: "template-not-published" };
+    }
+
     await db.part.update({
       where: { id: partId },
       data: { content: built.content as unknown as Prisma.InputJsonValue, contentAt: new Date() },

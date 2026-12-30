@@ -36,5 +36,5 @@ function cnHidden(i: number) {
   const base = "inline-flex items-center gap-2 whitespace-nowrap";
   if (i === 0) return base;
   if (i === 1) return `${base} hidden sm:inline-flex`;
-  return `${base} hidden lg:inline-flex`;
+  return `${base} hidden min-[1400px]:inline-flex`;
 }

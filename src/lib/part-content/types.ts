@@ -44,7 +44,7 @@ export type Research = {
 export type GenerationStatus =
   | { status: "researched"; sources: number; retried: boolean }
   | { status: "template"; reason: string }
-  | { status: "skipped"; reason: "owner-content" | "in-flight" | "kept-existing" | "no-change" }
+  | { status: "skipped"; reason: "owner-content" | "in-flight" | "kept-existing" | "no-change" | "template-not-published" }
   | { status: "not-found" }
   | { status: "error"; message: string };
 
