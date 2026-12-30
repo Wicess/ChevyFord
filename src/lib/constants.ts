@@ -180,7 +180,7 @@ export const FOOTER_LINKS = {
     { label: "Mustang Parts", href: "/parts/ford/mustang" },
     { label: "F-150 Parts", href: "/parts/ford/f-150" },
     { label: "Performance", href: "/parts/performance" },
-    { label: "Find My Parts", href: "/fitment" },
+    { label: "Find My Parts", href: "/#find" },
   ],
   help: [
     { label: "Fitment Guides", href: "/guides" },

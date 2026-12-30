@@ -14,7 +14,7 @@ export default function NotFound() {
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Button asChild>
-          <Link href="/fitment">Find parts for your vehicle</Link>
+          <Link href="/#find">Find parts for your vehicle</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href="/parts">Browse all parts</Link>

@@ -44,7 +44,7 @@ export function CartView() {
           Find parts for your Chevy or Ford and they&apos;ll show up here.
         </p>
         <div className="mt-6 flex gap-3">
-          <Button asChild><Link href="/fitment">Shop by vehicle</Link></Button>
+          <Button asChild><Link href="/#find">Shop by vehicle</Link></Button>
           <Button asChild variant="outline"><Link href="/parts">Browse all parts</Link></Button>
         </div>
       </div>

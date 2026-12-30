@@ -5,6 +5,8 @@ import { SITE, SITE_URL, IMAGE_ORIGIN } from "@/lib/constants";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Header } from "@/components/layout/header";
+import { buildPrimaryNav } from "@/lib/nav-data";
+import { FALLBACK_NAV } from "@/lib/nav";
 import { Footer } from "@/components/layout/footer";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { RegisterSW } from "@/components/pwa/register-sw";
@@ -100,9 +102,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Live, availability-filtered nav; fall back to a DB-free menu if the build
+  // fails (e.g. transient DB error at request time) so the header still renders.
+  const nav = await buildPrimaryNav().catch(() => FALLBACK_NAV);
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -122,7 +127,7 @@ export default function RootLayout({
           </a>
           <div className="flex min-h-dvh flex-col">
             <AnnouncementBar />
-            <Header />
+            <Header items={nav} />
             <main id="main" className="flex-1">
               {children}
             </main>

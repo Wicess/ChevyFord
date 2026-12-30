@@ -94,7 +94,6 @@ not affiliated with, sponsored by, or endorsed by General Motors or Ford.
 - [All parts](${SITE_URL}/parts): the full catalog, filterable by category, condition and price
 - [Corvette parts by generation](${SITE_URL}/corvette): C1 through the mid-engine C8
 - [Mustang parts by generation](${SITE_URL}/mustang): classic through S650
-- [Shop by vehicle (year / make / model)](${SITE_URL}/fitment)
 - [Guides & resources](${SITE_URL}/guides): buyer's guides, fitment help and upgrade walkthroughs
 ${dynamicPart}
 ## Key facts

@@ -66,7 +66,7 @@ export default async function GuidesPage() {
             Not sure which part fits your car or truck? Start with your generation. Each guide covers
             the parts that fit, what&apos;s worth upgrading, and the fitment details that matter — so
             you order the right part the first time. Know your exact vehicle?{" "}
-            <Link href="/fitment" className="font-medium text-primary hover:underline">
+            <Link href="/#find" className="font-medium text-primary hover:underline">
               Use the vehicle selector
             </Link>
             .

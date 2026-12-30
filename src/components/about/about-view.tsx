@@ -83,7 +83,7 @@ export function AboutView({
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href="/fitment"
+                href="/#find"
                 className="group inline-flex items-center gap-3 rounded-full bg-primary py-3 pl-6 pr-2.5 text-sm font-semibold text-primary-foreground shadow-[0_16px_44px_-16px_hsl(var(--primary)/0.9)] transition-transform duration-300 ease-smooth hover:-translate-y-px active:scale-[0.98]"
               >
                 Find my vehicle
@@ -192,7 +192,7 @@ export function AboutView({
               ))}
             </ul>
             <Link
-              href="/fitment"
+              href="/#find"
               className="group mt-8 inline-flex items-center gap-3 rounded-full bg-primary py-2.5 pl-6 pr-2.5 text-sm font-semibold text-primary-foreground shadow-[0_14px_40px_-16px_hsl(var(--primary)/0.85)] transition-transform duration-300 ease-smooth hover:-translate-y-px active:scale-[0.98]"
             >
               Match parts to my vehicle
@@ -278,7 +278,7 @@ export function AboutView({
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
-                href="/fitment"
+                href="/#find"
                 className="group inline-flex items-center gap-3 rounded-full bg-primary py-3 pl-6 pr-2.5 text-sm font-semibold text-primary-foreground shadow-[0_16px_44px_-16px_hsl(var(--primary)/0.9)] transition-transform duration-300 ease-smooth hover:-translate-y-px active:scale-[0.98]"
               >
                 Find my vehicle

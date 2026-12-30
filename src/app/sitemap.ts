@@ -26,7 +26,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url("/parts"),
     url("/corvette"),
     url("/mustang"),
-    url("/fitment"),
     url("/guides"),
     url("/blog"),
     url("/parts/chevrolet"),

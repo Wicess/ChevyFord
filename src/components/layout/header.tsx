@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, Search, User, ChevronDown, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PRIMARY_NAV, type NavItem } from "@/lib/nav";
+import { type NavItem } from "@/lib/nav";
 import { ThemeToggle } from "./theme-toggle";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ import {
 const ICON_BTN =
   "text-neutral-700 hover:bg-black/5 hover:text-neutral-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white";
 
-export function Header() {
+export function Header({ items }: { items: NavItem[] }) {
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
 
@@ -63,7 +63,7 @@ export function Header() {
                 </Link>
               </SheetTitle>
             </SheetHeader>
-            <MobileNav items={PRIMARY_NAV} />
+            <MobileNav items={items} />
           </SheetContent>
         </Sheet>
 
@@ -86,7 +86,7 @@ export function Header() {
 
         {/* Desktop nav */}
         <nav className="ml-3 hidden items-center gap-0.5 lg:flex" aria-label="Primary">
-          {PRIMARY_NAV.map((item) => (
+          {items.map((item) => (
             <DesktopNavItem key={item.label} item={item} active={isActive(pathname, item.href)} />
           ))}
         </nav>

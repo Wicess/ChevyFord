@@ -5,6 +5,7 @@ import {
   optsFromSearchParams,
   getPartBySlug,
   getRelatedParts,
+  getCategoriesWithCounts,
 } from "@/lib/catalog";
 import { PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
@@ -81,6 +82,11 @@ export default async function SegPage({
   }
 
   if (cls.type === "category") {
+    // Only categories/collections that actually hold in-stock parts get a page —
+    // an empty hub (e.g. Restoration with 0 products) 404s instead of showing a
+    // thin "no parts" page that hurts crawl budget and confuses shoppers.
+    const live = await getCategoriesWithCounts();
+    if (!live.some((c) => c.slug === cls.slug)) notFound();
     const name = categoryName(cls.slug) ?? cls.slug;
     return (
       <>
