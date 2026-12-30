@@ -46,3 +46,5 @@ prisma/migrations/dev.db*
 
 # local operational send/import logs
 scripts/.*.json
+content-work/
+content-drafts/

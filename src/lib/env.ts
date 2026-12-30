@@ -48,6 +48,11 @@ const envSchema = z.object({
   NTFY_TOPIC_CHAT: optionalString,
   TELEGRAM_BOT_TOKEN: optionalString,
   TELEGRAM_CHAT_ID: optionalString,
+  // Automatic part-content engine (research + write). Optional: without the key a new part
+  // still gets the deterministic, non-fabricating template content. PART_CONTENT_MODEL
+  // overrides the default model (claude-sonnet-5-6).
+  ANTHROPIC_API_KEY: optionalString,
+  PART_CONTENT_MODEL: optionalString,
   // Canonical public origin. Set this to relocate the whole site to a new
   // domain. See SITE_URL in lib/constants.ts.
   NEXT_PUBLIC_SITE_URL: optionalUrl,

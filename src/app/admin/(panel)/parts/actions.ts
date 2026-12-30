@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/auth";
 import { PARTS_TAG } from "@/lib/catalog";
+import { generatePartContent, saveOwnerContent } from "@/lib/part-content/index";
 
 function cents(v: FormDataEntryValue | null): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -17,13 +20,23 @@ function intOr(v: FormDataEntryValue | null, fallback: number): number {
 
 const CONDITIONS = ["NEW", "OEM", "REMANUFACTURED", "USED"] as const;
 
+const CONTENT_FIELDS = {
+  name: true, brand: true, mpn: true, oemPartNumber: true, condition: true, categoryId: true,
+  description: true, shortDescription: true, installNotes: true, warranty: true, offRoadOnly: true, carbEo: true, content: true,
+} as const;
+/** The listing fields the researched content is built from (not price, stock or flags). */
+function contentKey(p: { name: string; brand: string | null; mpn: string | null; oemPartNumber: string | null; condition: string; categoryId: string | null; description: string | null; shortDescription: string | null; installNotes: string | null; warranty: string | null; offRoadOnly: boolean; carbEo: string | null }): string {
+  return JSON.stringify([p.name, p.brand, p.mpn, p.oemPartNumber, p.condition, p.categoryId, p.description, p.shortDescription, p.installNotes, p.warranty, p.offRoadOnly, p.carbEo]);
+}
+
 /** Update a part's core merchandising fields. */
 export async function updatePartAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   const compareAt = cents(formData.get("compareAtDollars"));
+  const before = await db.part.findUnique({ where: { id }, select: CONTENT_FIELDS });
 
-  await db.part.update({
+  const updated = await db.part.update({
     where: { id },
     data: {
       name: String(formData.get("name") ?? "").trim(),
@@ -49,6 +62,12 @@ export async function updatePartAction(formData: FormData) {
       metaDescription: String(formData.get("metaDescription") ?? "").trim() || null,
     },
   });
+  // Research + write the page content AFTER the response (never blocks the save). Runs when a
+  // field the content is built from changed, or the part has none yet. Owner/agent content is
+  // left alone by the engine itself.
+  if (!before || before.content == null || contentKey(before) !== contentKey(updated)) {
+    after(() => generatePartContent(id).then(() => undefined));
+  }
   revalidatePath(`/admin/parts/${id}/edit`);
   revalidatePath("/admin/parts");
   const slug = String(formData.get("slug") ?? "");
@@ -89,4 +108,32 @@ export async function removeFitmentAction(formData: FormData) {
   await db.fitment.delete({ where: { id } });
   revalidatePath(`/admin/parts/${partId}/edit`);
   revalidateTag(PARTS_TAG);
+}
+
+/** "Regenerate content": research + write again, after the response. Owner/agent copy is only
+ *  replaced when the "replace" box is ticked. */
+export async function regeneratePartContentAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const force = formData.get("replaceOwner") === "on";
+  after(() => generatePartContent(id, { force }).then(() => undefined));
+  revalidatePath(`/admin/parts/${id}/edit`);
+}
+
+/** Owner edit of the summary and FAQs. Marks the content as owner-written so automation never overwrites it. */
+export async function saveOwnerContentAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const summary = String(formData.get("summary") ?? "");
+  const faqs: { question: string; answer: string }[] = [];
+  for (let i = 0; i < 10; i++) {
+    const question = String(formData.get(`faqQ${i}`) ?? "").trim();
+    const answer = String(formData.get(`faqA${i}`) ?? "").trim();
+    if (question && answer) faqs.push({ question, answer });
+  }
+  const res = await saveOwnerContent(id, { summary, faqs });
+  revalidatePath(`/admin/parts/${id}/edit`);
+  if (!res.ok) redirect(`/admin/parts/${id}/edit?contentError=${encodeURIComponent(res.message)}`);
+  redirect(`/admin/parts/${id}/edit?contentSaved=1`);
 }

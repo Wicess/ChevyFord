@@ -6,9 +6,13 @@ import { PageHeader } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { updatePartAction, addFitmentAction, removeFitmentAction } from "../../actions";
+import { readPartContent } from "@/lib/part-content";
+import { contentEngineConfigured } from "@/lib/part-content/index";
+import { updatePartAction, addFitmentAction, removeFitmentAction, regeneratePartContentAction, saveOwnerContentAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
+// Content generation runs in after() on the save/regenerate request; give it room.
+export const maxDuration = 300;
 
 const CONDITIONS = ["NEW", "OEM", "REMANUFACTURED", "USED"];
 
@@ -52,9 +56,10 @@ function Textarea({
   );
 }
 
-export default async function EditPartPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPartPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ contentError?: string; contentSaved?: string }> }) {
   await requirePath("/admin/parts");
   const { id } = await params;
+  const sp = await searchParams;
 
   const [part, categories, vehicles] = await Promise.all([
     db.part.findUnique({
@@ -69,6 +74,9 @@ export default async function EditPartPage({ params }: { params: Promise<{ id: s
     }),
   ]);
   if (!part) notFound();
+
+  const content = readPartContent(part.content);
+  const contentStatus = !content ? "none" : content.generatedBy === "template" ? "template" : content.generatedBy === "owner" ? "owner-edited" : "researched";
 
   const fittedVehicleIds = new Set(part.fitments.map((f) => f.vehicleId));
   const available = vehicles.filter((v) => !fittedVehicleIds.has(v.id));
@@ -92,6 +100,44 @@ export default async function EditPartPage({ params }: { params: Promise<{ id: s
           </Link>
         }
       />
+
+      {/* Researched content */}
+      <section className="mb-5 rounded-lg border bg-card p-4">
+        <h2 className="mb-1 font-display text-base uppercase tracking-wide">Researched content</h2>
+        <p className="mb-3 text-sm">
+          Status: <strong>{contentStatus}</strong>
+          {content ? ` · generated ${new Date(content.generatedAt).toLocaleString()} · ${content.sources.length} source${content.sources.length === 1 ? "" : "s"} · ${content.faqs.length} FAQs` : ""}
+          {!contentEngineConfigured() ? <span className="text-muted-foreground"> · research is off (no ANTHROPIC_API_KEY); template content only</span> : null}
+        </p>
+        {sp.contentSaved ? <p className="mb-2 text-sm text-green-600">Owner content saved.</p> : null}
+        {sp.contentError ? <p className="mb-2 text-sm text-destructive">Not saved: {sp.contentError}</p> : null}
+        {content ? <p className="mb-3 rounded-md bg-muted p-3 text-sm">{content.summary}</p> : <p className="mb-3 text-sm text-muted-foreground">No content yet. Saving the part generates it in the background.</p>}
+        <form action={regeneratePartContentAction} className="mb-4 flex flex-wrap items-center gap-3">
+          <input type="hidden" name="id" value={part.id} />
+          <Button type="submit" variant="outline">Regenerate content</Button>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" name="replaceOwner" className="h-4 w-4" /> Also replace owner-edited / agent-written content
+          </label>
+          <span className="text-xs text-muted-foreground">Runs in the background; reload in a minute.</span>
+        </form>
+        {content ? (
+          <details>
+            <summary className="cursor-pointer text-sm text-accent">Owner edit (summary and FAQs)</summary>
+            <form action={saveOwnerContentAction} className="mt-3 space-y-3">
+              <input type="hidden" name="id" value={part.id} />
+              <Textarea id="oc-summary" name="summary" label="Summary" defaultValue={content.summary} rows={3} />
+              {Array.from({ length: Math.min(10, content.faqs.length + 1) }, (_, i) => (
+                <div key={i} className="space-y-1.5 rounded-md border p-2">
+                  <Input name={`faqQ${i}`} defaultValue={content.faqs[i]?.question ?? ""} placeholder="Question" aria-label={`FAQ ${i + 1} question`} />
+                  <textarea name={`faqA${i}`} rows={2} defaultValue={content.faqs[i]?.answer ?? ""} placeholder="Answer" aria-label={`FAQ ${i + 1} answer`} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground">Saving marks the content as owner-written; automatic runs will not overwrite it. Claims are still checked.</p>
+              <Button type="submit">Save owner content</Button>
+            </form>
+          </details>
+        ) : null}
+      </section>
 
       <form action={updatePartAction} className="space-y-5">
         <input type="hidden" name="id" value={part.id} />

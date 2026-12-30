@@ -160,6 +160,9 @@ model Part {
   description      String? // long HTML/markdown
   specs            Json? // key/value attribute map (PIES-style)
   installNotes     String? // fitment/installation guidance shown on the product page
+  // Researched page content (see src/lib/part-content.ts). Null = render from plain fields.
+  content          Json?
+  contentAt        DateTime?
   warranty         String?
   // SEO.
   metaTitle       String?
