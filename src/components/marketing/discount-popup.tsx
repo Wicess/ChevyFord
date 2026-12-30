@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { X, Check, Copy, Tag, Loader2 } from "lucide-react";
+import { X, Check, Copy, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const SUB_KEY = "amp_news_sub";
@@ -135,7 +135,7 @@ export function DiscountPopup() {
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative w-[min(440px,100%)] overflow-hidden rounded-2xl border border-white/10 bg-[#0e1116] shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]",
+          "relative w-[min(420px,100%)] overflow-hidden rounded-2xl border border-white/10 bg-[#101215]",
           "transition-[transform,opacity] duration-300 ease-smooth",
           shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-5 scale-[0.97] opacity-0",
         )}
@@ -149,53 +149,43 @@ export function DiscountPopup() {
           <X className="h-4 w-4" />
         </button>
 
-        {/* Logo header — dark carbon with a restrained torch glow (brand colour
-            is an accent here, never a full fill). */}
-        <div className="relative px-6 pb-6 pt-9 text-center">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-36 [background:radial-gradient(72%_100%_at_50%_0%,hsl(var(--primary)/0.22),transparent_72%)]" />
+        {/* Quiet header: the logo and one plain line. No glow, no badge, no colour. */}
+        <div className="px-6 pb-5 pt-9 text-center">
           <Image
             src="/brand/amp-wordmark-stacked.webp"
             alt="American Muscle Parts Direct"
             width={459}
             height={297}
             priority
-            className="relative mx-auto h-14 w-auto select-none"
+            className="mx-auto h-12 w-auto select-none"
           />
-          <span className="relative mt-5 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-            <Tag className="h-3 w-3" /> Welcome offer
-          </span>
-          <p className="relative mt-3 font-display text-[3.25rem] font-bold uppercase leading-none tracking-tight text-white">
-            <span className="text-primary">15%</span> Off
+          <p className="mt-5 font-display text-4xl font-bold uppercase leading-none tracking-tight text-white">
+            15% off
           </p>
-          <p className="relative mt-1 text-xs font-medium uppercase tracking-[0.18em] text-white/55">
-            Your first order
-          </p>
+          <p className="mt-2 text-sm text-white/55">your first order</p>
         </div>
 
         {/* hairline divider */}
-        <div className="mx-6 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        <div className="mx-6 h-px bg-white/10" />
 
         {/* Body */}
         <div className="px-6 pb-6 pt-5">
           {status === "done" ? (
             <div className="text-center">
-              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-                <Check className="h-5 w-5" />
-              </span>
-              <h2 id="discount-title" className="mt-3 font-display text-xl font-bold uppercase tracking-tight text-white">
+              <h2 id="discount-title" className="font-display text-xl font-bold uppercase tracking-tight text-white">
                 You&apos;re in
               </h2>
               <p className="mt-1 text-sm text-white/60">Use this code at checkout:</p>
               <button
                 type="button"
                 onClick={copyCode}
-                className="group mx-auto mt-3 flex items-center gap-2 rounded-xl border border-dashed border-primary/50 bg-primary/10 px-4 py-2.5"
+                className="group mx-auto mt-3 flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5"
               >
-                <span className="font-display text-lg font-bold tracking-[0.2em] text-primary">{code}</span>
+                <span className="font-display text-lg font-bold tracking-[0.2em] text-white">{code}</span>
                 {copied ? (
-                  <Check className="h-4 w-4 text-emerald-400" />
+                  <Check className="h-4 w-4 text-white" />
                 ) : (
-                  <Copy className="h-4 w-4 text-primary/70 group-hover:text-primary" />
+                  <Copy className="h-4 w-4 text-white/50 group-hover:text-white" />
                 )}
               </button>
               <button
@@ -209,11 +199,11 @@ export function DiscountPopup() {
           ) : (
             <>
               <h2 id="discount-title" className="text-center font-display text-lg font-bold uppercase tracking-tight text-white">
-                Unlock your discount
+                Get 15% off
               </h2>
               <p className="mt-1.5 text-center text-sm leading-relaxed text-white/60">
-                Join the list for 15% off your first order, plus new-arrival drops and fitment
-                guides for your Chevy or Ford.
+                Join the list for 15% off your first order, plus new arrivals and fitment guides
+                for your Chevy or Ford.
               </p>
               <form onSubmit={submit} className="mt-4 space-y-2.5">
                 <input
@@ -224,14 +214,14 @@ export function DiscountPopup() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@email.com"
                   aria-label="Email address"
-                  className="h-11 w-full rounded-xl border border-white/12 bg-white/[0.04] px-4 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-primary/60 focus:bg-white/[0.06]"
+                  className="h-11 w-full rounded-xl border border-white/12 bg-white/[0.04] px-4 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-white/40 focus:bg-white/[0.06]"
                 />
                 <button
                   type="submit"
                   disabled={status === "loading"}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground shadow-[0_14px_30px_-14px_hsl(var(--primary)),inset_0_1px_0_0_hsl(0_0%_100%/0.22)] transition-transform duration-200 ease-smooth hover:-translate-y-px active:scale-[0.98] disabled:opacity-70"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-[filter,transform] duration-200 ease-smooth hover:brightness-110 active:scale-[0.98] disabled:opacity-70"
                 >
-                  {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Get 15% off"}
+                  {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Get my code"}
                 </button>
                 {err && <p className="text-center text-xs text-red-400">{err}</p>}
               </form>
