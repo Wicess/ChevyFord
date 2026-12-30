@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { listPublishedPosts } from "@/lib/blog";
 import { pageMeta } from "@/lib/seo";
 import { PageHeader } from "@/components/layout/page-header";
+import { BlogHero } from "@/components/blog/blog-hero";
 
 export const revalidate = 3600;
 
@@ -37,20 +37,17 @@ export default async function BlogIndex() {
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((p) => (
-            <article key={p.slug} className="group overflow-hidden rounded-lg border border-border bg-card">
+            <article key={p.slug} className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
               <Link href={`/blog/${p.slug}`} className="block">
-                {p.heroImageUrl && (
-                  <div className="relative aspect-[16/10] overflow-hidden">
-                    <Image
-                      src={p.heroImageUrl}
-                      alt={p.heroImageAlt ?? p.title}
-                      fill
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                      className="object-cover transition duration-300 group-hover:scale-105"
-                      unoptimized
-                    />
-                  </div>
-                )}
+                <div className="relative aspect-[16/10] overflow-hidden">
+                  <BlogHero
+                    src={p.heroImageUrl}
+                    alt={p.heroImageAlt ?? p.title}
+                    tag={p.tags[0]}
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    className="transition duration-300 group-hover:scale-105"
+                  />
+                </div>
                 <div className="p-4">
                   <time className="text-xs text-muted-foreground">{formatDate(p.publishedAt)}</time>
                   <h2 className="mt-1 font-display text-lg font-semibold leading-tight tracking-tight">
