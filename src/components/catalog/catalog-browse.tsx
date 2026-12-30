@@ -22,6 +22,8 @@ export async function CatalogBrowse({
   crumbs,
   opts,
   hideCategory,
+  headerAside,
+  hideToolbarSearch,
 }: {
   eyebrow?: string;
   heading: string;
@@ -29,6 +31,10 @@ export async function CatalogBrowse({
   crumbs?: Crumb[];
   opts: ListOpts;
   hideCategory?: boolean;
+  /** Right-column slot for the masthead (e.g. the search hero on /search). */
+  headerAside?: React.ReactNode;
+  /** Hide the toolbar's search field when a hero search owns the page. */
+  hideToolbarSearch?: boolean;
 }) {
   const [{ parts, total, page, totalPages }, categories] = await Promise.all([
     listParts(opts),
@@ -64,10 +70,16 @@ export async function CatalogBrowse({
         title={heading}
         description={description}
         className="mb-7"
+        aside={headerAside}
       />
 
 
-      <CatalogToolbar total={total} categories={categories} hideCategory={hideCategory} />
+      <CatalogToolbar
+        total={total}
+        categories={categories}
+        hideCategory={hideCategory}
+        hideSearch={hideToolbarSearch}
+      />
 
       {!hideCategory && <CategoryChips categories={categories} />}
 

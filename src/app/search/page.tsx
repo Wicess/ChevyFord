@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
+import { SearchHero } from "@/components/catalog/search-hero";
 import { optsFromSearchParams } from "@/lib/catalog";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -17,9 +18,15 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <CatalogBrowse
       eyebrow="Search"
       heading={q ? `Results for “${q}”` : "Search Parts"}
-      description={q ? undefined : "Search by part name, category, brand or OEM part number."}
+      description={
+        q
+          ? "Refine your search or filter the matches below."
+          : "Search by part name, category, brand or OEM part number across every Chevrolet and Ford part we stock."
+      }
       crumbs={[{ label: "Home", href: "/" }, { label: "Search" }]}
       opts={optsFromSearchParams(sp)}
+      headerAside={<SearchHero />}
+      hideToolbarSearch
     />
   );
 }

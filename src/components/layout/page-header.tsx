@@ -13,6 +13,7 @@ export function PageHeader({
   align = "left",
   className,
   children,
+  aside,
 }: {
   eyebrow?: string;
   title: React.ReactNode;
@@ -20,10 +21,14 @@ export function PageHeader({
   align?: "left" | "center";
   className?: string;
   children?: React.ReactNode;
+  /** Optional right-column slot. When set, the header becomes a two-column
+   *  layout (text left, aside right) on large screens — used to fill the
+   *  masthead's empty right half with a purposeful control (e.g. search). */
+  aside?: React.ReactNode;
 }) {
   const centered = align === "center";
-  return (
-    <header className={cn("relative", centered && "text-center", className)}>
+  const headline = (
+    <>
       {eyebrow && (
         <p
           className={cn(
@@ -56,6 +61,19 @@ export function PageHeader({
         </p>
       )}
       {children}
+    </>
+  );
+
+  return (
+    <header className={cn("relative", centered && "text-center", className)}>
+      {aside ? (
+        <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div className="min-w-0">{headline}</div>
+          <div className="min-w-0">{aside}</div>
+        </div>
+      ) : (
+        headline
+      )}
     </header>
   );
 }

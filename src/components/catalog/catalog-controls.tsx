@@ -219,10 +219,12 @@ export function CatalogToolbar({
   total,
   categories,
   hideCategory,
+  hideSearch,
 }: {
   total: number;
   categories: Cat[];
   hideCategory?: boolean;
+  hideSearch?: boolean;
 }) {
   const { sp, setParams } = useParamNav();
   const [q, setQ] = React.useState(sp.get("q") ?? "");
@@ -233,35 +235,39 @@ export function CatalogToolbar({
 
   return (
     <div className="mb-5 flex flex-wrap items-center gap-3">
-      <form
-        className="relative flex-1 min-w-[12rem]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setParams({ q: q || null });
-        }}
-      >
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search parts, OEM #…"
-          className="h-10 pl-9"
-          aria-label="Search parts"
-        />
-        {q && (
-          <button
-            type="button"
-            onClick={() => {
-              setQ("");
-              setParams({ q: null });
-            }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            aria-label="Clear search"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </form>
+      {hideSearch ? (
+        <span className="flex-1" />
+      ) : (
+        <form
+          className="relative flex-1 min-w-[12rem]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setParams({ q: q || null });
+          }}
+        >
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search parts, OEM #…"
+            className="h-10 pl-9"
+            aria-label="Search parts"
+          />
+          {q && (
+            <button
+              type="button"
+              onClick={() => {
+                setQ("");
+                setParams({ q: null });
+              }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label="Clear search"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </form>
+      )}
 
       <span className="hidden text-sm text-muted-foreground sm:inline">
         {total} {total === 1 ? "part" : "parts"}
