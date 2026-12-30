@@ -6,7 +6,6 @@ import { PartCard } from "@/components/catalog/part-card";
 import { Reveal } from "@/components/motion/reveal";
 import { SectionHeading } from "@/components/layout/page-header";
 import { SITE_URL, TRADEMARK_DISCLAIMER } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 
 function marqueLabel(marque: GenerationHub["marque"]): string {
   return marque === "corvette" ? "Corvette" : "Mustang";
@@ -17,10 +16,6 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
   const heading = content?.heading ?? `${gen.label} Parts (${gen.years})`;
   const marqueHref = `/${marque}`;
   const modelHref = marqueModelHref(marque);
-  const lane = marque === "corvette" ? "chevy" : "ford";
-  const laneDot = lane === "chevy" ? "bg-chevy" : "bg-ford";
-  const laneText = lane === "chevy" ? "text-chevy" : "text-ford";
-  const laneWash = lane === "chevy" ? "bg-chevy-wash" : "bg-ford-wash";
 
   // Breadcrumb + FAQ structured data (visible content already present below).
   const breadcrumbLd = {
@@ -60,48 +55,24 @@ export function GenerationHubView({ hub }: { hub: GenerationHub }) {
         <span className="text-foreground">{gen.label}</span>
       </nav>
 
-      {/* Header + intro answer block — lane-washed double-bezel panel */}
-      <Reveal className="mt-4">
-        <div className={cn("relative overflow-hidden rounded-[2rem] border border-border p-1.5 ring-1 ring-foreground/5 shadow-soft", laneWash)}>
-          <header className="grid gap-8 rounded-[calc(2rem-0.375rem)] bg-card/70 px-6 py-9 backdrop-blur-sm md:px-10 md:py-11 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-center lg:gap-12">
-            <div className="min-w-0">
-              <span className={cn("inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em]", laneText)}>
-                <span className={cn("h-1.5 w-1.5 rounded-full", laneDot)} />
-                {marqueLabel(marque)} · {gen.label}
-              </span>
-              <h1 className="mt-4 font-display text-display-md font-bold uppercase tracking-tight [text-wrap:balance] md:text-display-lg">
-                {heading}
-              </h1>
-              {content?.intro && (
-                <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">{content.intro}</p>
-              )}
-            </div>
-
-            {/* Quick-facts + shop card — fills the right side with something useful */}
-            <div className="rounded-2xl border border-border bg-background/60 p-5 shadow-soft">
-              <dl className="grid grid-cols-2 gap-4">
-                <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Years</dt>
-                  <dd className="mt-1 font-display text-lg font-bold tracking-tight">{gen.years}</dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">In stock</dt>
-                  <dd className="mt-1 font-display text-lg font-bold tracking-tight">
-                    {count} part{count === 1 ? "" : "s"}
-                  </dd>
-                </div>
-              </dl>
-              <Link
-                href={modelHref}
-                className="group mt-5 flex items-center justify-between rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-transform duration-150 ease-out hover:-translate-y-px active:scale-[0.98]"
-              >
-                Shop all {marqueLabel(marque)} parts
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-          </header>
+      {/* Header — classic type-led masthead */}
+      <header className="mt-6 border-b border-border pb-7 md:pb-8">
+        <h1 className="font-display text-display-md font-bold uppercase tracking-tight [text-wrap:balance] md:text-display-lg">
+          {heading}
+        </h1>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{gen.years}</span>
+          <span aria-hidden className="text-border">·</span>
+          <span>
+            <span className="font-medium text-foreground">{count}</span> part{count === 1 ? "" : "s"} in stock
+          </span>
+          <span aria-hidden className="text-border">·</span>
+          <Link href={modelHref} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+            Shop all {marqueLabel(marque)} parts
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
-      </Reveal>
+      </header>
 
       {/* Category facet strip */}
       {categories.length > 0 && (
