@@ -9,7 +9,7 @@ const ICONS = [Truck, BadgeCheck, ShieldCheck, MapPin];
  */
 export function AnnouncementBar() {
   return (
-    <div className="relative border-b border-white/10 bg-[#141619] text-brand-silver">
+    <div className="relative border-b border-[color:var(--c-line)] bg-[var(--c-bg-2)] text-[var(--c-ink-2)] dark:bg-[#141619] dark:text-brand-silver">
       {/* Torch hairline at the seam so the strip reads as its own band, distinct
           from the (darker) nav below it. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />

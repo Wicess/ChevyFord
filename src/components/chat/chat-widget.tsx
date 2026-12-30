@@ -156,13 +156,13 @@ export function ChatWidget() {
               aria-label="Chat with AMP Direct"
               className={
                 expanded
-                  ? "pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-[#0e1116] text-white sm:max-w-2xl sm:rounded-3xl sm:border sm:border-white/10 sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.85)]"
-                  : "pointer-events-auto flex h-[440px] w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0e1116] text-white shadow-[0_30px_70px_-20px_rgba(0,0,0,0.75)] sm:h-[470px]"
+                  ? "pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-[var(--c-panel)] text-[var(--c-ink)] sm:max-w-2xl sm:rounded-3xl sm:border sm:border-[color:var(--c-line)] sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.22)] dark:text-white dark:sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.85)]"
+                  : "pointer-events-auto flex h-[440px] w-full flex-col overflow-hidden rounded-3xl border border-[color:var(--c-line)] bg-[var(--c-panel)] text-[var(--c-ink)] shadow-[0_30px_70px_-20px_rgba(0,0,0,0.18)] dark:text-white dark:shadow-[0_30px_70px_-20px_rgba(0,0,0,0.75)] sm:h-[470px]"
               }
             >
               {/* Header */}
               <div
-                className="flex shrink-0 items-center justify-between gap-2 border-b border-white/8 bg-[#0b0d11] px-3.5 py-3"
+                className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--c-line-2)] bg-[var(--c-bg-2)] px-3.5 py-3 dark:border-white/8 dark:bg-[#0b0d11]"
                 style={expanded ? { paddingTop: "max(0.75rem, env(safe-area-inset-top))" } : undefined}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -176,10 +176,10 @@ export function ChatWidget() {
                     />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-sm font-bold uppercase leading-tight tracking-tight text-white">
+                    <p className="font-display text-sm font-bold uppercase leading-tight tracking-tight text-[var(--c-ink)]">
                       AMP Direct
                     </p>
-                    <StaffOnlineLabel className="text-[11px] text-white/55" />
+                    <StaffOnlineLabel className="text-[11px] text-[var(--c-ink-2)] dark:text-white/55" />
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -188,7 +188,7 @@ export function ChatWidget() {
                     onClick={() => setExpanded((v) => !v)}
                     aria-label={expanded ? "Shrink chat" : "Expand chat"}
                     title={expanded ? "Shrink" : "Full screen"}
-                    className="grid size-8 place-items-center rounded-full text-white/55 transition-all duration-150 hover:bg-white/10 hover:text-white active:scale-95"
+                    className="grid size-8 place-items-center rounded-full text-[var(--c-ink-3)] transition-all duration-150 hover:bg-[var(--c-fill-2)] hover:text-[var(--c-ink)] active:scale-95 dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white"
                   >
                     {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
                   </button>
@@ -196,7 +196,7 @@ export function ChatWidget() {
                     type="button"
                     onClick={() => setOpen(false)}
                     aria-label="Close chat"
-                    className="grid size-8 place-items-center rounded-full text-white/55 transition-all duration-150 hover:bg-white/10 hover:text-white active:scale-95"
+                    className="grid size-8 place-items-center rounded-full text-[var(--c-ink-3)] transition-all duration-150 hover:bg-[var(--c-fill-2)] hover:text-[var(--c-ink)] active:scale-95 dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white"
                   >
                     <X className="size-4" />
                   </button>
@@ -206,15 +206,15 @@ export function ChatWidget() {
               {/* Transcript */}
               <div
                 ref={scrollRef}
-                className="flex-1 space-y-2.5 overflow-y-auto bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)] p-3.5"
+                className="flex-1 space-y-2.5 overflow-y-auto bg-[radial-gradient(120%_80%_at_50%_0%,rgba(12,15,20,0.03),transparent_60%)] p-3.5 dark:bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)]"
               >
                 {messages.length === 0 ? (
                   <div className="flex flex-col items-center px-3 py-8 text-center">
                     <span className="mb-3 grid size-12 place-items-center rounded-2xl bg-primary/12 text-primary ring-1 ring-primary/20">
                       <MessageCircle className="size-6" />
                     </span>
-                    <p className="text-sm font-medium text-white">How can we help?</p>
-                    <p className="mt-1 max-w-[16rem] text-xs leading-relaxed text-white/55">
+                    <p className="text-sm font-medium text-[var(--c-ink)]">How can we help?</p>
+                    <p className="mt-1 max-w-[16rem] text-xs leading-relaxed text-[var(--c-ink-2)] dark:text-white/55">
                       Ask us anything — fitment, availability, shipping. We&apos;ll get right back to you.
                     </p>
                   </div>
@@ -227,8 +227,8 @@ export function ChatWidget() {
                         m.sender === "CUSTOMER"
                           ? "ml-auto rounded-br-md bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-primary-foreground shadow-[0_8px_20px_-10px_hsl(var(--primary))]"
                           : m.sender === "SYSTEM"
-                            ? "mx-auto bg-white/5 text-xs text-white/50"
-                            : "mr-auto rounded-bl-md bg-white/[0.06] text-white ring-1 ring-inset ring-white/10",
+                            ? "mx-auto bg-[var(--c-fill)] text-xs text-[var(--c-ink-3)] dark:bg-white/5 dark:text-white/50"
+                            : "mr-auto rounded-bl-md bg-[var(--c-fill)] text-[var(--c-ink)] ring-1 ring-inset ring-[color:var(--c-line)] dark:bg-white/[0.06] dark:text-white dark:ring-white/10",
                       )}
                     >
                       {m.attachmentUrl ? (
@@ -237,7 +237,7 @@ export function ChatWidget() {
                           <img
                             src={m.attachmentUrl}
                             alt={m.attachmentName ?? "Attachment"}
-                            className="mb-1 max-h-72 w-full rounded-lg border border-white/10 object-contain"
+                            className="mb-1 max-h-72 w-full rounded-lg border border-[color:var(--c-line)] object-contain"
                             loading="lazy"
                           />
                         </a>
@@ -249,7 +249,7 @@ export function ChatWidget() {
               </div>
 
               {/* Composer */}
-              <div className="border-t border-white/8 bg-[#0b0d11] p-3">
+              <div className="border-t border-[color:var(--c-line-2)] bg-[var(--c-bg-2)] p-3 dark:border-white/8 dark:bg-[#0b0d11]">
                 {!hasThread ? (
                   <input
                     type="email"
@@ -257,7 +257,7 @@ export function ChatWidget() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email (optional, so we can follow up)"
-                    className="mb-2 w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-primary/60"
+                    className="mb-2 w-full rounded-xl border border-[color:var(--c-line)] bg-[var(--c-fill)] px-3 py-2 text-sm text-[var(--c-ink)] placeholder:text-[var(--c-ink-3)] outline-none transition-colors focus:border-primary/60 dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-white/35"
                   />
                 ) : null}
                 <div className="flex items-end gap-2">
@@ -272,7 +272,7 @@ export function ChatWidget() {
                     }}
                     rows={1}
                     placeholder="Type a message…"
-                    className="max-h-24 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-primary/60"
+                    className="max-h-24 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-[color:var(--c-line)] bg-[var(--c-fill)] px-3 py-2 text-sm text-[var(--c-ink)] placeholder:text-[var(--c-ink-3)] outline-none transition-colors focus:border-primary/60 dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-white/35"
                   />
                   <button
                     type="button"

@@ -135,7 +135,7 @@ export function DiscountPopup() {
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative w-[min(420px,100%)] overflow-hidden rounded-2xl border border-white/10 bg-[#101215]",
+          "relative w-[min(420px,100%)] overflow-hidden rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel)] dark:bg-[#101215]",
           "transition-[transform,opacity] duration-300 ease-smooth",
           shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-5 scale-[0.97] opacity-0",
         )}
@@ -144,64 +144,66 @@ export function DiscountPopup() {
           type="button"
           onClick={dismiss}
           aria-label="Close"
-          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white/60 ring-1 ring-white/10 backdrop-blur-sm transition-colors hover:text-white"
+          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--c-fill-2)] text-[var(--c-ink-3)] ring-1 ring-[color:var(--c-line)] backdrop-blur-sm transition-colors hover:text-[var(--c-ink)] dark:bg-black/40 dark:text-white/60 dark:ring-white/10 dark:hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
 
         {/* Quiet header: the logo and one plain line. No glow, no badge, no colour. */}
         <div className="px-6 pb-5 pt-9 text-center">
-          <Image
-            src="/brand/amp-wordmark-stacked.webp"
-            alt="American Muscle Parts Direct"
-            width={459}
-            height={297}
-            priority
-            className="mx-auto h-12 w-auto select-none"
-          />
-          <p className="mt-5 font-display text-4xl font-bold uppercase leading-none tracking-tight text-white">
+          <span className="mx-auto inline-block rounded-xl bg-[#0a0b0d] px-4 py-3 leading-[0] dark:bg-transparent dark:p-0">
+            <Image
+              src="/brand/amp-wordmark-stacked.webp"
+              alt="American Muscle Parts Direct"
+              width={459}
+              height={297}
+              priority
+              className="block h-12 w-auto max-w-none select-none"
+            />
+          </span>
+          <p className="mt-5 font-display text-4xl font-bold uppercase leading-none tracking-tight text-[var(--c-ink)]">
             15% off
           </p>
-          <p className="mt-2 text-sm text-white/55">your first order</p>
+          <p className="mt-2 text-sm text-[var(--c-ink-2)] dark:text-white/55">your first order</p>
         </div>
 
         {/* hairline divider */}
-        <div className="mx-6 h-px bg-white/10" />
+        <div className="mx-6 h-px bg-[var(--c-line)]" />
 
         {/* Body */}
         <div className="px-6 pb-6 pt-5">
           {status === "done" ? (
             <div className="text-center">
-              <h2 id="discount-title" className="font-display text-xl font-bold uppercase tracking-tight text-white">
+              <h2 id="discount-title" className="font-display text-xl font-bold uppercase tracking-tight text-[var(--c-ink)]">
                 You&apos;re in
               </h2>
-              <p className="mt-1 text-sm text-white/60">Use this code at checkout:</p>
+              <p className="mt-1 text-sm text-[var(--c-ink-2)] dark:text-white/60">Use this code at checkout:</p>
               <button
                 type="button"
                 onClick={copyCode}
-                className="group mx-auto mt-3 flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5"
+                className="group mx-auto mt-3 flex items-center gap-2 rounded-xl border border-[color:var(--c-line)] bg-[var(--c-fill)] px-4 py-2.5 dark:border-white/15 dark:bg-white/[0.04]"
               >
-                <span className="font-display text-lg font-bold tracking-[0.2em] text-white">{code}</span>
+                <span className="font-display text-lg font-bold tracking-[0.2em] text-[var(--c-ink)]">{code}</span>
                 {copied ? (
-                  <Check className="h-4 w-4 text-white" />
+                  <Check className="h-4 w-4 text-[var(--c-ink)]" />
                 ) : (
-                  <Copy className="h-4 w-4 text-white/50 group-hover:text-white" />
+                  <Copy className="h-4 w-4 text-[var(--c-ink-3)] group-hover:text-[var(--c-ink)] dark:text-white/50 dark:group-hover:text-white" />
                 )}
               </button>
               <button
                 type="button"
                 onClick={dismiss}
-                className="mt-5 text-xs font-medium uppercase tracking-[0.12em] text-white/50 hover:text-white/80"
+                className="mt-5 text-xs font-medium uppercase tracking-[0.12em] text-[var(--c-ink-3)] hover:text-[var(--c-ink)] dark:text-white/50 dark:hover:text-white/80"
               >
                 Start shopping
               </button>
             </div>
           ) : (
             <>
-              <h2 id="discount-title" className="text-center font-display text-lg font-bold uppercase tracking-tight text-white">
+              <h2 id="discount-title" className="text-center font-display text-lg font-bold uppercase tracking-tight text-[var(--c-ink)]">
                 Get 15% off
               </h2>
-              <p className="mt-1.5 text-center text-sm leading-relaxed text-white/60">
+              <p className="mt-1.5 text-center text-sm leading-relaxed text-[var(--c-ink-2)] dark:text-white/60">
                 Join the list for 15% off your first order, plus new arrivals and fitment guides
                 for your Chevy or Ford.
               </p>
@@ -214,7 +216,7 @@ export function DiscountPopup() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@email.com"
                   aria-label="Email address"
-                  className="h-11 w-full rounded-xl border border-white/12 bg-white/[0.04] px-4 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-white/40 focus:bg-white/[0.06]"
+                  className="h-11 w-full rounded-xl border border-[color:var(--c-line)] bg-[var(--c-fill)] px-4 text-sm text-[var(--c-ink)] placeholder:text-[var(--c-ink-3)] outline-none transition-colors focus:border-primary/60 focus:bg-[var(--c-fill-2)] dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-white/35 dark:focus:border-white/40 dark:focus:bg-white/[0.06]"
                 />
                 <button
                   type="submit"
@@ -223,12 +225,12 @@ export function DiscountPopup() {
                 >
                   {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Get my code"}
                 </button>
-                {err && <p className="text-center text-xs text-red-400">{err}</p>}
+                {err && <p className="text-center text-xs text-red-500 dark:text-red-400">{err}</p>}
               </form>
               <button
                 type="button"
                 onClick={dismiss}
-                className="mx-auto mt-3 block text-[11px] font-medium uppercase tracking-[0.12em] text-white/40 hover:text-white/70"
+                className="mx-auto mt-3 block text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--c-ink-3)] hover:text-[var(--c-ink-2)] dark:text-white/40 dark:hover:text-white/70"
               >
                 No thanks
               </button>
