@@ -14,6 +14,7 @@ import { slugify, cn } from "@/lib/utils";
 import { YmmSelector } from "@/components/fitment/ymm-selector";
 import { Reveal } from "@/components/motion/reveal";
 import { VaporHeading } from "@/components/motion/vapor-heading";
+import { Logo3D } from "@/components/motion/logo-3d";
 import { PartCard } from "@/components/catalog/part-card";
 import { listParts, getCategoriesWithCounts } from "@/lib/catalog";
 
@@ -55,52 +56,60 @@ export default async function HomePage() {
 
   return (
     <div className="bg-[var(--c-bg)] text-[var(--c-ink)]">
-      {/* ════════════════ HERO — centered editorial title + fitment finder (no photo) ════════════════ */}
-      <section className="relative isolate flex min-h-[calc(100svh-104px)] flex-col items-center justify-center overflow-hidden bg-[var(--c-bg)] px-5 pb-14 pt-10 text-center md:px-8 md:pb-16 md:pt-12 lg:min-h-[calc(100svh-112px)]">
-        {/* Quiet carbon atmosphere — a single torch glow + floor fade, no stock photo */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute left-1/2 top-[-14%] h-[62vh] w-[88vw] max-w-[1180px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(225,6,19,0.10),transparent_68%)] blur-2xl" />
-          <div className="absolute inset-0 opacity-[0.55] [background-image:radial-gradient(circle_at_1px_1px,var(--c-line)_1px,transparent_0)] [background-size:34px_34px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_40%,black,transparent_75%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[var(--c-bg)] to-transparent" />
-        </div>
+      {/* ════════════════ HERO — exactly one screen · text left · 3D shield + fitment right ════════════════ */}
+      <section className="relative isolate flex min-h-[calc(100svh-104px)] items-center overflow-hidden lg:min-h-[calc(100svh-112px)]">
+        <Image
+          src="/brand/hero-muscle.webp"
+          alt="American muscle car under studio light"
+          fill
+          priority
+          sizes="100vw"
+          className="-z-10 object-cover object-[58%_center] opacity-60 dark:opacity-70"
+        />
+        {/* Left-weighted wash: light paper in light mode, carbon in dark — keeps the headline legible either way */}
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#eef0f4_10%,rgba(238,240,244,0.84)_46%,rgba(238,240,244,0.42)_100%)] dark:bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[var(--c-bg)] to-transparent" />
 
-        <div className="mx-auto w-full max-w-3xl">
-          <p className="rise text-[11px] font-semibold uppercase tracking-[0.36em] text-[var(--c-ink-3)]">
-            Chevrolet &amp; Ford · Road-tested parts
-          </p>
+        <div className="mx-auto grid w-full max-w-[1180px] items-center gap-y-6 px-5 py-4 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-10 lg:py-5">
+          {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
+          <div className="max-w-xl lg:self-center">
+            <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
+              <span className="block text-[clamp(2.5rem,6.6vw,6rem)] text-[var(--c-ink)]">Built to</span>
+              <span className="block text-[clamp(2.5rem,6.6vw,6rem)]">
+                <span className="chrome-text animate-sheen">outlast</span>{" "}
+                <span className="text-primary">the road.</span>
+              </span>
+            </h1>
 
-          <h1 className="rise mt-4 font-display font-bold uppercase leading-[0.86] tracking-[-0.02em] text-balance [animation-delay:80ms]">
-            <span className="block text-[clamp(2.25rem,6vw,4.5rem)] text-[var(--c-ink)]">Built to</span>
-            <span className="block text-[clamp(2.25rem,6vw,4.5rem)]">
-              <span className="chrome-text animate-sheen">outlast</span>{" "}
-              <span className="text-primary">the road.</span>
-            </span>
-          </h1>
+            <p className="rise mt-6 max-w-md text-pretty text-base leading-relaxed text-[var(--c-ink-2)] [animation-delay:140ms] md:text-lg">
+              {BRAND_PROMISE} Road-tested parts for Corvette, Camaro, Silverado, Mustang &amp;
+              F-150 — matched to your exact vehicle, shipped to all 50 states.
+            </p>
 
-          <p className="rise mx-auto mt-5 max-w-xl text-pretty text-sm leading-relaxed text-[var(--c-ink-2)] [animation-delay:180ms] md:text-base">
-            {BRAND_PROMISE} Parts for Corvette, Camaro, Silverado, Mustang &amp; F-150 — matched to
-            your exact vehicle, shipped to all 50 states.
-          </p>
-
-          <div className="rise mt-7 flex flex-wrap items-center justify-center gap-4 [animation-delay:280ms]">
-            <Cta href="#find" label="Find my vehicle" filled />
-            <Cta href="/parts" label="Browse the garage" />
+            <div className="rise mt-8 flex flex-wrap items-center gap-4 [animation-delay:260ms]">
+              <Cta href="#find" label="Find my vehicle" filled />
+              <Cta href="/parts" label="Browse the garage" />
+            </div>
           </div>
 
-          {/* Fitment finder — the load-bearing #find anchor, centered under the title */}
-          <div
-            id="find"
-            className="rise mx-auto mt-9 w-full max-w-[460px] scroll-mt-24 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-4 text-left shadow-soft-xl backdrop-blur-xl [animation-delay:380ms]"
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">
-                Tell us what you drive
-              </p>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-                Exact fit
-              </span>
+          {/* RIGHT — 3D emblem (tilt + float) + compact fitment (slides up after text) */}
+          <div className="rise flex flex-col items-center gap-4 [animation-delay:360ms]">
+            <Logo3D className="w-[184px] md:w-[216px] lg:w-[232px]" />
+
+            <div
+              id="find"
+              className="w-full max-w-[440px] scroll-mt-24 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-4 shadow-soft-xl backdrop-blur-xl"
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">
+                  Tell us what you drive
+                </p>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+                  Exact fit
+                </span>
+              </div>
+              <YmmSelector stacked className="border-0 bg-transparent p-0 shadow-none [&>div:first-child]:hidden [&_h2]:hidden" />
             </div>
-            <YmmSelector stacked className="border-0 bg-transparent p-0 shadow-none [&>div:first-child]:hidden [&_h2]:hidden" />
           </div>
         </div>
       </section>
