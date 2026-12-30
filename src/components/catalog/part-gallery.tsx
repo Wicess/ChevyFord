@@ -22,7 +22,7 @@ export function PartGallery({ images, name }: { images: Img[]; name: string }) {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="group relative aspect-square overflow-hidden rounded-sm border border-border bg-white">
+      <div className="group relative aspect-square overflow-hidden rounded-sm border border-border bg-[radial-gradient(120%_90%_at_50%_12%,var(--c-panel-2),var(--c-panel-3))]">
         <Image
           key={main.url}
           src={main.url}
@@ -42,7 +42,7 @@ export function PartGallery({ images, name }: { images: Img[]; name: string }) {
               type="button"
               onClick={() => setActive(i)}
               className={cn(
-                "relative aspect-square overflow-hidden rounded-sm border bg-white transition-colors",
+                "relative aspect-square overflow-hidden rounded-sm border bg-[var(--c-panel-2)] transition-colors",
                 i === active ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/50",
               )}
               aria-label={`View image ${i + 1}`}
