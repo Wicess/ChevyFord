@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { listPublishedPosts } from "@/lib/blog";
 import { pageMeta } from "@/lib/seo";
 import { PageHeader } from "@/components/layout/page-header";
@@ -21,46 +22,135 @@ function formatDate(d: Date | null): string {
   return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+function tagLabel(tag?: string): string {
+  if (!tag) return "Guide";
+  return tag.replace(/-/g, " ");
+}
+
 export default async function BlogIndex() {
   const posts = await listPublishedPosts();
+  const [featured, ...rest] = posts;
 
   return (
     <div className="container py-8 md:py-12">
-      <PageHeader eyebrow="Guides & Resources" title="Garage Notes" description={INTRO} />
-
+      <PageHeader
+        eyebrow="Guides & Resources"
+        title="Garage Notes"
+        description={INTRO}
+        aside={
+          posts.length > 0 ? (
+            <div className="flex items-baseline gap-3 lg:flex-col lg:items-end lg:gap-1">
+              <span className="font-display text-4xl font-bold leading-none tracking-[-0.03em] text-[var(--c-ink)] lg:text-5xl">
+                {posts.length}
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--c-ink-3)]">
+                in-depth guides
+              </span>
+            </div>
+          ) : undefined
+        }
+      />
 
       {posts.length === 0 ? (
-        <p className="mt-10 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-sm text-muted-foreground">
+        <p className="mt-10 rounded-xl border border-dashed border-[color:var(--c-line)] bg-[var(--c-panel)] p-6 text-sm text-[color:var(--c-ink-2)]">
           New guides are on the way. In the meantime,{" "}
-          <Link href="/parts" className="font-medium text-primary hover:underline">browse the catalog</Link>.
+          <Link href="/parts" className="font-medium text-primary hover:underline">
+            browse the catalog
+          </Link>
+          .
         </p>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((p) => (
-            <article key={p.slug} className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
-              <Link href={`/blog/${p.slug}`} className="block">
-                <div className="relative aspect-[16/10] overflow-hidden">
-                  <BlogHero
-                    src={p.heroImageUrl}
-                    alt={p.heroImageAlt ?? p.title}
-                    tag={p.tags[0]}
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    className="transition duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-4">
-                  <time className="text-xs text-muted-foreground">{formatDate(p.publishedAt)}</time>
-                  <h2 className="mt-1 font-display text-lg font-semibold leading-tight tracking-tight">
-                    {p.title}
-                  </h2>
-                  {p.excerpt && (
-                    <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{p.excerpt}</p>
-                  )}
-                </div>
-              </Link>
-            </article>
-          ))}
-        </div>
+        <>
+          {/* ─── Featured guide — full-bleed editorial cover ─── */}
+          <Link
+            href={`/blog/${featured.slug}`}
+            className="rise group relative mt-8 block overflow-hidden rounded-2xl border border-[color:var(--c-line)] shadow-soft-xl"
+          >
+            <div className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-[40/15]">
+              <BlogHero
+                src={featured.heroImageUrl}
+                alt={featured.heroImageAlt ?? featured.title}
+                tag={featured.tags[0]}
+                priority
+                sizes="(min-width: 1536px) 1500px, 100vw"
+                className="transition-transform duration-[600ms] ease-out group-hover:scale-[1.03]"
+              />
+              <div
+                className="absolute inset-0 bg-[linear-gradient(to_top,rgba(6,7,9,0.94)_6%,rgba(6,7,9,0.6)_34%,rgba(6,7,9,0.14)_64%,transparent_86%)]"
+                aria-hidden
+              />
+            </div>
+
+            <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white backdrop-blur-md">
+                  Featured guide
+                </span>
+                <time className="text-xs font-medium text-white/65">{formatDate(featured.publishedAt)}</time>
+              </div>
+              <h2 className="mt-3 max-w-3xl text-balance font-display text-2xl font-bold leading-[1.04] tracking-[-0.02em] text-white sm:text-4xl lg:text-5xl">
+                {featured.title}
+              </h2>
+              {featured.excerpt && (
+                <p className="mt-3 line-clamp-2 max-w-2xl text-pretty text-sm leading-relaxed text-white/75 sm:text-base">
+                  {featured.excerpt}
+                </p>
+              )}
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                Read the guide
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </span>
+            </div>
+          </Link>
+
+          {/* ─── The rest — staggered editorial grid ─── */}
+          {rest.length > 0 && (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3">
+              {rest.map((p, i) => (
+                <article
+                  key={p.slug}
+                  className="rise"
+                  style={{ animationDelay: `${Math.min(i * 55, 440)}ms` }}
+                >
+                  <Link
+                    href={`/blog/${p.slug}`}
+                    className="group flex h-full flex-col overflow-hidden rounded-xl border border-[color:var(--c-line)] bg-[var(--c-panel)] transition duration-300 ease-out hover:-translate-y-1 hover:border-[color:var(--c-line-2)] hover:shadow-soft-xl"
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden">
+                      <BlogHero
+                        src={p.heroImageUrl}
+                        alt={p.heroImageAlt ?? p.title}
+                        tag={p.tags[0]}
+                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                        className="transition-transform duration-[600ms] ease-out group-hover:scale-[1.06]"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex items-center gap-2.5 text-[11px]">
+                        <span className="inline-flex items-center rounded-full border border-[color:var(--c-line)] bg-[var(--c-panel-2)] px-2.5 py-0.5 font-semibold uppercase tracking-[0.14em] text-[color:var(--c-ink-2)]">
+                          {tagLabel(p.tags[0])}
+                        </span>
+                        <time className="font-medium text-[color:var(--c-ink-3)]">{formatDate(p.publishedAt)}</time>
+                      </div>
+                      <h3 className="mt-3 text-balance font-display text-lg font-semibold leading-snug tracking-[-0.01em] text-[var(--c-ink)] transition-colors duration-200 group-hover:text-primary">
+                        {p.title}
+                      </h3>
+                      {p.excerpt && (
+                        <p className="mt-2 line-clamp-2 text-pretty text-sm leading-relaxed text-[color:var(--c-ink-2)]">
+                          {p.excerpt}
+                        </p>
+                      )}
+                      <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--c-ink-3)] transition-colors duration-200 group-hover:text-primary">
+                        Read
+                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </div>
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
