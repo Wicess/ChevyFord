@@ -103,51 +103,65 @@ export default async function BlogIndex() {
             </div>
           </Link>
 
-          {/* ─── The rest — staggered editorial grid ─── */}
+          {/* ─── The rest — classic editorial index: a centered column of entries ─── */}
           {rest.length > 0 && (
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3">
-              {rest.map((p, i) => (
-                <article
-                  key={p.slug}
-                  className="rise"
-                  style={{ animationDelay: `${Math.min(i * 55, 440)}ms` }}
-                >
-                  <Link
-                    href={`/blog/${p.slug}`}
-                    className="group flex h-full flex-col overflow-hidden rounded-xl border border-[color:var(--c-line)] bg-[var(--c-panel)] transition duration-300 ease-out hover:-translate-y-1 hover:border-[color:var(--c-line-2)] hover:shadow-soft-xl"
+            <div className="mx-auto mt-12 max-w-4xl lg:mt-16">
+              <div className="flex items-baseline justify-between border-b border-[color:var(--c-ink)] pb-3">
+                <h2 className="font-display text-sm font-bold uppercase tracking-[0.2em] text-[var(--c-ink)]">
+                  More guides
+                </h2>
+                <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[color:var(--c-ink-3)]">
+                  {rest.length} {rest.length === 1 ? "article" : "articles"}
+                </span>
+              </div>
+
+              <div className="divide-y divide-[color:var(--c-line)]">
+                {rest.map((p, i) => (
+                  <article
+                    key={p.slug}
+                    className="rise"
+                    style={{ animationDelay: `${Math.min(i * 45, 360)}ms` }}
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden">
-                      <BlogHero
-                        src={p.heroImageUrl}
-                        alt={p.heroImageAlt ?? p.title}
-                        tag={p.tags[0]}
-                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                        className="transition-transform duration-[600ms] ease-out group-hover:scale-[1.06]"
-                      />
-                    </div>
-                    <div className="flex flex-1 flex-col p-5">
-                      <div className="flex items-center gap-2.5 text-[11px]">
-                        <span className="inline-flex items-center rounded-full border border-[color:var(--c-line)] bg-[var(--c-panel-2)] px-2.5 py-0.5 font-semibold uppercase tracking-[0.14em] text-[color:var(--c-ink-2)]">
-                          {tagLabel(p.tags[0])}
-                        </span>
-                        <time className="font-medium text-[color:var(--c-ink-3)]">{formatDate(p.publishedAt)}</time>
+                    <Link
+                      href={`/blog/${p.slug}`}
+                      className="group grid grid-cols-[88px_1fr] gap-4 py-6 sm:grid-cols-[168px_1fr] sm:gap-7 sm:py-8"
+                    >
+                      <div className="relative aspect-square overflow-hidden rounded-lg border border-[color:var(--c-line)] sm:aspect-[4/3]">
+                        <BlogHero
+                          src={p.heroImageUrl}
+                          alt={p.heroImageAlt ?? p.title}
+                          tag={p.tags[0]}
+                          sizes="(min-width: 640px) 168px, 88px"
+                          className="transition-transform duration-[600ms] ease-out group-hover:scale-[1.05]"
+                        />
                       </div>
-                      <h3 className="mt-3 text-balance font-display text-lg font-semibold leading-snug tracking-[-0.01em] text-[var(--c-ink)] transition-colors duration-200 group-hover:text-primary">
-                        {p.title}
-                      </h3>
-                      {p.excerpt && (
-                        <p className="mt-2 line-clamp-2 text-pretty text-sm leading-relaxed text-[color:var(--c-ink-2)]">
-                          {p.excerpt}
-                        </p>
-                      )}
-                      <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--c-ink-3)] transition-colors duration-200 group-hover:text-primary">
-                        Read
-                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </article>
-              ))}
+                      <div className="flex min-w-0 flex-col justify-center">
+                        <div className="flex items-center gap-2.5 text-[11px]">
+                          <span className="font-semibold uppercase tracking-[0.18em] text-primary">
+                            {tagLabel(p.tags[0])}
+                          </span>
+                          <span aria-hidden className="h-3 w-px bg-[var(--c-line-2)]" />
+                          <time className="font-medium text-[color:var(--c-ink-3)]">
+                            {formatDate(p.publishedAt)}
+                          </time>
+                        </div>
+                        <h3 className="mt-2 text-balance font-display text-lg font-semibold leading-snug tracking-[-0.015em] text-[var(--c-ink)] transition-colors duration-200 group-hover:text-primary sm:text-2xl">
+                          {p.title}
+                        </h3>
+                        {p.excerpt && (
+                          <p className="mt-2 hidden max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--c-ink-2)] sm:line-clamp-2 sm:block">
+                            {p.excerpt}
+                          </p>
+                        )}
+                        <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--c-ink-3)] transition-colors duration-200 group-hover:text-primary">
+                          Read the guide
+                          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </span>
+                      </div>
+                    </Link>
+                  </article>
+                ))}
+              </div>
             </div>
           )}
         </>

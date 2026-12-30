@@ -11,6 +11,7 @@ import { PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { pageMeta, productSeoTitle } from "@/lib/seo";
 import { getPartReviews } from "@/lib/reviews";
+import { getGuidesForPart } from "@/lib/blog";
 import { readPartContent } from "@/lib/part-content";
 import { RelatedLinks } from "@/components/links/related-links";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
@@ -106,9 +107,11 @@ export default async function SegPage({
   // product
   const part = await getPartBySlug(seg);
   if (!part) notFound();
-  const [related, reviews] = await Promise.all([
+  const models = [...new Set(part.fitments.map((f) => f.vehicle.model))];
+  const [related, reviews, guides] = await Promise.all([
     getRelatedParts(part.id, part.categoryId, 4),
     getPartReviews(part.id),
+    getGuidesForPart({ categorySlug: part.category?.slug, models }, 3),
   ]);
-  return <ProductDetail part={part} related={related} reviews={reviews} />;
+  return <ProductDetail part={part} related={related} reviews={reviews} guides={guides} />;
 }

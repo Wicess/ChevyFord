@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Car, MapPin, ShieldCheck, RotateCcw, AlertTriangle, Truck, Mail } from "lucide-react";
+import { Car, MapPin, ShieldCheck, RotateCcw, AlertTriangle, Truck, Mail, ArrowUpRight } from "lucide-react";
 import type { Part, PartCategory, PartImage, Fitment, Vehicle } from "@prisma/client";
+import type { BlogCard } from "@/lib/blog";
+import { BlogHero } from "@/components/blog/blog-hero";
 import { formatPrice } from "@/lib/utils";
 import { TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import { PartGallery } from "./part-gallery";
@@ -33,10 +35,12 @@ export function ProductDetail({
   part,
   related,
   reviews,
+  guides = [],
 }: {
   part: FullPart;
   related: PartCardData[];
   reviews: ReviewSummary;
+  guides?: BlogCard[];
 }) {
   const inStock = part.stock > 0;
   const onSale = part.compareAtCents != null && part.compareAtCents > part.priceCents;
@@ -265,6 +269,47 @@ export function ProductDetail({
             {related.map((p, i) => (
               <Reveal key={p.id} variant="zoom" delay={(i % 4) * 60}>
                 <PartCard part={p} />
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Guides & how-tos — product→blog cross-reference */}
+      {guides.length > 0 && (
+        <section className="mt-12 border-t border-border pt-8">
+          <H2 className="mb-5">Guides &amp; how-tos</H2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {guides.map((g, i) => (
+              <Reveal key={g.slug} variant="zoom" delay={(i % 3) * 60}>
+                <Link
+                  href={`/blog/${g.slug}`}
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/40"
+                >
+                  <div className="relative aspect-[16/10] overflow-hidden">
+                    <BlogHero
+                      src={g.heroImageUrl}
+                      alt={g.heroImageAlt ?? g.title}
+                      tag={g.tags[0]}
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                      className="transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col p-4">
+                    <h3 className="text-balance font-display text-base font-semibold leading-snug tracking-[-0.01em] transition-colors group-hover:text-primary">
+                      {g.title}
+                    </h3>
+                    {g.excerpt && (
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                        {g.excerpt}
+                      </p>
+                    )}
+                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors group-hover:text-primary">
+                      Read the guide
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </div>
+                </Link>
               </Reveal>
             ))}
           </div>

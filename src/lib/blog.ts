@@ -63,3 +63,57 @@ export async function getRelatedPosts(slug: string, tags: string[], limit = 3): 
     },
   });
 }
+
+const BLOG_CARD_SELECT = {
+  slug: true,
+  title: true,
+  excerpt: true,
+  heroImageUrl: true,
+  heroImageAlt: true,
+  publishedAt: true,
+  tags: true,
+} as const;
+
+/** Product-category slug → the blog tag(s) its guides are filed under. */
+const CATEGORY_SLUG_TO_BLOG_TAG: Record<string, string[]> = {
+  brakes: ["brakes"],
+  "suspension-steering": ["suspension"],
+  exhaust: ["exhaust"],
+  interior: ["interior"],
+  electrical: ["electrical"],
+  cooling: ["cooling"],
+  "wheels-tires": ["wheels-tires"],
+  performance: ["performance"],
+  engine: ["performance", "engine"],
+  "transmission-drivetrain": ["performance"],
+  hoods: ["body-exterior"],
+  "roofs-tops": ["body-exterior"],
+  "fenders-body-panels": ["body-exterior"],
+  "bumpers-aero": ["body-exterior"],
+};
+
+/**
+ * Guides relevant to a product — the product→blog half of the internal-link
+ * mesh. Matches on the part's category and the vehicles it fits. Returns [] when
+ * nothing lines up (never a thin placeholder link).
+ */
+export async function getGuidesForPart(
+  opts: { categorySlug?: string | null; models?: string[] },
+  limit = 3,
+): Promise<BlogCard[]> {
+  const tags = new Set<string>();
+  if (opts.categorySlug) {
+    for (const t of CATEGORY_SLUG_TO_BLOG_TAG[opts.categorySlug] ?? []) tags.add(t);
+  }
+  for (const m of opts.models ?? []) {
+    const slug = m.toLowerCase().replace(/\s+/g, "-");
+    tags.add(slug);
+  }
+  if (!tags.size) return [];
+  return db.blogPost.findMany({
+    where: { published: true, tags: { hasSome: [...tags] } },
+    orderBy: { publishedAt: "desc" },
+    take: limit,
+    select: BLOG_CARD_SELECT,
+  });
+}

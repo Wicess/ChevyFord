@@ -237,6 +237,90 @@ export async function getRelatedParts(partId: string, categoryId: string | null,
   )();
 }
 
+/* ---- blog → product bridge ---- */
+
+/** Blog-tag → category slug. Lets a guide surface the parts it's actually about. */
+const TAG_TO_CATEGORY: Record<string, string> = {
+  brakes: "brakes",
+  suspension: "suspension-steering",
+  "suspension-steering": "suspension-steering",
+  steering: "suspension-steering",
+  exhaust: "exhaust",
+  interior: "interior",
+  electrical: "electrical",
+  lighting: "electrical",
+  cooling: "cooling",
+  "wheels-tires": "wheels-tires",
+  wheels: "wheels-tires",
+  tires: "wheels-tires",
+  performance: "performance",
+  engine: "engine",
+  transmission: "transmission-drivetrain",
+  "transmission-drivetrain": "transmission-drivetrain",
+  drivetrain: "transmission-drivetrain",
+  "body-exterior": "bumpers-aero",
+  exterior: "bumpers-aero",
+  aero: "bumpers-aero",
+  bumpers: "bumpers-aero",
+  hoods: "hoods",
+  hood: "hoods",
+  fenders: "fenders-body-panels",
+  roofs: "roofs-tops",
+  accessories: "accessories",
+};
+
+/** Blog-tag → vehicle model (preferred filter — a guide is usually model-specific). */
+const TAG_TO_MODEL: Record<string, string> = {
+  corvette: "Corvette",
+  camaro: "Camaro",
+  silverado: "Silverado",
+  mustang: "Mustang",
+  "f-150": "F-150",
+  f150: "F-150",
+  bronco: "Bronco",
+};
+
+/** Blog-tag → vehicle make (used only when no model tag is present). */
+const TAG_TO_MAKE: Record<string, string> = {
+  ford: "Ford",
+  chevrolet: "Chevrolet",
+  chevy: "Chevrolet",
+};
+
+const GENERATION_TAG = /^(c[1-8]|s550|s650|s197|sn95|fox-?body)$/i;
+
+/**
+ * Real, in-stock parts for a blog guide, matched from its tags (vehicle +
+ * category + generation). Tries the most specific combination, then relaxes,
+ * so a guide always surfaces relevant inventory it can link to — the blog→product
+ * half of the internal-link mesh. Returns [] when nothing in stock matches.
+ */
+export async function getGuideParts(tags: string[], limit = 6): Promise<PartCard[]> {
+  const lower = tags.map((t) => t.toLowerCase());
+  const categorySlug = lower.map((t) => TAG_TO_CATEGORY[t]).find(Boolean);
+  const model = lower.map((t) => TAG_TO_MODEL[t]).find(Boolean);
+  const make = model ? undefined : lower.map((t) => TAG_TO_MAKE[t]).find(Boolean);
+  const generation = model ? lower.find((t) => GENERATION_TAG.test(t)) : undefined;
+
+  const attempts: ListOpts[] = [
+    { categorySlug, model, make, generation },
+    { categorySlug, model, make },
+    { model, make, generation },
+    { categorySlug },
+    { model, make },
+  ];
+
+  let best: PartCard[] = [];
+  for (const base of attempts) {
+    if (!base.categorySlug && !base.model && !base.make && !base.generation) continue;
+    const { parts } = await listParts({ ...base, sort: "newest", pageSize: 24 });
+    const inStock = parts.filter((p) => p.stock > 0);
+    if (inStock.length >= 3) return inStock.slice(0, limit);
+    if (inStock.length > best.length) best = inStock;
+  }
+  return best.slice(0, limit);
+}
+
 /** Categories that actually have visible parts, with counts (for filter UI). */
 export async function getCategoriesWithCounts() {
   return unstable_cache(
