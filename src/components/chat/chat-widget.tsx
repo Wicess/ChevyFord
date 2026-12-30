@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useMotionValue } from "framer-motion";
 import { MessageCircle, X, Send, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StaffOnlineLabel } from "./presence";
@@ -19,6 +19,7 @@ type Msg = {
 };
 
 const POLL_MS = 6000;
+const LAUNCHER_POS_KEY = "amp-chat-launcher-pos";
 
 export function ChatWidget() {
   const pathname = usePathname();
@@ -32,6 +33,27 @@ export function ChatWidget() {
   const [hasThread, setHasThread] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Draggable launcher: offset from its default bottom-right anchor, persisted.
+  const dragBoundsRef = useRef<HTMLDivElement>(null);
+  const launcherX = useMotionValue(0);
+  const launcherY = useMotionValue(0);
+  const didDrag = useRef(false);
+
+  // Restore the launcher's last position, clamped so it can't start off-screen.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LAUNCHER_POS_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw) as { x?: number; y?: number };
+      const minX = -(window.innerWidth - 80); // can move left to the edge
+      const minY = -(window.innerHeight - 120); // can move up to the top
+      launcherX.set(Math.min(0, Math.max(minX, p.x ?? 0)));
+      launcherY.set(Math.min(0, Math.max(minY, p.y ?? 0)));
+    } catch {
+      /* ignore bad/stored JSON */
+    }
+  }, [launcherX, launcherY]);
 
   const poll = useCallback(async () => {
     try {
@@ -290,17 +312,49 @@ export function ChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* ───────── Launcher ───────── */}
+      {/* Drag bounds — full viewport (minus a small margin); never intercepts input. */}
+      <div ref={dragBoundsRef} aria-hidden className="pointer-events-none fixed inset-2 -z-10" />
+
+      {/* ───────── Launcher (drag to reposition) ───────── */}
       <motion.button
         type="button"
         aria-label={open ? "Close chat" : "Chat with us"}
-        onClick={() => setOpen((o) => !o)}
-        initial={reduce ? false : { scale: 0, opacity: 0, y: 20 }}
-        animate={{ scale: open ? 0 : 1, opacity: open ? 0 : 1, y: 0 }}
+        onClick={() => {
+          // Ignore the click that ends a drag; only a real tap toggles the panel.
+          if (didDrag.current) {
+            didDrag.current = false;
+            return;
+          }
+          setOpen((o) => !o);
+        }}
+        drag
+        dragMomentum={false}
+        dragElastic={0.1}
+        dragConstraints={dragBoundsRef}
+        onPointerDown={() => {
+          didDrag.current = false;
+        }}
+        onDragStart={() => {
+          didDrag.current = true;
+        }}
+        onDragEnd={() => {
+          try {
+            localStorage.setItem(
+              LAUNCHER_POS_KEY,
+              JSON.stringify({ x: launcherX.get(), y: launcherY.get() }),
+            );
+          } catch {
+            /* storage unavailable — position just won't persist */
+          }
+        }}
+        style={{ x: launcherX, y: launcherY, touchAction: "none" }}
+        initial={reduce ? false : { scale: 0, opacity: 0 }}
+        animate={{ scale: open ? 0 : 1, opacity: open ? 0 : 1 }}
         transition={{ delay: open ? 0 : 0.6, type: "spring", stiffness: 320, damping: 18 }}
         whileHover={{ scale: 1.08 }}
-        whileTap={{ scale: 0.9 }}
-        className="chat-glow chat-glow-strong fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 grid size-14 place-items-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-primary/30 lg:bottom-5"
+        whileTap={{ scale: 0.92 }}
+        whileDrag={{ scale: 1.05 }}
+        className="chat-glow chat-glow-strong fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 grid size-14 cursor-grab touch-none place-items-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-primary/30 active:cursor-grabbing lg:bottom-5"
       >
         {!reduce &&
           [0, 1.2].map((d) => (

@@ -17,7 +17,6 @@ import { Logo3D } from "@/components/motion/logo-3d";
 import { VaporHeading } from "@/components/motion/vapor-heading";
 import { PartCard } from "@/components/catalog/part-card";
 import { listParts, getCategoriesWithCounts } from "@/lib/catalog";
-import { getGenerationHubLinks, type LinkItem } from "@/lib/part-links";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -29,18 +28,10 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
  * Everything is visible by default and eases in on scroll (reduced-motion safe).
  */
 export default async function HomePage() {
-  const [{ parts: featured }, categories, corvetteGens, mustangGens] = await Promise.all([
+  const [{ parts: featured }, categories] = await Promise.all([
     listParts({ sort: "newest", pageSize: 10 }),
     getCategoriesWithCounts(),
-    // Only indexable generation hubs (>= 3 fitting parts) are returned, so the home never
-    // links a thin page. Cached with the catalogue (5-min TTL).
-    getGenerationHubLinks("corvette", 10),
-    getGenerationHubLinks("mustang", 10),
   ]);
-  const genGroups = [
-    { marque: "Corvette", items: corvetteGens },
-    { marque: "Mustang", items: mustangGens },
-  ].filter((g) => g.items.length > 0);
 
   const tileDefs = [
     { name: "Performance", label: "Engine & Performance", img: "/brand/sections/cat-engine.webp", span: "lg:col-span-7 lg:row-span-2", blurb: "Intakes, exhausts, internals" },
@@ -181,9 +172,6 @@ export default async function HomePage() {
           </p>
         </div>
       </section>
-
-      {/* ════════════════ SHOP BY GENERATION — linked hub index ════════════════ */}
-      {genGroups.length > 0 && <GenerationIndex groups={genGroups} />}
 
       {/* ════════════════ PARTS TICKER — repeating moving-parts band ════════════════ */}
       <MarqueeBand words={partWords} direction="rtl" />
@@ -411,60 +399,6 @@ function MarqueeBand({
         </div>
       </div>
     </div>
-  );
-}
-
-function GenerationIndex({ groups }: { groups: { marque: string; items: LinkItem[] }[] }) {
-  return (
-    <section className="border-y border-[color:var(--c-line-2)] bg-[var(--c-bg-2)] py-12 md:py-16">
-      <div className="container">
-        <Reveal>
-          <div className="mb-7 md:mb-9">
-            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
-              <span className="h-px w-8 bg-primary/60" />
-              Shop by generation
-            </span>
-            <h2 className="mt-3 max-w-2xl font-display text-[clamp(1.75rem,4.5vw,3.25rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-[var(--c-ink)]">
-              Find the <span className="text-primary">exact</span> chassis
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--c-ink-3)]">
-              Jump straight to the parts that fit your generation — each page is built only where
-              the catalog actually has in-stock parts for that chassis.
-            </p>
-          </div>
-        </Reveal>
-
-        <div className="grid gap-6 md:grid-cols-2 md:gap-8">
-          {groups.map((g, gi) => (
-            <Reveal key={g.marque} variant={gi === 0 ? "left" : "right"} delay={gi * 90}>
-              <div className="rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel)] p-6 md:p-7">
-                <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-[var(--c-ink-2)]">
-                  {g.marque}
-                </p>
-                <span className="mt-3 block h-px w-8 bg-primary/40" aria-hidden />
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {g.items.map((it) => (
-                    <li key={it.href}>
-                      <Link
-                        href={it.href}
-                        className="group inline-flex items-center gap-2 rounded-full border border-[color:var(--c-line)] bg-[var(--c-fill)] px-3.5 py-1.5 text-xs font-medium text-[var(--c-ink-2)] transition-colors hover:border-primary/40 hover:text-[var(--c-ink)] dark:hover:border-white/25"
-                      >
-                        {it.label.replace(/\s+parts$/i, "")}
-                        {it.detail && (
-                          <span className="text-[var(--c-ink-3)] transition-colors group-hover:text-primary">
-                            {it.detail.split("·").pop()?.trim()}
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 
