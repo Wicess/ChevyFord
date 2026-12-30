@@ -91,9 +91,9 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
         )}
       />
 
-      {/* Everything lives in one centred feature column so the article, hero and
-          rail read as a single piece — no stretched measure, no dead gutter. */}
-      <div className="mx-auto max-w-5xl">
+      {/* Full-width feature: the article fills right up to the rail (no middle
+          gutter), and the page uses the whole screen on large displays. */}
+      <div className="w-full">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link href="/" className="hover:text-foreground">Home</Link>
           <ChevronRight className="h-3 w-3" />
@@ -139,7 +139,7 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
         </div>
 
         {/* Article + sticky rail */}
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-12">
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-16">
           <div className="min-w-0">
             <article
               className="prose prose-neutral prose-lg max-w-none dark:prose-invert prose-headings:font-display prose-headings:uppercase prose-headings:tracking-tight prose-a:text-primary prose-a:underline-offset-4"
@@ -224,7 +224,7 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
               </Link>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3">
+            <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
               {guideParts.map((p) => (
                 <PartCard key={p.id} part={p} />
               ))}
@@ -238,7 +238,7 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
             <h2 className="font-display text-xl font-bold uppercase tracking-tight md:text-2xl">
               Keep reading
             </h2>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               {related.map((r) => (
                 <Link
                   key={r.slug}

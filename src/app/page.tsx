@@ -56,33 +56,33 @@ export default async function HomePage() {
   return (
     <div className="bg-[var(--c-bg)] text-[var(--c-ink)]">
       {/* ════════════════ HERO — centered editorial title + fitment finder (no photo) ════════════════ */}
-      <section className="relative isolate flex min-h-[calc(100svh-104px)] items-center overflow-hidden bg-[var(--c-bg)] lg:min-h-[calc(100svh-112px)]">
+      <section className="relative isolate flex min-h-[calc(100svh-104px)] flex-col items-center justify-center overflow-hidden bg-[var(--c-bg)] px-5 pb-14 pt-10 text-center md:px-8 md:pb-16 md:pt-12 lg:min-h-[calc(100svh-112px)]">
         {/* Quiet carbon atmosphere — a single torch glow + floor fade, no stock photo */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute left-1/2 top-[-14%] h-[62vh] w-[88vw] max-w-[1180px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(225,6,19,0.12),transparent_68%)] blur-2xl" />
-          <div className="absolute inset-0 opacity-[0.6] [background-image:radial-gradient(circle_at_1px_1px,var(--c-line)_1px,transparent_0)] [background-size:34px_34px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_38%,black,transparent_75%)]" />
+          <div className="absolute left-1/2 top-[-14%] h-[62vh] w-[88vw] max-w-[1180px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(225,6,19,0.10),transparent_68%)] blur-2xl" />
+          <div className="absolute inset-0 opacity-[0.55] [background-image:radial-gradient(circle_at_1px_1px,var(--c-line)_1px,transparent_0)] [background-size:34px_34px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_40%,black,transparent_75%)]" />
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[var(--c-bg)] to-transparent" />
         </div>
 
-        <div className="mx-auto w-full max-w-3xl px-5 py-12 text-center md:px-8">
+        <div className="mx-auto w-full max-w-3xl">
           <p className="rise text-[11px] font-semibold uppercase tracking-[0.36em] text-[var(--c-ink-3)]">
             Chevrolet &amp; Ford · Road-tested parts
           </p>
 
-          <h1 className="rise mt-5 font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance [animation-delay:80ms]">
-            <span className="block text-[clamp(2.75rem,9vw,6.5rem)] text-[var(--c-ink)]">Built to</span>
-            <span className="block text-[clamp(2.75rem,9vw,6.5rem)]">
+          <h1 className="rise mt-4 font-display font-bold uppercase leading-[0.86] tracking-[-0.02em] text-balance [animation-delay:80ms]">
+            <span className="block text-[clamp(2.25rem,6vw,4.5rem)] text-[var(--c-ink)]">Built to</span>
+            <span className="block text-[clamp(2.25rem,6vw,4.5rem)]">
               <span className="chrome-text animate-sheen">outlast</span>{" "}
               <span className="text-primary">the road.</span>
             </span>
           </h1>
 
-          <p className="rise mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-[var(--c-ink-2)] [animation-delay:180ms] md:text-lg">
+          <p className="rise mx-auto mt-5 max-w-xl text-pretty text-sm leading-relaxed text-[var(--c-ink-2)] [animation-delay:180ms] md:text-base">
             {BRAND_PROMISE} Parts for Corvette, Camaro, Silverado, Mustang &amp; F-150 — matched to
             your exact vehicle, shipped to all 50 states.
           </p>
 
-          <div className="rise mt-8 flex flex-wrap items-center justify-center gap-4 [animation-delay:280ms]">
+          <div className="rise mt-7 flex flex-wrap items-center justify-center gap-4 [animation-delay:280ms]">
             <Cta href="#find" label="Find my vehicle" filled />
             <Cta href="/parts" label="Browse the garage" />
           </div>
@@ -90,7 +90,7 @@ export default async function HomePage() {
           {/* Fitment finder — the load-bearing #find anchor, centered under the title */}
           <div
             id="find"
-            className="rise mx-auto mt-12 w-full max-w-[480px] scroll-mt-24 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-4 text-left shadow-soft-xl backdrop-blur-xl [animation-delay:380ms]"
+            className="rise mx-auto mt-9 w-full max-w-[460px] scroll-mt-24 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-4 text-left shadow-soft-xl backdrop-blur-xl [animation-delay:380ms]"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">

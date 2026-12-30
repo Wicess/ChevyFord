@@ -103,9 +103,9 @@ export default async function BlogIndex() {
             </div>
           </Link>
 
-          {/* ─── The rest — classic editorial index: a centered column of entries ─── */}
+          {/* ─── The rest — classic editorial index, full-width 2-up rows on large screens ─── */}
           {rest.length > 0 && (
-            <div className="mx-auto mt-12 max-w-4xl lg:mt-16">
+            <div className="mt-12 lg:mt-16">
               <div className="flex items-baseline justify-between border-b border-[color:var(--c-ink)] pb-3">
                 <h2 className="font-display text-sm font-bold uppercase tracking-[0.2em] text-[var(--c-ink)]">
                   More guides
@@ -115,11 +115,11 @@ export default async function BlogIndex() {
                 </span>
               </div>
 
-              <div className="divide-y divide-[color:var(--c-line)]">
+              <div className="grid lg:grid-cols-2 lg:gap-x-12 xl:gap-x-16">
                 {rest.map((p, i) => (
                   <article
                     key={p.slug}
-                    className="rise"
+                    className="rise border-t border-[color:var(--c-line)] first:border-t-0 lg:[&:nth-child(2)]:border-t-0"
                     style={{ animationDelay: `${Math.min(i * 45, 360)}ms` }}
                   >
                     <Link
