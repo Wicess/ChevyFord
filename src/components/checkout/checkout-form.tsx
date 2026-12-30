@@ -3,11 +3,31 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Lock, ShieldCheck } from "lucide-react";
-import { formatPrice } from "@/lib/utils";
+import Image from "next/image";
+import {
+  ArrowLeft,
+  Bitcoin,
+  CreditCard,
+  Lock,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingCart,
+  Trash2,
+  Truck,
+} from "lucide-react";
+import { cn, formatPrice } from "@/lib/utils";
 import { SHIPPING_RATES } from "@/lib/constants";
 import { US_STATES } from "@/lib/us-states";
-import { readCart, subscribeCart, cartSubtotalCents, clearCart, type CartItem } from "@/lib/cart-store";
+import {
+  readCart,
+  subscribeCart,
+  updateQty,
+  removeFromCart,
+  cartSubtotalCents,
+  clearCart,
+  type CartItem,
+} from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,15 +39,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+type RailKey = "cash-app" | "apple-pay" | "zelle" | "chime" | "bitcoin" | "stripe-card";
+type OfferedRail = { key: RailKey; label: string; isCrypto: boolean };
+
 function estimateShipping(subtotal: number) {
   if (subtotal === 0 || subtotal >= SHIPPING_RATES.free_threshold_cents) return 0;
   return SHIPPING_RATES.standard_cents;
+}
+
+function RailIcon({ rail }: { rail: OfferedRail }) {
+  if (rail.key === "stripe-card") return <CreditCard className="h-5 w-5" />;
+  if (rail.isCrypto) return <Bitcoin className="h-5 w-5" />;
+  return <ShieldCheck className="h-5 w-5" />;
 }
 
 export function CheckoutForm() {
   const router = useRouter();
   const [items, setItems] = React.useState<CartItem[] | null>(null);
   const [state, setState] = React.useState("");
+  const [rails, setRails] = React.useState<OfferedRail[]>([]);
+  const [rail, setRail] = React.useState<RailKey | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -36,25 +67,62 @@ export function CheckoutForm() {
     return subscribeCart(() => setItems(readCart()));
   }, []);
 
+  const subtotal = items ? cartSubtotalCents(items) : 0;
+
+  // Fetch the payment methods offered for this subtotal (admin-configured rails + Stripe),
+  // re-fetching when the subtotal changes. Debounced so qty taps don't spam the endpoint.
+  React.useEffect(() => {
+    if (!items || items.length === 0) {
+      setRails([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      fetch(`/api/checkout/rails?subtotal=${subtotal}`)
+        .then((r) => (r.ok ? r.json() : { rails: [] }))
+        .then((d: { rails: OfferedRail[] }) => {
+          setRails(d.rails ?? []);
+          // Keep the current choice if still offered; otherwise clear it.
+          setRail((prev) => (prev && d.rails?.some((r) => r.key === prev) ? prev : null));
+        })
+        .catch(() => setRails([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [subtotal, items]);
+
   if (items === null) {
     return <div className="container py-16 text-center text-muted-foreground">Loading…</div>;
   }
   if (items.length === 0) {
     return (
       <div className="container py-24 text-center">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-secondary">
+          <ShoppingCart className="h-7 w-7 text-muted-foreground" />
+        </div>
         <h1 className="font-display text-2xl font-bold uppercase">Your cart is empty</h1>
-        <Button asChild className="mt-5"><Link href="/parts">Browse parts</Link></Button>
+        <p className="mt-2 text-sm text-muted-foreground">Find parts that fit your exact vehicle.</p>
+        <Button asChild className="mt-5">
+          <Link href="/parts">Browse parts</Link>
+        </Button>
       </div>
     );
   }
 
-  const subtotal = cartSubtotalCents(items);
   const shipping = estimateShipping(subtotal);
   const total = subtotal + shipping;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    const list = items ?? [];
+    if (!state) {
+      setError("Please select your state.");
+      return;
+    }
+    if (rails.length > 0 && !rail) {
+      setError("Please choose a payment method.");
+      return;
+    }
+
     const fd = new FormData(e.currentTarget);
     const payload = {
       email: String(fd.get("email") || ""),
@@ -67,12 +135,8 @@ export function CheckoutForm() {
         state,
         postalCode: String(fd.get("postalCode") || ""),
       },
-      items: (items ?? []).map((i) => ({ slug: i.slug, qty: i.qty })),
+      items: list.map((i) => ({ slug: i.slug, qty: i.qty })),
     };
-    if (!state) {
-      setError("Please select your state.");
-      return;
-    }
 
     setSubmitting(true);
     try {
@@ -87,8 +151,30 @@ export function CheckoutForm() {
         setSubmitting(false);
         return;
       }
+
+      const number: string = data.number;
+      // Pre-select the chosen rail so the buyer lands on the order page ready to pay
+      // (Stripe → hosted checkout; a manual rail → its send-to instructions). If this
+      // step fails the order still exists, so we route to it and they pick there.
+      if (rail) {
+        try {
+          const sel = await fetch(`/api/orders/${number}/select-rail`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ railKey: rail }),
+          });
+          const selData = await sel.json().catch(() => ({}));
+          if (sel.ok && selData.redirectUrl) {
+            clearCart();
+            window.location.href = selData.redirectUrl as string;
+            return;
+          }
+        } catch {
+          /* fall through to the order page */
+        }
+      }
       clearCart();
-      router.push(`/orders/${data.number}`);
+      router.push(`/orders/${number}`);
     } catch {
       setError("Network error. Please try again.");
       setSubmitting(false);
@@ -97,10 +183,82 @@ export function CheckoutForm() {
 
   return (
     <div className="container py-8 md:py-10">
+      <Link
+        href="/parts"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" /> Continue shopping
+      </Link>
       <h1 className="mb-6 font-display text-display-md font-bold uppercase">Checkout</h1>
 
-      <form onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-[1fr_20rem]">
+      <form onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-8">
+          {/* Order items (editable) */}
+          <section>
+            <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.12em]">
+              Your order ({items.reduce((s, i) => s + i.qty, 0)})
+            </h2>
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {items.map((it) => (
+                <li key={it.slug} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
+                  <Link
+                    href={`/parts/${it.slug}`}
+                    className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-secondary ring-1 ring-border"
+                  >
+                    {it.image ? (
+                      <Image src={it.image} alt={it.name} fill sizes="80px" className="object-cover" />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-muted-foreground">
+                        <ShoppingCart className="h-5 w-5" />
+                      </span>
+                    )}
+                  </Link>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Link
+                      href={`/parts/${it.slug}`}
+                      className="line-clamp-2 text-sm font-medium leading-snug hover:text-primary"
+                    >
+                      {it.name}
+                    </Link>
+                    <span className="mt-0.5 font-display text-base font-bold tabular-nums">
+                      {formatPrice(it.priceCents)}
+                    </span>
+                    <div className="mt-auto flex items-center justify-between pt-2">
+                      <div className="inline-flex items-center rounded-lg ring-1 ring-inset ring-border">
+                        <button
+                          type="button"
+                          onClick={() => updateQty(it.slug, it.qty - 1)}
+                          aria-label="Decrease quantity"
+                          className="flex h-8 w-8 items-center justify-center rounded-l-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-8 text-center text-sm font-semibold tabular-nums">{it.qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateQty(it.slug, it.qty + 1)}
+                          disabled={it.qty >= (it.maxStock || Infinity)}
+                          aria-label="Increase quantity"
+                          className="flex h-8 w-8 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(it.slug)}
+                        aria-label={`Remove ${it.name}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
           {/* Contact */}
           <section>
             <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.12em]">
@@ -144,6 +302,54 @@ export function CheckoutForm() {
               We ship to all 50 US states.
             </p>
           </section>
+
+          {/* Payment method (inline picker, WHAM-style) */}
+          <section>
+            <h2 className="mb-1 font-display text-sm font-semibold uppercase tracking-[0.12em]">
+              Payment method
+            </h2>
+            {rails.length === 0 ? (
+              <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                Place your order and we&apos;ll send your payment instructions — you can choose how
+                to pay on the order page.
+              </p>
+            ) : (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Pick a method now; we&apos;ll show exactly where to send it after you place the order.
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {rails.map((r) => {
+                    const active = rail === r.key;
+                    return (
+                      <button
+                        key={r.key}
+                        type="button"
+                        onClick={() => setRail(r.key)}
+                        aria-pressed={active}
+                        className={cn(
+                          "flex items-center gap-3 rounded-md border bg-background p-3 text-left transition",
+                          active
+                            ? "border-primary ring-1 ring-primary"
+                            : "border-border hover:border-primary/60 hover:bg-accent",
+                        )}
+                      >
+                        <span className={cn(active ? "text-primary" : "text-muted-foreground")}>
+                          <RailIcon rail={r} />
+                        </span>
+                        <span className="font-medium">{r.label}</span>
+                        {r.isCrypto && (
+                          <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                            Crypto
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </section>
         </div>
 
         {/* Summary */}
@@ -158,22 +364,26 @@ export function CheckoutForm() {
                   <span className="line-clamp-2 text-muted-foreground">
                     {i.name} <span className="font-mono">×{i.qty}</span>
                   </span>
-                  <span className="shrink-0 font-medium">{formatPrice(i.priceCents * i.qty)}</span>
+                  <span className="shrink-0 font-medium tabular-nums">
+                    {formatPrice(i.priceCents * i.qty)}
+                  </span>
                 </li>
               ))}
             </ul>
             <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Subtotal</dt>
-                <dd>{formatPrice(subtotal)}</dd>
+                <dd className="tabular-nums">{formatPrice(subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Shipping (flat rate)</dt>
-                <dd>{shipping === 0 ? "—" : formatPrice(shipping)}</dd>
+                <dt className="flex items-center gap-1.5 text-muted-foreground">
+                  <Truck className="h-3.5 w-3.5" /> Shipping (flat rate)
+                </dt>
+                <dd className="tabular-nums">{shipping === 0 ? "—" : formatPrice(shipping)}</dd>
               </div>
               <div className="flex justify-between border-t border-border pt-2 font-display text-base font-bold">
                 <dt>Total</dt>
-                <dd>{formatPrice(total)}</dd>
+                <dd className="tabular-nums">{formatPrice(total)}</dd>
               </div>
             </dl>
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
@@ -191,7 +401,7 @@ export function CheckoutForm() {
               {submitting ? "Placing order…" : "Place order"}
             </Button>
             <p className="mt-2 text-center text-xs text-muted-foreground">
-              You&apos;ll receive payment instructions after placing your order.
+              No card charged now — you complete payment on the next step.
             </p>
           </div>
         </aside>

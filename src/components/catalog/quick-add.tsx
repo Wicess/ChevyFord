@@ -38,9 +38,10 @@ export function QuickAdd({
     e.stopPropagation();
     if (soldOut) return;
     addToCart({ slug, name, priceCents, image, maxStock: stock }, 1);
+    window.dispatchEvent(new Event("amp-cart-open"));
     toast.success("Added to cart", {
       description: name,
-      action: { label: "View cart", onClick: () => (window.location.href = "/cart") },
+      action: { label: "View cart", onClick: () => window.dispatchEvent(new Event("amp-cart-open")) },
     });
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);

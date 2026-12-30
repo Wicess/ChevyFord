@@ -23,9 +23,11 @@ export function AddToCart({
 
   function add() {
     addToCart(item, qty);
+    // Pop the slide-in cart drawer, the same way adding does on WHAM.
+    window.dispatchEvent(new Event("amp-cart-open"));
     toast.success(`Added to cart`, {
       description: item.name,
-      action: { label: "View cart", onClick: () => (window.location.href = "/cart") },
+      action: { label: "View cart", onClick: () => window.dispatchEvent(new Event("amp-cart-open")) },
     });
     setJustAdded(true);
     if (timer.current) clearTimeout(timer.current);
