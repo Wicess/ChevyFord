@@ -4,6 +4,7 @@ import { makeFromSlug, optsFromSearchParams } from "@/lib/catalog";
 import { CHEVY_MODELS, FORD_MODELS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { pageMeta } from "@/lib/seo";
+import { RelatedLinks } from "@/components/links/related-links";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -43,7 +44,9 @@ export default async function ModelHub({
   // Optional collection filter from ?collection= maps to a category slug.
   const collection = Array.isArray(sp.collection) ? sp.collection[0] : sp.collection;
 
+  const marque = modelName === "Corvette" ? "corvette" : modelName === "Mustang" ? "mustang" : undefined;
   return (
+    <>
     <CatalogBrowse
       eyebrow={`${make} ${modelName}`}
       heading={`${make} ${modelName} Parts`}
@@ -61,5 +64,7 @@ export default async function ModelHub({
         categorySlug: collection ? slugify(collection) : undefined,
       }}
     />
+    <RelatedLinks marque={marque} guideTopics={[modelName]} />
+    </>
   );
 }

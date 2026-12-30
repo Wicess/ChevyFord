@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { pageMeta } from "@/lib/seo";
 import { listGenerationSummaries } from "@/lib/fitment-pages";
 import { listPublishedPosts } from "@/lib/blog";
+import { RelatedLinks } from "@/components/links/related-links";
 import { PageHeader, SectionHeading } from "@/components/layout/page-header";
 
 export const revalidate = 3600;
@@ -97,6 +98,10 @@ export default async function GuidesPage() {
           </div>
         </section>
       ) : null}
+
+      <div className="mt-12">
+        <RelatedLinks bare topCategories popular={{ heading: "Popular parts", scope: {} }} />
+      </div>
     </div>
   );
 }

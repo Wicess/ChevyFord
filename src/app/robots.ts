@@ -16,6 +16,7 @@ const AI_BOTS = [
   "anthropic-ai",
   "Google-Extended",
   "Applebot-Extended",
+  "CCBot",
 ];
 
 const DISALLOW = ["/admin", "/api/", "/cart", "/checkout", "/orders/", "/search"];

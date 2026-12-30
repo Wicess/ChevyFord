@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getGenerationHub, generationSlugs } from "@/lib/fitment-pages";
 import { GenerationHubView } from "@/components/catalog/generation-hub";
 import { pageMeta } from "@/lib/seo";
+import { RelatedLinks } from "@/components/links/related-links";
 
 type Params = { generation: string };
 
@@ -30,5 +31,10 @@ export default async function CorvetteGenerationPage({ params }: { params: Promi
   const { generation } = await params;
   const hub = await getGenerationHub("corvette", generation);
   if (!hub) notFound();
-  return <GenerationHubView hub={hub} />;
+  return (
+    <>
+      <GenerationHubView hub={hub} />
+      <RelatedLinks guideTopics={[hub.gen.code, hub.gen.label, hub.model]} />
+    </>
+  );
 }

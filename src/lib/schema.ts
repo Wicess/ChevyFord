@@ -1,4 +1,5 @@
-import { SITE, SITE_URL, CONTACT_EMAIL } from "@/lib/constants";
+import { SITE, SITE_URL, CONTACT_EMAIL, SHIPPING_RATES } from "@/lib/constants";
+import type { PartContent } from "@/lib/part-content";
 
 /**
  * JSON-LD builders. Pure, client-safe data (no db import) so any server
@@ -79,6 +80,7 @@ const CONDITION_MAP: Record<string, string> = {
 type ProductPart = {
   name: string;
   slug: string;
+  sku?: string | null;
   mpn?: string | null;
   oemPartNumber?: string | null;
   gtin?: string | null;
@@ -87,61 +89,197 @@ type ProductPart = {
   priceCents: number;
   stock: number;
   shortDescription?: string | null;
+  carbEo?: string | null;
+  offRoadOnly?: boolean | null;
+  category?: { name: string } | null;
   images: { url: string; alt?: string | null }[];
   fitments: { vehicle: { make: string; model: string; year: number } }[];
 };
 
-/** Product + Offer + fitment (isAccessoryOrSparePartFor → Car). */
+/** Approved reviews only (the caller passes `ReviewSummary`). */
+type ProductReviews = {
+  average: number;
+  count: number;
+  reviews?: { authorName: string; rating: number; title?: string | null; body?: string | null; createdAt: string }[];
+};
+
+type ProductExtras = {
+  /** Researched page content (Part.content, already parsed). */
+  content?: PartContent | null;
+  /** Approved reviews: drives aggregateRating + review[]. */
+  reviews?: ProductReviews;
+};
+
+/** Standing store policies, mirrored from /policies/shipping and /policies/returns. */
+function shippingDetails() {
+  return {
+    "@type": "OfferShippingDetails",
+    shippingRate: {
+      "@type": "MonetaryAmount",
+      value: (SHIPPING_RATES.standard_cents / 100).toFixed(2),
+      currency: "USD",
+    },
+    shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 2, unitCode: "DAY" },
+      transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 7, unitCode: "DAY" },
+    },
+  };
+}
+
+function returnPolicy() {
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: "US",
+    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+    merchantReturnDays: 30,
+    returnMethod: "https://schema.org/ReturnByMail",
+    // Original shipping is non-refundable unless the return is our error (policy page).
+    returnFees: "https://schema.org/ReturnShippingFees",
+    merchantReturnLink: abs("/policies/returns"),
+  };
+}
+
+/** Plain-text answer for FAQ markup (the visible answer is plain text already). */
+export type FaqItem = { question: string; answer: string };
+
+/** FAQPage. Emit only for FAQs that are visibly rendered on the same page. */
+export function faqPageSchema(faqs: FaqItem[], opts?: { id?: string; about?: string }) {
+  const items = faqs.filter((f) => f.question.trim() && f.answer.trim());
+  if (!items.length) return null;
+  return {
+    "@type": "FAQPage",
+    ...(opts?.id ? { "@id": opts.id } : {}),
+    ...(opts?.about ? { about: { "@id": opts.about } } : {}),
+    mainEntity: items.map((f) => ({
+      "@type": "Question",
+      name: f.question,
+      acceptedAnswer: { "@type": "Answer", text: f.answer },
+    })),
+  };
+}
+
+/**
+ * Product + Offer (+ shipping, returns) + fitment (isAccessoryOrSparePartFor → Car).
+ *
+ * Backward compatible: `productSchema(part, {average,count})` still works. The third
+ * argument carries researched content and the approved reviews list.
+ */
 export function productSchema(
   part: ProductPart,
   rating?: { average: number; count: number },
+  extras: ProductExtras = {},
 ) {
+  const content = extras.content ?? null;
+  const reviews = extras.reviews ?? (rating ? { ...rating } : undefined);
+  const url = abs(`/parts/${part.slug}`);
+
   // Distinct "year make model" fitment targets (capped so the payload stays lean).
   const seen = new Set<string>();
-  const fitsFor: { "@type": "Car"; name: string }[] = [];
+  const fitsFor: Record<string, unknown>[] = [];
   for (const f of part.fitments) {
-    const name = `${f.vehicle.year} ${f.vehicle.make} ${f.vehicle.model}`;
-    if (!seen.has(name)) {
-      seen.add(name);
-      fitsFor.push({ "@type": "Car", name });
-    }
+    const { make, model, year } = f.vehicle;
+    const name = `${year} ${make} ${model}`;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    fitsFor.push({
+      "@type": "Car",
+      name,
+      brand: { "@type": "Brand", name: make },
+      model,
+      vehicleModelDate: String(year),
+    });
     if (fitsFor.length >= 50) break;
   }
+
+  const mpn = part.mpn || part.oemPartNumber || null;
+
+  // additionalProperty: only facts that are on the page (key facts, part numbers, compliance flags).
+  const props: { "@type": "PropertyValue"; name: string; value: string }[] = [];
+  const addProp = (name: string, value?: string | null) => {
+    if (value && !props.some((p) => p.name.toLowerCase() === name.toLowerCase()))
+      props.push({ "@type": "PropertyValue", name, value });
+  };
+  for (const k of content?.keyFacts ?? []) addProp(k.label, k.value);
+  if (part.oemPartNumber) addProp("OEM part number", part.oemPartNumber);
+  if (part.offRoadOnly) addProp("Intended use", "Off-road use only");
+  if (part.carbEo) addProp("CARB Executive Order", part.carbEo);
+
+  const offer: Record<string, unknown> = {
+    "@type": "Offer",
+    price: (part.priceCents / 100).toFixed(2),
+    priceCurrency: "USD",
+    // Prices come from the live catalogue (5-minute cache); this window rolls forward on every render.
+    priceValidUntil: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+    availability: part.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    itemCondition: CONDITION_MAP[part.condition] ?? "https://schema.org/UsedCondition",
+    url,
+    seller: { "@id": `${SITE_URL}/#organization` },
+    shippingDetails: shippingDetails(),
+    hasMerchantReturnPolicy: returnPolicy(),
+  };
 
   const schema: Record<string, unknown> = {
     "@type": "Product",
     "@id": `${SITE_URL}/parts/${part.slug}/#product`,
     name: part.name,
-    url: abs(`/parts/${part.slug}`),
-    image: part.images.map((i) => i.url),
-    offers: {
-      "@type": "Offer",
-      price: (part.priceCents / 100).toFixed(2),
-      priceCurrency: "USD",
-      availability:
-        part.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      itemCondition: CONDITION_MAP[part.condition] ?? "https://schema.org/UsedCondition",
-      url: abs(`/parts/${part.slug}`),
-      seller: { "@id": `${SITE_URL}/#organization` },
-    },
+    url,
+    image: part.images.map((i) => abs(i.url)),
+    offers: offer,
   };
-  if (part.shortDescription) schema.description = part.shortDescription;
+  const description = content?.summary ?? part.shortDescription;
+  if (description) schema.description = description;
   if (part.brand) schema.brand = { "@type": "Brand", name: part.brand };
-  if (part.mpn) schema.mpn = part.mpn;
-  if (part.oemPartNumber) schema.sku = part.oemPartNumber;
+  if (mpn) schema.mpn = mpn;
+  if (part.sku) schema.sku = part.sku;
   if (part.gtin) schema.gtin = part.gtin;
+  if (part.category?.name) schema.category = part.category.name;
+  if (props.length) schema.additionalProperty = props.slice(0, 20);
   if (fitsFor.length) schema.isAccessoryOrSparePartFor = fitsFor;
   // Only emit a rating when real, owner-approved reviews exist — never fabricate.
-  if (rating && rating.count > 0) {
+  if (reviews && reviews.count > 0) {
     schema.aggregateRating = {
       "@type": "AggregateRating",
-      ratingValue: rating.average.toFixed(1),
-      reviewCount: rating.count,
+      ratingValue: reviews.average.toFixed(1),
+      reviewCount: reviews.count,
       bestRating: "5",
       worstRating: "1",
     };
+    const list = (reviews.reviews ?? []).slice(0, 5).filter((r) => r.rating >= 1 && r.rating <= 5);
+    if (list.length) {
+      schema.review = list.map((r) => ({
+        "@type": "Review",
+        author: { "@type": "Person", name: r.authorName },
+        datePublished: r.createdAt.slice(0, 10),
+        reviewRating: { "@type": "Rating", ratingValue: String(r.rating), bestRating: "5", worstRating: "1" },
+        ...(r.title ? { name: r.title } : {}),
+        ...(r.body ? { reviewBody: r.body } : {}),
+      }));
+    }
   }
   return schema;
+}
+
+/**
+ * One-call JSON-LD for a part page: Product (+ FAQPage when the content has FAQs that
+ * the page renders) + BreadcrumbList. `product-detail.tsx` should call:
+ *   <JsonLd data={partJsonLd(part, readPartContent(part.content), reviews)} />
+ */
+export function partJsonLd(
+  part: ProductPart & { category?: { name: string; slug: string } | null },
+  content: PartContent | null,
+  reviews?: ProductReviews,
+) {
+  const product = productSchema(part, undefined, { content, reviews });
+  const faq = content ? faqPageSchema(content.faqs, { id: `${SITE_URL}/parts/${part.slug}/#faq`, about: `${SITE_URL}/parts/${part.slug}/#product` }) : null;
+  const crumbs: BreadcrumbItem[] = [
+    { name: "Home", path: "/" },
+    { name: "Parts", path: "/parts" },
+    ...(part.category?.slug ? [{ name: part.category.name, path: `/parts/${part.category.slug}` }] : []),
+    { name: part.name, path: `/parts/${part.slug}` },
+  ];
+  return graph(product, ...(faq ? [faq] : []), breadcrumbSchema(crumbs));
 }
 
 type ArticleInput = {

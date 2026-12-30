@@ -10,6 +10,8 @@ import { PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { pageMeta, productSeoTitle } from "@/lib/seo";
 import { getPartReviews } from "@/lib/reviews";
+import { readPartContent } from "@/lib/part-content";
+import { RelatedLinks } from "@/components/links/related-links";
 import { CatalogBrowse } from "@/components/catalog/catalog-browse";
 import { ProductDetail } from "@/components/catalog/product-detail";
 
@@ -43,9 +45,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   // product
   const part = await getPartBySlug(seg);
   if (!part) return { title: "Part not found", robots: { index: false, follow: false } };
+  // Researched content wins, then the owner's own meta fields, then generated/short text.
+  const content = readPartContent(part.content);
   return pageMeta({
-    title: productSeoTitle(part),
-    description: part.metaDescription ?? part.shortDescription ?? undefined,
+    title: content?.seo.metaTitle ?? productSeoTitle(part),
+    description:
+      content?.seo.metaDescription ?? part.metaDescription ?? part.shortDescription ?? content?.summary ?? undefined,
     path: `/parts/${part.slug}`,
     image: part.images[0]?.url ?? null,
     type: "website",
@@ -78,14 +83,17 @@ export default async function SegPage({
   if (cls.type === "category") {
     const name = categoryName(cls.slug) ?? cls.slug;
     return (
-      <CatalogBrowse
-        eyebrow="Category"
-        heading={name}
-        description={`Shop ${name.toLowerCase()} for Chevrolet and Ford, with verified fitment by year, make and model.`}
-        crumbs={[{ label: "Home", href: "/" }, { label: "Parts", href: "/parts" }, { label: name }]}
-        opts={{ ...optsFromSearchParams(sp), categorySlug: cls.slug }}
-        hideCategory
-      />
+      <>
+        <CatalogBrowse
+          eyebrow="Category"
+          heading={name}
+          description={`Shop ${name.toLowerCase()} for Chevrolet and Ford, with verified fitment by year, make and model.`}
+          crumbs={[{ label: "Home", href: "/" }, { label: "Parts", href: "/parts" }, { label: name }]}
+          opts={{ ...optsFromSearchParams(sp), categorySlug: cls.slug }}
+          hideCategory
+        />
+        <RelatedLinks categorySlug={cls.slug} categoryName={name} guideTopics={[name]} />
+      </>
     );
   }
 

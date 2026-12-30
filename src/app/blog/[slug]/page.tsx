@@ -8,6 +8,7 @@ import { linkEntities } from "@/lib/internal-links";
 import { pageMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { graph, articleSchema, breadcrumbSchema } from "@/lib/schema";
+import { GuideShopLinks } from "@/components/links/related-links";
 import { TRADEMARK_DISCLAIMER } from "@/lib/constants";
 
 export const revalidate = 3600;
@@ -102,6 +103,8 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
         className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-display prose-headings:uppercase prose-headings:tracking-tight prose-a:text-primary"
         dangerouslySetInnerHTML={{ __html: html }}
       />
+
+      <GuideShopLinks text={`${post.title} ${post.tags.join(" ")} ${post.excerpt ?? ""}`} />
 
       {related.length > 0 && (
         <aside className="mt-12 border-t border-border pt-6">

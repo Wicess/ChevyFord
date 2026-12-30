@@ -27,7 +27,7 @@ export const MIN_HUB_PARTS = 3;
 
 export type Marque = "corvette" | "mustang";
 
-type GenDef = { slug: string; code: string; label: string; years: string; y0: number; y1: number };
+export type GenDef = { slug: string; code: string; label: string; years: string; y0: number; y1: number };
 
 const CORVETTE_GENS: GenDef[] = [
   { slug: "c1", code: "C1", label: "C1 Corvette", years: "1953–1962", y0: 1953, y1: 1962 },
@@ -50,12 +50,12 @@ const MUSTANG_GENS: GenDef[] = [
   { slug: "s650", code: "S650", label: "S650 Mustang", years: "2024–present", y0: 2024, y1: 2100 },
 ];
 
-const MARQUE_MODEL: Record<Marque, { make: string; model: string }> = {
+export const MARQUE_MODEL: Record<Marque, { make: string; model: string }> = {
   corvette: { make: "Chevrolet", model: "Corvette" },
   mustang: { make: "Ford", model: "Mustang" },
 };
 
-function gensFor(marque: Marque): GenDef[] {
+export function gensFor(marque: Marque): GenDef[] {
   return marque === "corvette" ? CORVETTE_GENS : MUSTANG_GENS;
 }
 
@@ -78,7 +78,7 @@ export type GenerationHub = {
   next: GenDef | null;
 };
 
-function partsWhere(make: string, model: string, g: GenDef) {
+export function partsWhere(make: string, model: string, g: GenDef) {
   return {
     ...visibilityWhere(),
     fitments: { some: { vehicle: { make, model, year: { gte: g.y0, lte: g.y1 } } } },
