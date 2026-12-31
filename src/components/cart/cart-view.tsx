@@ -82,25 +82,33 @@ export function CartView() {
                 </span>
 
                 <div className="mt-auto flex items-center justify-between pt-2">
-                  <div className="flex h-9 items-center rounded-md border border-input">
-                    <button
-                      type="button"
-                      onClick={() => updateQty(item.slug, item.qty - 1)}
-                      className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-foreground"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-8 text-center font-mono text-sm tabular-nums">{item.qty}</span>
-                    <button
-                      type="button"
-                      onClick={() => updateQty(item.slug, item.qty + 1)}
-                      className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
-                      disabled={item.qty >= (item.maxStock || Infinity)}
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-9 items-center rounded-md border border-input">
+                      <button
+                        type="button"
+                        onClick={() => updateQty(item.slug, Math.max(1, item.qty - 1))}
+                        disabled={item.qty <= 1}
+                        className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="w-8 text-center font-mono text-sm tabular-nums">{item.qty}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateQty(item.slug, item.qty + 1)}
+                        className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                        disabled={item.qty >= (item.maxStock || Infinity)}
+                        aria-label="Increase quantity"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {item.maxStock > 0 && item.qty >= item.maxStock && (
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        {item.maxStock === 1 ? "Only 1 available" : `Max ${item.maxStock}`}
+                      </span>
+                    )}
                   </div>
 
                   <button

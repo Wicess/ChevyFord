@@ -154,9 +154,10 @@ export function CartDrawer() {
                       <div className="inline-flex items-center rounded-lg bg-secondary/50 ring-1 ring-inset ring-border">
                         <button
                           type="button"
-                          onClick={() => updateQty(it.slug, it.qty - 1)}
+                          onClick={() => updateQty(it.slug, Math.max(1, it.qty - 1))}
+                          disabled={it.qty <= 1}
                           aria-label="Decrease quantity"
-                          className="flex h-8 w-8 items-center justify-center rounded-l-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                          className="flex h-8 w-8 items-center justify-center rounded-l-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
@@ -166,7 +167,7 @@ export function CartDrawer() {
                           onClick={() => updateQty(it.slug, it.qty + 1)}
                           disabled={it.qty >= (it.maxStock || Infinity)}
                           aria-label="Increase quantity"
-                          className="flex h-8 w-8 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+                          className="flex h-8 w-8 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
