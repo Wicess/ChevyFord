@@ -43,14 +43,14 @@ function host(url: string): string {
 export function PartContentSections({ partName, content }: { partName: string; content: PartContent | null }) {
   if (!content) return null;
   const { summary, overview, uses, keyFacts, fitmentNotes, installation, buyingGuide, faqs, sources } = content;
-  const p = "text-sm leading-relaxed text-muted-foreground md:text-[0.95rem]";
+  const p = "text-sm leading-relaxed text-muted-foreground max-md:text-justify md:text-[0.95rem]";
 
   return (
     <div className="space-y-7" data-part-content aria-label={`About ${partName}`}>
       {/* Answer-first: the quotable block. */}
       <section aria-labelledby="pc-summary">
         <Heading id="pc-summary">In short</Heading>
-        <p className="mt-3 max-w-prose text-base leading-relaxed text-foreground md:text-[1.05rem]">{summary}</p>
+        <p className="mt-3 max-w-prose text-base leading-relaxed text-foreground max-md:text-justify md:text-[1.05rem]">{summary}</p>
       </section>
 
       <Section id="pc-overview" title="Overview">
@@ -130,12 +130,26 @@ export function PartContentSections({ partName, content }: { partName: string; c
 
       {faqs.length > 0 && (
         <Section id="pc-faq" title="Frequently asked questions">
-          <div className="max-w-prose divide-y divide-border">
+          <div className="max-w-prose divide-y divide-border border-y border-border">
             {faqs.map((f, i) => (
-              <div key={i} className="py-3 first:pt-0">
-                <h3 className="text-sm font-semibold leading-snug text-foreground">{f.question}</h3>
-                <p className={`mt-1.5 ${p}`}>{f.answer}</p>
-              </div>
+              <details key={i} open={i === 0} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
+                  <h3 className="text-sm font-semibold leading-snug">{f.question}</h3>
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-out group-open:rotate-180"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <p className={`pb-3 ${p}`}>{f.answer}</p>
+              </details>
             ))}
           </div>
         </Section>

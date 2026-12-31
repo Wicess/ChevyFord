@@ -119,7 +119,7 @@ export function ProductDetail({
           )}
 
           {part.shortDescription && (
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{part.shortDescription}</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground max-md:text-justify">{part.shortDescription}</p>
           )}
 
           {/* Buy box: hairline-ruled, no nested cards */}
@@ -190,7 +190,7 @@ export function ProductDetail({
               <H2>Description</H2>
               <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-foreground/90">
                 {paragraphs.map((t, i) => (
-                  <p key={i} className="whitespace-pre-line">{t}</p>
+                  <p key={i} className="whitespace-pre-line max-md:text-justify">{t}</p>
                 ))}
               </div>
             </section>
@@ -207,7 +207,7 @@ export function ProductDetail({
               </summary>
               <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
                 {paragraphs.map((t, i) => (
-                  <p key={i} className="whitespace-pre-line">{t}</p>
+                  <p key={i} className="whitespace-pre-line max-md:text-justify">{t}</p>
                 ))}
               </div>
             </details>

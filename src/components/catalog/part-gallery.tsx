@@ -21,8 +21,9 @@ export function PartGallery({ images, name }: { images: Img[]; name: string }) {
   const main = images[Math.min(active, images.length - 1)];
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="group relative aspect-square overflow-hidden rounded-sm border border-border bg-[radial-gradient(120%_90%_at_50%_12%,var(--c-panel-2),var(--c-panel-3))]">
+    <div className="flex flex-col gap-2.5 max-md:-mx-4">
+      {/* On mobile the image IS the card: full-bleed, borderless, no rounding. */}
+      <div className="group relative aspect-square overflow-hidden border border-border bg-[radial-gradient(120%_90%_at_50%_12%,var(--c-panel-2),var(--c-panel-3))] max-md:border-x-0 md:rounded-sm">
         <Image
           key={main.url}
           src={main.url}
@@ -30,12 +31,12 @@ export function PartGallery({ images, name }: { images: Img[]; name: string }) {
           fill
           priority
           sizes="(max-width:1024px) 100vw, 560px"
-          className="animate-fade-in object-contain p-3"
+          className="animate-fade-in object-contain p-3 max-md:p-5"
         />
       </div>
 
       {images.length > 1 && (
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 lg:grid-cols-7">
+        <div className="grid grid-cols-5 gap-2 max-md:px-4 sm:grid-cols-6 lg:grid-cols-7">
           {images.map((img, i) => (
             <button
               key={img.url}
