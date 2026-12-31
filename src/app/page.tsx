@@ -57,7 +57,7 @@ export default async function HomePage() {
   return (
     <div className="bg-[var(--c-bg)] text-[var(--c-ink)]">
       {/* ════════════════ HERO — exactly one screen · text left · 3D shield + fitment right ════════════════ */}
-      <section className="relative isolate flex min-h-[calc(100svh-104px)] items-center overflow-hidden lg:min-h-[calc(100svh-112px)]">
+      <section className="relative isolate flex min-h-[56svh] items-center overflow-hidden py-8 md:py-10 lg:min-h-[72vh] lg:py-12">
         <Image
           src="/brand/hero-muscle.webp"
           alt="American muscle car under studio light"
@@ -70,7 +70,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#eef0f4_10%,rgba(238,240,244,0.84)_46%,rgba(238,240,244,0.42)_100%)] dark:bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[var(--c-bg)] to-transparent" />
 
-        <div className="mx-auto grid w-full max-w-[1180px] items-center gap-y-6 px-5 py-4 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-10 lg:py-5">
+        <div className="mx-auto grid w-full max-w-[1180px] items-center gap-y-4 px-5 py-2 md:px-8 md:gap-y-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-10 lg:py-5">
           {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
           <div className="max-w-xl lg:self-center">
             <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
@@ -81,35 +81,42 @@ export default async function HomePage() {
               </span>
             </h1>
 
-            <p className="rise mt-6 max-w-md text-pretty text-base leading-relaxed text-[var(--c-ink-2)] [animation-delay:140ms] md:text-lg">
+            <p className="rise mt-4 max-w-md text-pretty text-base leading-relaxed text-[var(--c-ink-2)] [animation-delay:140ms] md:mt-6 md:text-lg">
               {BRAND_PROMISE} Road-tested parts for Corvette, Camaro, Silverado, Mustang &amp;
               F-150 — matched to your exact vehicle, shipped to all 50 states.
             </p>
 
-            <div className="rise mt-8 flex flex-wrap items-center gap-4 [animation-delay:260ms]">
+            <div className="rise mt-5 flex flex-wrap items-center gap-4 [animation-delay:260ms] md:mt-8">
               <Cta href="#find" label="Find my vehicle" filled />
               <Cta href="/parts" label="Browse the garage" />
             </div>
           </div>
 
-          {/* RIGHT — 3D emblem (tilt + float) + compact fitment (slides up after text) */}
-          <div className="rise flex flex-col items-center gap-4 [animation-delay:360ms]">
-            <Logo3D className="w-[184px] md:w-[216px] lg:w-[232px]" />
+          {/* RIGHT — 3D emblem (tilt + float). Fitment moved to its own band
+              below so the hero reads as a compact cinematic banner, not a
+              full-screen takeover. */}
+          <div className="rise flex justify-center [animation-delay:360ms]">
+            <Logo3D className="w-[132px] md:w-[200px] lg:w-[248px]" />
+          </div>
+        </div>
+      </section>
 
-            <div
-              id="find"
-              className="w-full max-w-[440px] scroll-mt-24 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-4 shadow-soft-xl backdrop-blur-xl"
-            >
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">
-                  Tell us what you drive
-                </p>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-                  Exact fit
-                </span>
-              </div>
-              <YmmSelector stacked className="border-0 bg-transparent p-0 shadow-none [&>div:first-child]:hidden [&_h2]:hidden" />
+      {/* ════════════════ FITMENT — compact "what do you drive" band under the hero ════════════════ */}
+      <section
+        id="find"
+        className="scroll-mt-24 border-b border-[color:var(--c-line-2)] bg-[var(--c-bg-2)] py-6 md:py-8"
+      >
+        <div className="container">
+          <div className="mx-auto w-full max-w-[560px] rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel)] p-4 shadow-soft-xl md:p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">
+                Tell us what you drive
+              </p>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+                Exact fit
+              </span>
             </div>
+            <YmmSelector stacked className="border-0 bg-transparent p-0 shadow-none [&>div:first-child]:hidden [&_h2]:hidden" />
           </div>
         </div>
       </section>
