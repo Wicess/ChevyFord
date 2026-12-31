@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { formatPrice, cn } from "@/lib/utils";
 import { PageHeader } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
-import { togglePartActiveAction } from "./actions";
+import { togglePartActiveAction, createPartAction } from "./actions";
 import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -15,13 +15,15 @@ const FILTERS = [
   { key: "draft", label: "Draft" },
 ] as const;
 
+const CONDITIONS = ["NEW", "OEM", "REMANUFACTURED", "USED"] as const;
+
 export default async function PartsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; createError?: string }>;
 }) {
   await requirePath("/admin/parts");
-  const { q = "", status = "all" } = await searchParams;
+  const { q = "", status = "all", createError } = await searchParams;
 
   const where: Prisma.PartWhereInput = {};
   if (status === "active") where.active = true;
@@ -34,7 +36,7 @@ export default async function PartsPage({
     ];
   }
 
-  const [parts, total] = await Promise.all([
+  const [parts, total, categories] = await Promise.all([
     db.part.findMany({
       where,
       orderBy: { updatedAt: "desc" },
@@ -52,11 +54,75 @@ export default async function PartsPage({
       },
     }),
     db.part.count(),
+    db.partCategory.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
 
   return (
     <div>
       <PageHeader title="Catalog" subtitle={`${total} parts. Edit pricing, stock, visibility and fitment.`} />
+
+      <details className="mb-4 rounded-lg border bg-card">
+        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium">
+          + New part
+        </summary>
+        <form action={createPartAction} className="grid gap-3 border-t p-4 sm:grid-cols-2 lg:grid-cols-4">
+          {createError ? (
+            <p className="sm:col-span-2 lg:col-span-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {createError}
+            </p>
+          ) : null}
+          <label className="sm:col-span-2 lg:col-span-4 flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Name *</span>
+            <input
+              name="name"
+              required
+              placeholder="e.g. Front Brake Rotor Pair — C6 Corvette"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Price (USD)</span>
+            <input
+              name="priceDollars"
+              inputMode="decimal"
+              placeholder="0.00"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm tabular-nums"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Stock</span>
+            <input
+              name="stock"
+              inputMode="numeric"
+              defaultValue="0"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm tabular-nums"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Condition</span>
+            <select name="condition" defaultValue="NEW" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
+              {CONDITIONS.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Category</span>
+            <select name="categoryId" defaultValue="" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
+              <option value="">— none —</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </label>
+          <div className="sm:col-span-2 lg:col-span-4 flex items-center gap-3">
+            <Button type="submit" size="sm">Create draft &amp; edit</Button>
+            <span className="text-xs text-muted-foreground">
+              Created as a draft — add photos, fitment and content in the editor, then publish.
+            </span>
+          </div>
+        </form>
+      </details>
 
       <form method="get" className="mb-4 flex flex-wrap items-center gap-2">
         <input

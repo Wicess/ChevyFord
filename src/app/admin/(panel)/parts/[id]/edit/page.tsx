@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { requirePath } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
@@ -8,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { readPartContent } from "@/lib/part-content";
 import { contentEngineConfigured } from "@/lib/part-content/index";
-import { updatePartAction, addFitmentAction, removeFitmentAction, regeneratePartContentAction, saveOwnerContentAction } from "../../actions";
+import { updatePartAction, addFitmentAction, removeFitmentAction, regeneratePartContentAction, saveOwnerContentAction, addPartImageAction, removePartImageAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 // Content generation runs in after() on the save/regenerate request; give it room.
@@ -56,7 +57,7 @@ function Textarea({
   );
 }
 
-export default async function EditPartPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ contentError?: string; contentSaved?: string }> }) {
+export default async function EditPartPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ contentError?: string; contentSaved?: string; imageError?: string; created?: string }> }) {
   await requirePath("/admin/parts");
   const { id } = await params;
   const sp = await searchParams;
@@ -66,6 +67,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
       where: { id },
       include: {
         fitments: { include: { vehicle: true }, orderBy: { vehicle: { year: "desc" } } },
+        images: { orderBy: { position: "asc" } },
       },
     }),
     db.partCategory.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -100,6 +102,77 @@ export default async function EditPartPage({ params, searchParams }: { params: P
           </Link>
         }
       />
+
+      {sp.created ? (
+        <p className="mb-4 rounded-md bg-green-500/10 px-3 py-2 text-sm text-green-600">
+          Draft created. Add photos, fitment and details below, then publish it from the Details section or the catalog list.
+        </p>
+      ) : null}
+
+      {/* Images */}
+      <section className="mb-5 rounded-lg border bg-card p-4">
+        <h2 className="mb-1 font-display text-base uppercase tracking-wide">Photos</h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          First photo is the main image on the storefront. Uploaded files are converted to WebP automatically.
+        </p>
+        {part.images.length > 0 ? (
+          <ul className="mb-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+            {part.images.map((img, i) => (
+              <li key={img.id} className="group relative overflow-hidden rounded-md border bg-muted">
+                <Image
+                  src={img.url}
+                  alt={img.alt ?? part.name}
+                  width={200}
+                  height={200}
+                  unoptimized
+                  className="aspect-square h-auto w-full object-cover"
+                />
+                {i === 0 ? (
+                  <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">
+                    Main
+                  </span>
+                ) : null}
+                <form action={removePartImageAction} className="absolute right-1 top-1">
+                  <input type="hidden" name="id" value={img.id} />
+                  <input type="hidden" name="partId" value={part.id} />
+                  <button
+                    type="submit"
+                    aria-label="Remove photo"
+                    className="rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white opacity-0 transition-opacity hover:bg-destructive group-hover:opacity-100 focus:opacity-100"
+                  >
+                    ✕
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mb-4 rounded-md bg-muted p-3 text-sm text-muted-foreground">No photos yet.</p>
+        )}
+        {sp.imageError ? <p className="mb-2 text-sm text-destructive">{sp.imageError}</p> : null}
+        <form action={addPartImageAction} className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="partId" value={part.id} />
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Add photo</span>
+            <input
+              type="file"
+              name="image"
+              accept="image/*"
+              required
+              className="text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Alt text (optional)</span>
+            <input
+              name="alt"
+              placeholder="Describe the photo"
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            />
+          </label>
+          <Button type="submit" variant="outline">Upload</Button>
+        </form>
+      </section>
 
       {/* Researched content */}
       <section className="mb-5 rounded-lg border bg-card p-4">

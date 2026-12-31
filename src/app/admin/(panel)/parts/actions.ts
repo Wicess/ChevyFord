@@ -4,9 +4,12 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import sharp from "sharp";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/auth";
 import { PARTS_TAG } from "@/lib/catalog";
+import { slugify } from "@/lib/utils";
+import { uploadObject, deleteObject, publicUrl } from "@/lib/r2";
 import { generatePartContent, saveOwnerContent } from "@/lib/part-content/index";
 
 function cents(v: FormDataEntryValue | null): number {
@@ -136,4 +139,103 @@ export async function saveOwnerContentAction(formData: FormData) {
   revalidatePath(`/admin/parts/${id}/edit`);
   if (!res.ok) redirect(`/admin/parts/${id}/edit?contentError=${encodeURIComponent(res.message)}`);
   redirect(`/admin/parts/${id}/edit?contentSaved=1`);
+}
+
+/** Make a slug unique by appending -2, -3, … if the base is taken. */
+async function uniquePartSlug(base: string): Promise<string> {
+  const root = slugify(base) || "part";
+  let slug = root;
+  for (let n = 2; n < 1000; n++) {
+    const hit = await db.part.findUnique({ where: { slug }, select: { id: true } });
+    if (!hit) return slug;
+    slug = `${root}-${n}`;
+  }
+  return `${root}-${Date.now()}`;
+}
+
+/** Create a new part as a draft, then jump to the full editor to finish it
+ *  (fitment, images, content). Starts inactive so nothing thin goes live by accident. */
+export async function createPartAction(formData: FormData) {
+  await requireAdmin();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) redirect(`/admin/parts?createError=${encodeURIComponent("Name is required")}`);
+  const categoryId = String(formData.get("categoryId") ?? "") || null;
+  const part = await db.part.create({
+    data: {
+      name,
+      slug: await uniquePartSlug(name),
+      condition: z.enum(CONDITIONS).parse(formData.get("condition") || "NEW"),
+      priceCents: cents(formData.get("priceDollars")),
+      stock: intOr(formData.get("stock"), 0),
+      categoryId,
+      active: false, // draft until the owner finishes + publishes from the editor
+    },
+    select: { id: true },
+  });
+  revalidatePath("/admin/parts");
+  revalidateTag(PARTS_TAG);
+  redirect(`/admin/parts/${part.id}/edit?created=1`);
+}
+
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+
+/** Upload a product photo to R2 (WebP) and attach it to the part. */
+export async function addPartImageAction(formData: FormData) {
+  await requireAdmin();
+  const partId = String(formData.get("partId") ?? "");
+  if (!partId) return;
+  const part = await db.part.findUnique({ where: { id: partId }, select: { slug: true } });
+  if (!part) return;
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) {
+    redirect(`/admin/parts/${partId}/edit?imageError=${encodeURIComponent("Choose an image file")}`);
+  }
+  const f = file as File;
+  if (f.size > MAX_IMAGE_BYTES) {
+    redirect(`/admin/parts/${partId}/edit?imageError=${encodeURIComponent("Image is larger than 12MB")}`);
+  }
+  let webp: Buffer;
+  try {
+    webp = await sharp(Buffer.from(await f.arrayBuffer()))
+      .rotate()
+      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+  } catch {
+    redirect(`/admin/parts/${partId}/edit?imageError=${encodeURIComponent("That file is not a valid image")}`);
+  }
+  const last = await db.partImage.findFirst({
+    where: { partId },
+    orderBy: { position: "desc" },
+    select: { position: true },
+  });
+  const position = (last?.position ?? -1) + 1;
+  const key = `parts/${part.slug}/${Date.now()}-${position}.webp`;
+  const alt = String(formData.get("alt") ?? "").trim() || null;
+  const { publicUrl: url } = await uploadObject({ key, body: webp!, contentType: "image/webp" });
+  await db.partImage.create({ data: { partId, url, alt, position } });
+  revalidatePath(`/admin/parts/${partId}/edit`);
+  if (part.slug) revalidatePath(`/parts/${part.slug}`);
+  revalidateTag(PARTS_TAG);
+}
+
+/** Detach a product photo and delete the R2 object behind it. */
+export async function removePartImageAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const partId = String(formData.get("partId") ?? "");
+  const img = await db.partImage.findUnique({ where: { id }, select: { url: true } });
+  if (img?.url) {
+    // Derive the R2 key by stripping the public base; ignore failures (DB row is the source of truth).
+    const base = publicUrl("");
+    const key = img.url.startsWith(base) ? img.url.slice(base.length) : null;
+    if (key) {
+      try { await deleteObject(key); } catch { /* object may already be gone */ }
+    }
+  }
+  await db.partImage.delete({ where: { id } });
+  const part = partId ? await db.part.findUnique({ where: { id: partId }, select: { slug: true } }) : null;
+  revalidatePath(`/admin/parts/${partId}/edit`);
+  if (part?.slug) revalidatePath(`/parts/${part.slug}`);
+  revalidateTag(PARTS_TAG);
 }
