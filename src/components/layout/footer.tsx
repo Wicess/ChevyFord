@@ -1,10 +1,15 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ShieldCheck, Truck, MapPin } from "lucide-react";
+import { ShieldCheck, Truck, MapPin, CreditCard } from "lucide-react";
 import { SITE, FOOTER_LINKS, TRADEMARK_DISCLAIMER, MAKES } from "@/lib/constants";
 import { InstallPWA } from "@/components/pwa/install-pwa";
 import { getGenerationHubLinks } from "@/lib/part-links";
 import type { LinkItem } from "@/lib/part-links";
+import { getManualRails, stripeEnabled } from "@/lib/payment-methods";
+import { RAIL_LOGO, railLabel, type RailKey } from "@/lib/payment-rails";
+import { getSocialLinks } from "@/lib/social-links.server";
+import { SOCIAL_KEYS, SOCIAL_META, socialHref } from "@/lib/social-links";
+import { SocialIcon } from "@/components/layout/social-icons";
 
 const COLUMNS: { heading: string; links: readonly { label: string; href: string }[] }[] = [
   { heading: "Shop", links: FOOTER_LINKS.shop },
@@ -25,14 +30,37 @@ export async function Footer() {
   const year = new Date().getFullYear();
   // Only indexable generation hubs (>= 3 fitting parts) come back, so these never go thin.
   // Cached under the catalogue tag (5-min TTL) → shared across every page, no per-request DB cost.
-  const [corvetteGens, mustangGens] = await Promise.all([
+  const [corvetteGens, mustangGens, manualRails, social] = await Promise.all([
     getGenerationHubLinks("corvette"),
     getGenerationHubLinks("mustang"),
+    getManualRails(),
+    getSocialLinks(),
   ]);
   const genMarques = [
     { marque: "Corvette", items: corvetteGens },
     { marque: "Mustang", items: mustangGens },
   ].filter((g) => g.items.length > 0);
+
+  // Payment brands we actually accept → enabled rails with a destination set,
+  // plus the card rail when Stripe is live. Logos surface the brand marks.
+  const acceptedRails: { key: RailKey; label: string; logo: string | null }[] = manualRails
+    .filter((r) => r.enabled && r.destination.trim().length > 0)
+    .map((r) => ({ key: r.key, label: railLabel(r.key), logo: RAIL_LOGO[r.key] }));
+  if (stripeEnabled()) {
+    acceptedRails.push({
+      key: "stripe-card",
+      label: railLabel("stripe-card"),
+      logo: RAIL_LOGO["stripe-card"],
+    });
+  }
+
+  // Social/contact links the owner has set — each only shows once configured.
+  const socialItems = SOCIAL_KEYS.filter((k) => social[k]).map((k) => ({
+    key: k,
+    href: socialHref(k, social[k]!),
+    label: SOCIAL_META[k].label,
+    external: k !== "phone",
+  }));
 
   return (
     <footer className="relative isolate overflow-hidden border-t border-black/10 bg-[#e7e9ee] text-neutral-700 dark:border-white/10 dark:bg-brand-ink dark:text-brand-silver">
@@ -152,6 +180,73 @@ export async function Footer() {
                 </nav>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Accepted payments + social — each only renders once the owner sets it. */}
+        {(acceptedRails.length > 0 || socialItems.length > 0) && (
+          <div className="mt-12 flex flex-col gap-8 border-t border-black/10 pt-8 dark:border-white/10 sm:flex-row sm:items-start sm:justify-between">
+            {acceptedRails.length > 0 && (
+              <div>
+                <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
+                  We accept
+                </h2>
+                <span className="mt-3 block h-px w-8 bg-primary/40" aria-hidden />
+                <ul className="mt-4 flex flex-wrap items-center gap-2">
+                  {acceptedRails.map((r) => (
+                    <li key={r.key}>
+                      {r.logo ? (
+                        <span
+                          className="flex h-9 w-14 items-center justify-center rounded-md bg-white ring-1 ring-black/10"
+                          title={r.label}
+                        >
+                          <Image
+                            src={r.logo}
+                            alt={r.label}
+                            width={48}
+                            height={28}
+                            className="h-5 w-auto object-contain"
+                          />
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3 text-xs font-medium text-neutral-700 ring-1 ring-black/10"
+                          title={r.label}
+                        >
+                          <CreditCard className="h-4 w-4" strokeWidth={1.9} />
+                          Cards
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {socialItems.length > 0 && (
+              <div className="sm:text-right">
+                <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
+                  Follow us
+                </h2>
+                <span className="mt-3 block h-px w-8 bg-primary/40 sm:ml-auto" aria-hidden />
+                <ul className="mt-4 flex flex-wrap items-center gap-2.5 sm:justify-end">
+                  {socialItems.map((s) => (
+                    <li key={s.key}>
+                      <a
+                        href={s.href}
+                        {...(s.external
+                          ? { target: "_blank", rel: "noopener noreferrer" }
+                          : {})}
+                        aria-label={s.key === "phone" ? `Call us: ${social.phone}` : s.label}
+                        className="group flex h-10 w-10 items-center justify-center rounded-xl bg-black/[0.04] text-neutral-600 ring-1 ring-inset ring-black/10 transition-all hover:-translate-y-0.5 hover:bg-primary hover:text-white hover:ring-primary dark:bg-white/[0.05] dark:text-brand-chrome/80 dark:ring-white/10 dark:hover:text-white"
+                      >
+                        <SocialIcon platform={s.key} className="h-[18px] w-[18px]" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
 

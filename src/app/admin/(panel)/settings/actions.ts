@@ -4,6 +4,8 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/auth";
 import { saveShippingRates, SETTINGS_TAG, type ShippingRates } from "@/lib/store-settings";
 import { savePwaReward } from "@/lib/pwa-reward.server";
+import { saveSocialLinks } from "@/lib/social-links.server";
+import { SOCIAL_KEYS, type SocialLinks } from "@/lib/social-links";
 
 function dollars(v: FormDataEntryValue | null, fallback: number): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -28,5 +30,18 @@ export async function savePwaRewardAction(formData: FormData) {
   const enabled = formData.get("pwa_reward_enabled") === "on";
   const pct = Number(String(formData.get("pwa_reward_pct") ?? "").replace(/[^0-9.]/g, ""));
   await savePwaReward({ enabled, pct });
+  revalidatePath("/admin/settings");
+}
+
+export async function saveSocialLinksAction(formData: FormData) {
+  await requireAdmin();
+  const links: SocialLinks = {};
+  for (const key of SOCIAL_KEYS) {
+    const v = String(formData.get(`social_${key}`) ?? "").trim();
+    if (v) links[key] = v;
+  }
+  await saveSocialLinks(links);
+  // The footer reads these on every page, so refresh the whole site, not just admin.
+  revalidatePath("/", "layout");
   revalidatePath("/admin/settings");
 }

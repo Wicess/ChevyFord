@@ -18,6 +18,7 @@ import {
   Tag,
 } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
+import { RAIL_LOGO } from "@/lib/payment-rails";
 import { SHIPPING_RATES } from "@/lib/constants";
 import { US_STATES } from "@/lib/us-states";
 import {
@@ -50,9 +51,34 @@ function estimateShipping(subtotal: number) {
 }
 
 function RailIcon({ rail }: { rail: OfferedRail }) {
-  if (rail.key === "stripe-card") return <CreditCard className="h-5 w-5" />;
-  if (rail.isCrypto) return <Bitcoin className="h-5 w-5" />;
-  return <ShieldCheck className="h-5 w-5" />;
+  const logo = RAIL_LOGO[rail.key];
+  // Brand logo on a white chip so the real mark (and its colours) always reads,
+  // in both light and dark mode. Falls back to a generic icon where there's no
+  // logo asset (e.g. the card rail).
+  if (logo) {
+    return (
+      <span className="flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/10">
+        <Image
+          src={logo}
+          alt={rail.label}
+          width={48}
+          height={28}
+          className="h-5 w-auto object-contain"
+        />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground ring-1 ring-border">
+      {rail.key === "stripe-card" ? (
+        <CreditCard className="h-5 w-5" />
+      ) : rail.isCrypto ? (
+        <Bitcoin className="h-5 w-5" />
+      ) : (
+        <ShieldCheck className="h-5 w-5" />
+      )}
+    </span>
+  );
 }
 
 export function CheckoutForm() {

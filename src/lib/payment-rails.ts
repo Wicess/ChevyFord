@@ -47,6 +47,17 @@ export function railLabel(key: RailKey): string {
   )[key];
 }
 
+/** Brand logo path (in /public/payments) for each rail. `null` = no logo asset;
+ *  the UI falls back to a generic icon. Logos read best on a light chip. */
+export const RAIL_LOGO: Record<RailKey, string | null> = {
+  "cash-app": "/payments/cashapp.svg",
+  "apple-pay": "/payments/apple-pay.svg",
+  zelle: "/payments/zelle.svg",
+  chime: "/payments/chime.jpg",
+  bitcoin: "/payments/bitcoin.svg",
+  "stripe-card": null,
+};
+
 export function railBlurb(key: RailKey): string {
   return (
     {

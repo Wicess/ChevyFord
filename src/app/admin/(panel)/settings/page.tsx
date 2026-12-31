@@ -3,11 +3,14 @@ import { requirePath } from "@/lib/admin-guard";
 import { getShippingRates } from "@/lib/store-settings";
 import { getPwaReward } from "@/lib/pwa-reward.server";
 import { PWA_APP_DISCOUNT_CODE } from "@/lib/pwa-reward";
+import { getSocialLinks } from "@/lib/social-links.server";
+import { SOCIAL_KEYS, SOCIAL_META } from "@/lib/social-links";
+import { SocialIcon } from "@/components/layout/social-icons";
 import { PageHeader } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { saveShippingAction, savePwaRewardAction } from "./actions";
+import { saveShippingAction, savePwaRewardAction, saveSocialLinksAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +45,7 @@ export default async function SettingsPage() {
   await requirePath("/admin/settings");
   const rates = await getShippingRates();
   const reward = await getPwaReward();
+  const social = await getSocialLinks();
 
   return (
     <div className="max-w-2xl">
@@ -122,6 +126,46 @@ export default async function SettingsPage() {
 
         <div className="flex justify-end">
           <Button type="submit">Save reward</Button>
+        </div>
+      </form>
+
+      <form
+        action={saveSocialLinksAction}
+        className="mt-6 space-y-4 rounded-lg border bg-card p-4"
+      >
+        <div>
+          <h2 className="font-display text-base uppercase tracking-wide">Social &amp; contact links</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Add a link to show that icon in the footer. Leave a field blank to hide it — icons only
+            appear once you set them.
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          {SOCIAL_KEYS.map((key) => {
+            const meta = SOCIAL_META[key];
+            return (
+              <div key={key} className="space-y-1.5">
+                <Label htmlFor={`social_${key}`} className="flex items-center gap-2">
+                  <SocialIcon platform={key} className="size-4 text-muted-foreground" />
+                  {meta.label}
+                </Label>
+                <Input
+                  id={`social_${key}`}
+                  name={`social_${key}`}
+                  type={meta.kind === "tel" ? "tel" : "url"}
+                  inputMode={meta.kind === "tel" ? "tel" : "url"}
+                  defaultValue={social[key] ?? ""}
+                  placeholder={meta.placeholder}
+                  autoComplete="off"
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex justify-end">
+          <Button type="submit">Save links</Button>
         </div>
       </form>
 
