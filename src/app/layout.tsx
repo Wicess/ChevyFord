@@ -9,6 +9,7 @@ import { Header } from "@/components/layout/header";
 import { buildPrimaryNav } from "@/lib/nav-data";
 import { FALLBACK_NAV } from "@/lib/nav";
 import { Footer } from "@/components/layout/footer";
+import { HideOnAdmin } from "@/components/layout/hide-on-admin";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { RegisterSW } from "@/components/pwa/register-sw";
 import { PushOptIn } from "@/components/pwa/push-opt-in";
@@ -128,21 +129,29 @@ export default async function RootLayout({
             Skip to content
           </a>
           <div className="flex min-h-dvh flex-col">
-            <AnnouncementBanner />
-            <AnnouncementBar />
-            <Header items={nav} />
+            <HideOnAdmin>
+              <AnnouncementBanner />
+              <AnnouncementBar />
+              <Header items={nav} />
+            </HideOnAdmin>
             <main id="main" className="flex-1">
               {children}
             </main>
-            <Footer />
+            <HideOnAdmin>
+              <Footer />
+            </HideOnAdmin>
           </div>
           <BottomNav />
           <Toaster position="top-center" richColors closeButton />
           <PageTracker />
           <ChatWidget />
-          <DiscountPopup />
+          <HideOnAdmin>
+            <DiscountPopup />
+          </HideOnAdmin>
           <RegisterSW />
-          <PushOptIn />
+          <HideOnAdmin>
+            <PushOptIn />
+          </HideOnAdmin>
         </ThemeProvider>
       </body>
     </html>

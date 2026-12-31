@@ -91,9 +91,9 @@ export function InvoiceBuilder() {
         </div>
         {lines.map((l, i) => (
           <div key={i} className="flex items-end gap-2">
-            <label className="flex flex-1 flex-col gap-1 text-xs">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
               {i === 0 ? <span className="text-muted-foreground">Description</span> : null}
-              <input value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} placeholder="Part or service" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+              <input value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} placeholder="Part or service" className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm" />
             </label>
             <label className="flex w-16 flex-col gap-1 text-xs">
               {i === 0 ? <span className="text-muted-foreground">Qty</span> : null}

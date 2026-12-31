@@ -66,7 +66,7 @@ export default async function AnalyticsPage() {
             <div className="divide-y rounded-lg border bg-card">
               {topPages.map((p) => (
                 <div key={p.path} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-                  <span className="truncate font-mono text-xs">{p.path}</span>
+                  <span className="min-w-0 truncate font-mono text-xs">{p.path}</span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">{p._count._all}</span>
                 </div>
               ))}
@@ -84,7 +84,7 @@ export default async function AnalyticsPage() {
             <div className="divide-y rounded-lg border bg-card">
               {topReferrers.map((r) => (
                 <div key={r.referrer} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-                  <span className="truncate text-xs text-muted-foreground">{r.referrer}</span>
+                  <span className="min-w-0 truncate text-xs text-muted-foreground">{r.referrer}</span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">{r._count._all}</span>
                 </div>
               ))}
