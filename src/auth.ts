@@ -7,8 +7,11 @@ import { signInSchema } from "@/lib/validators";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 import { canAccessAdminPath, firstAllowedAdminPath } from "@/lib/admin-areas";
 import { verifyOrderLoginToken } from "@/lib/order-login";
+import { verifyAdminLoginToken } from "@/lib/admin-login";
 import { ensureCustomerUser } from "@/lib/customer";
 import type { UserRole } from "@prisma/client";
+
+const ADMIN_ROLES: UserRole[] = ["ADMIN", "SUPERADMIN", "STAFF"];
 
 /** Title-case an email local part into a display name, for the account greeting. */
 function nameFromEmail(email: string): string {
@@ -145,6 +148,35 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
       },
     }),
+    // Admin deep-link sign-in. A notification (ntfy/Telegram) carries a
+    // server-signed token (lib/admin-login) pinned to one admin user id; tapping
+    // it lands the owner in the admin panel without re-entering a password. The
+    // token only proves "this server minted a link for user U" — we still load
+    // U fresh and REJECT anyone who is no longer an admin, so a stale link can
+    // never grant or escalate access.
+    Credentials({
+      id: "admin-link",
+      name: "Admin link",
+      credentials: { token: { label: "Token", type: "text" } },
+      async authorize(raw) {
+        const token = typeof raw?.token === "string" ? raw.token : null;
+        const payload = verifyAdminLoginToken(token);
+        if (!payload) return null;
+        const user = await db.user.findUnique({
+          where: { id: payload.userId },
+          select: { id: true, email: true, name: true, image: true, role: true, adminAreas: true },
+        });
+        if (!user || !ADMIN_ROLES.includes(user.role)) return null;
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+          role: user.role,
+          adminAreas: user.adminAreas,
+        };
+      },
+    }),
   ],
   callbacks: {
     async jwt({ token, user }) {
@@ -167,7 +199,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     async authorized({ auth, request }) {
       const path = request.nextUrl.pathname;
-      if (!path.startsWith("/admin") || path === "/admin/login") return true;
+      // /admin/login and /admin/link (the notification deep-link sign-in bridge)
+      // must be reachable while signed out, or the auto-login can never happen.
+      if (!path.startsWith("/admin") || path === "/admin/login" || path === "/admin/link")
+        return true;
 
       const role = auth?.user?.role ?? "";
       const areas = auth?.user?.adminAreas ?? [];
