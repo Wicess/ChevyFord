@@ -8,7 +8,7 @@ import { usePwaStore, type DeferredPrompt } from "@/stores/pwa-store";
 import { useChatPanelOpen } from "@/stores/chat-ui-store";
 import { subscribeCart, cartCount } from "@/lib/cart-store";
 import { isIosDevice, isStandalone, isInAppBrowser } from "@/lib/platform-detection";
-import { PWA_APP_DISCOUNT_CODE, PWA_DISCOUNT_ENABLED } from "@/lib/pwa-reward";
+import { useDiscountRates } from "@/hooks/use-discount-rates";
 import { SITE } from "@/lib/constants";
 
 const REAPPEAR_MS = 10_000;
@@ -85,6 +85,7 @@ function useCartCount(): number {
 export function PwaInstallPrompt() {
   const pathname = usePathname();
   const chatOpen = useChatPanelOpen();
+  const { enabled: rewardEnabled, pct: rewardPct, code: rewardCode } = useDiscountRates();
   const installed = usePwaStore((s) => s.installed);
   const isIos = usePwaStore((s) => s.isIos);
   const isInApp = usePwaStore((s) => s.isInApp);
@@ -204,9 +205,9 @@ export function PwaInstallPrompt() {
         logEvent("prompt_accepted", placement);
         logEvent("installed", "prompt");
         setVisible(false);
-        toast.success(PWA_DISCOUNT_ENABLED ? `${PWA_APP_DISCOUNT_CODE} — your 5% off code` : `${SITE.shortName} app installed`, {
-          description: PWA_DISCOUNT_ENABLED
-            ? `Use ${PWA_APP_DISCOUNT_CODE} at checkout for 5% off every order.`
+        toast.success(rewardEnabled ? `${rewardCode} — your ${rewardPct}% off code` : `${SITE.shortName} app installed`, {
+          description: rewardEnabled
+            ? `Use ${rewardCode} at checkout for ${rewardPct}% off every order.`
             : "Faster access, instant drop alerts and order tracking.",
           duration: 8000,
         });
@@ -235,9 +236,10 @@ export function PwaInstallPrompt() {
           <p className="text-sm font-bold">
             {onSuccess ? (
               <>Track this order in the {SITE.shortName} app</>
-            ) : PWA_DISCOUNT_ENABLED ? (
+            ) : rewardEnabled ? (
               <>
-                Get the {SITE.shortName} app — save <span className="text-primary">5% on every order</span>
+                Get the {SITE.shortName} app — save{" "}
+                <span className="text-primary">{rewardPct}% on every order</span>
               </>
             ) : (
               <>
@@ -249,16 +251,16 @@ export function PwaInstallPrompt() {
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
               You&rsquo;re in an in-app browser — tap <span className="font-bold">•••</span> and choose{" "}
               <span className="font-semibold">&ldquo;Open in Safari&rdquo;</span>, then add {SITE.shortName} to your
-              Home Screen{PWA_DISCOUNT_ENABLED ? " for 5% off every order" : " for faster access"}.
+              Home Screen{rewardEnabled ? ` for ${rewardPct}% off every order` : " for faster access"}.
             </p>
           ) : mode === "ios" ? (
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
               Add it to your Home Screen in 3 taps.
-              {PWA_DISCOUNT_ENABLED ? <> We&rsquo;ll show you your code after install.</> : null}
+              {rewardEnabled ? <> We&rsquo;ll show you your code after install.</> : null}
             </p>
           ) : (
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              {PWA_DISCOUNT_ENABLED
+              {rewardEnabled
                 ? "One-tap install, instant drop alerts, and an app-only coupon after you’re in."
                 : "One-tap install, instant drop alerts and faster checkout."}
             </p>

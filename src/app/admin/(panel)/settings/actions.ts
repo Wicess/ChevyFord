@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/auth";
 import { saveShippingRates, SETTINGS_TAG, type ShippingRates } from "@/lib/store-settings";
+import { savePwaReward } from "@/lib/pwa-reward.server";
 
 function dollars(v: FormDataEntryValue | null, fallback: number): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -20,4 +21,12 @@ export async function saveShippingAction(formData: FormData) {
   await saveShippingRates(rates);
   revalidatePath("/admin/settings");
   revalidateTag(SETTINGS_TAG);
+}
+
+export async function savePwaRewardAction(formData: FormData) {
+  await requireAdmin();
+  const enabled = formData.get("pwa_reward_enabled") === "on";
+  const pct = Number(String(formData.get("pwa_reward_pct") ?? "").replace(/[^0-9.]/g, ""));
+  await savePwaReward({ enabled, pct });
+  revalidatePath("/admin/settings");
 }

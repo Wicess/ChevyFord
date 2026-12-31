@@ -18,11 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { usePwaStore } from "@/stores/pwa-store";
-import {
-  PWA_APP_DISCOUNT_CODE,
-  PWA_APP_DISCOUNT_LABEL,
-  PWA_DISCOUNT_ENABLED,
-} from "@/lib/pwa-reward";
+import { useDiscountRates } from "@/hooks/use-discount-rates";
 import { SITE } from "@/lib/constants";
 
 /**
@@ -76,6 +72,7 @@ export function IosInstallGuide() {
   const open = usePwaStore((s) => s.iosGuideOpen);
   const close = usePwaStore((s) => s.closeIosGuide);
   const isInApp = usePwaStore((s) => s.isInApp);
+  const { enabled: rewardEnabled, pct: rewardPct, code: rewardCode } = useDiscountRates();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -95,9 +92,9 @@ export function IosInstallGuide() {
 
   async function copyCode() {
     try {
-      await navigator.clipboard.writeText(PWA_APP_DISCOUNT_CODE);
+      await navigator.clipboard.writeText(rewardCode);
       setCopied(true);
-      toast.success(`Copied ${PWA_APP_DISCOUNT_CODE}`);
+      toast.success(`Copied ${rewardCode}`);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
       toast.error("Couldn't copy — long-press the code to copy manually.");
@@ -124,7 +121,7 @@ export function IosInstallGuide() {
             </p>
             <h2 className="mt-1 text-xl font-extrabold tracking-tight">
               Get the {SITE.shortName} app
-              {PWA_DISCOUNT_ENABLED ? " — save 5%" : ""}
+              {rewardEnabled ? ` — save ${rewardPct}%` : ""}
             </h2>
           </div>
           <button
@@ -137,7 +134,7 @@ export function IosInstallGuide() {
           </button>
         </div>
 
-        {PWA_DISCOUNT_ENABLED && (
+        {rewardEnabled && (
           <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-primary">
               <Tag className="size-3.5" /> Your reward
@@ -149,14 +146,14 @@ export function IosInstallGuide() {
                 onClick={copyCode}
                 className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[13px] font-bold tracking-wider transition-colors hover:bg-muted"
               >
-                {PWA_APP_DISCOUNT_CODE}
+                {rewardCode}
                 {copied ? (
                   <Check className="size-3 text-emerald-500" />
                 ) : (
                   <Copy className="size-3 text-muted-foreground" />
                 )}
               </button>{" "}
-              at checkout for {PWA_APP_DISCOUNT_LABEL}.
+              at checkout for {rewardPct}% off every order.
             </p>
             <p className="mt-1.5 text-[11px] text-muted-foreground">
               Plus: instant restock &amp; drop alerts, and one-tap order tracking.
