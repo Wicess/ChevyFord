@@ -97,7 +97,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
         title={part.name}
         subtitle={`/parts/${part.slug}`}
         action={
-          <Link href="/admin/parts" className="text-sm text-accent hover:underline">
+          <Link href="/admin/parts" className="text-sm text-primary hover:underline">
             ← Catalog
           </Link>
         }
@@ -195,7 +195,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
         </form>
         {content ? (
           <details>
-            <summary className="cursor-pointer text-sm text-accent">Owner edit (summary and FAQs)</summary>
+            <summary className="cursor-pointer text-sm text-primary">Owner edit (summary and FAQs)</summary>
             <form action={saveOwnerContentAction} className="mt-3 space-y-3">
               <input type="hidden" name="id" value={part.id} />
               <Textarea id="oc-summary" name="summary" label="Summary" defaultValue={content.summary} rows={3} />

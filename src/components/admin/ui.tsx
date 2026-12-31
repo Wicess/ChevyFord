@@ -47,7 +47,7 @@ export function StatCard({
       <p
         className={cn(
           "mt-1 font-display text-2xl tabular-nums",
-          accent ? "text-accent" : "text-foreground",
+          accent ? "text-primary" : "text-foreground",
         )}
       >
         {value}

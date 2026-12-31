@@ -87,7 +87,7 @@ export default async function AdminDashboard() {
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-lg uppercase tracking-wide">Recent orders</h2>
-          <Link href="/admin/orders" className="text-sm text-accent hover:underline">
+          <Link href="/admin/orders" className="text-sm text-primary hover:underline">
             View all →
           </Link>
         </div>
@@ -114,7 +114,7 @@ export default async function AdminDashboard() {
                     <td className="px-4 py-2.5">
                       <Link
                         href={`/admin/orders/${o.number}`}
-                        className="font-medium text-accent hover:underline"
+                        className="font-medium text-primary hover:underline"
                       >
                         {o.number}
                       </Link>

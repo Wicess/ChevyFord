@@ -67,7 +67,7 @@ export default async function AnnouncementsPage({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link href={`/admin/announcements/${a.id}/edit`} className="font-medium text-accent hover:underline">
+                      <Link href={`/admin/announcements/${a.id}/edit`} className="font-medium text-primary hover:underline">
                         {a.title}
                       </Link>
                       {a.published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Draft</Badge>}
@@ -77,7 +77,7 @@ export default async function AnnouncementsPage({
                         </Badge>
                       ) : null}
                       {a.pushed ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-accent">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">
                           <Send className="h-3 w-3" /> Pushed
                         </span>
                       ) : null}

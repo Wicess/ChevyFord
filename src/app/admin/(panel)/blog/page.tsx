@@ -36,7 +36,7 @@ export default async function BlogAdminPage() {
           {posts.map((p) => (
             <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <Link href={`/admin/blog/${p.id}`} className="font-medium text-accent hover:underline">
+                <Link href={`/admin/blog/${p.id}`} className="font-medium text-primary hover:underline">
                   {p.title}
                 </Link>
                 <p className="truncate text-xs text-muted-foreground">/blog/{p.slug}</p>

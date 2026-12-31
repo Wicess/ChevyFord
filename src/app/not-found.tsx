@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <div className="container flex min-h-[60dvh] flex-col items-center justify-center py-16 text-center">
-      <p className="font-display text-6xl font-bold uppercase tracking-wide text-accent">404</p>
+      <p className="font-display text-6xl font-bold uppercase tracking-wide text-primary">404</p>
       <h1 className="mt-4 font-display text-2xl font-bold uppercase tracking-wide">
         Part not found
       </h1>
@@ -21,8 +21,8 @@ export default function NotFound() {
         </Button>
       </div>
       <p className="mt-6 text-sm text-muted-foreground">
-        Or <Link href="/" className="text-accent hover:underline">go home</Link> ·{" "}
-        <Link href="/search" className="text-accent hover:underline">search parts</Link>
+        Or <Link href="/" className="text-primary hover:underline">go home</Link> ·{" "}
+        <Link href="/search" className="text-primary hover:underline">search parts</Link>
       </p>
     </div>
   );

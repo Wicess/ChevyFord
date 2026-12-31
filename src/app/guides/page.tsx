@@ -39,7 +39,7 @@ function GenGrid({
           >
             <p className="font-display text-base font-bold uppercase">{g.label}</p>
             <p className="text-xs text-muted-foreground">{g.years}</p>
-            <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent">
+            <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
               {g.count} parts <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
             </p>
           </Link>
@@ -87,7 +87,7 @@ export default async function GuidesPage() {
                 href={`/blog/${p.slug}`}
                 className="group rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent/40"
               >
-                <p className="font-display text-base font-bold leading-snug group-hover:text-accent">
+                <p className="font-display text-base font-bold leading-snug group-hover:text-primary">
                   {p.title}
                 </p>
                 {p.excerpt ? (

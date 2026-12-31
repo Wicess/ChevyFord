@@ -173,7 +173,7 @@ export default async function PartsPage({
               {parts.map((p) => (
                 <tr key={p.id} className="hover:bg-muted/30">
                   <td className="px-4 py-2.5">
-                    <Link href={`/admin/parts/${p.id}/edit`} className="font-medium text-accent hover:underline">
+                    <Link href={`/admin/parts/${p.id}/edit`} className="font-medium text-primary hover:underline">
                       {p.name}
                     </Link>
                     {p.sku ? <div className="text-xs text-muted-foreground">{p.sku}</div> : null}
@@ -197,7 +197,7 @@ export default async function PartsPage({
                       {p.active ? "active" : "draft"}
                     </span>
                     {p.featured ? (
-                      <span className="ml-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-accent">
+                      <span className="ml-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-primary">
                         featured
                       </span>
                     ) : null}

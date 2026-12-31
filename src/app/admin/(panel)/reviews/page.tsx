@@ -13,7 +13,7 @@ function Stars({ n }: { n: number }) {
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
-          className={i <= n ? "h-4 w-4 fill-accent text-accent" : "h-4 w-4 text-muted-foreground/40"}
+          className={i <= n ? "h-4 w-4 fill-amber-400 text-amber-400" : "h-4 w-4 text-muted-foreground/40"}
         />
       ))}
     </span>

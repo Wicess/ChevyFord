@@ -100,7 +100,7 @@ export function AdminShell({ areas, isSuperAdmin, user, children }: AdminShellPr
     <div className="flex h-full flex-col">
       <div className="px-3 py-4">
         <Link href="/admin" className="font-display text-lg uppercase tracking-wide">
-          AMP <span className="text-accent">Admin</span>
+          AMP <span className="text-primary">Admin</span>
         </Link>
       </div>
       <div className="flex-1 overflow-y-auto px-2">
@@ -140,7 +140,7 @@ export function AdminShell({ areas, isSuperAdmin, user, children }: AdminShellPr
             </SheetContent>
           </Sheet>
           <span className="font-display text-base uppercase tracking-wide">
-            AMP <span className="text-accent">Admin</span>
+            AMP <span className="text-primary">Admin</span>
           </span>
         </header>
 

@@ -3,6 +3,7 @@ import { Inter, Oswald, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { SITE, SITE_URL, IMAGE_ORIGIN } from "@/lib/constants";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeColorSync } from "@/components/theme-color-sync";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { Header } from "@/components/layout/header";
@@ -98,10 +99,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0c0e" },
-  ],
+  // SSR default matches the default theme (dark canvas). ThemeColorSync updates
+  // this at runtime to follow the user's actual chosen theme, so the mobile
+  // status bar / browser chrome always matches the page.
+  themeColor: "#0a0b0d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -124,6 +125,7 @@ export default async function RootLayout({
       <body className={`${sans.variable} ${display.variable} ${mono.variable} font-sans`}>
         <JsonLd data={graph(organizationSchema(), websiteSchema())} />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+          <ThemeColorSync />
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"

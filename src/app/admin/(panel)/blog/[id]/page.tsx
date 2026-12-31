@@ -51,7 +51,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         title="Edit post"
         subtitle={`/blog/${post.slug}`}
         action={
-          <Link href="/admin/blog" className="text-sm text-accent hover:underline">
+          <Link href="/admin/blog" className="text-sm text-primary hover:underline">
             ← All posts
           </Link>
         }
@@ -115,7 +115,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         <div className="flex items-center justify-between">
           <Button type="submit">Save post</Button>
           {post.published ? (
-            <Link href={`/blog/${post.slug}`} className="text-sm text-accent hover:underline" target="_blank">
+            <Link href={`/blog/${post.slug}`} className="text-sm text-primary hover:underline" target="_blank">
               View live →
             </Link>
           ) : null}

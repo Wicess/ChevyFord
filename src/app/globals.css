@@ -11,63 +11,67 @@
  */
 @layer base {
   :root {
-    /* Soft grey "canvas" so white section-cards float on it (premium
-       sectioned-card organisation — see DESIGN refs). */
-    --background: 220 16% 95%;
-    --foreground: 222 47% 11%;
+    /* Classic "showroom" light theme — a cool graphite-neutral canvas (brushed
+       steel, not blue, not cream) so white cards read as chrome panels floating
+       on it. Chroma is kept low on every neutral; the ONLY saturated colour is
+       the torch-red primary. Brand lanes are deep/restrained, not toy-bright. */
+    --background: 220 13% 93%;
+    --foreground: 220 18% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 220 18% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 220 18% 14%;
 
     --primary: 350 84% 43%; /* deep torch red (#c8102e) — muscular, not pink */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 214 32% 95%;
-    --secondary-foreground: 222 40% 16%;
+    --secondary: 220 14% 95%;
+    --secondary-foreground: 220 20% 20%;
 
-    --muted: 214 30% 95%;
-    --muted-foreground: 215 16% 42%;
+    --muted: 220 14% 95%;
+    --muted-foreground: 220 9% 40%;
 
-    --accent: 214 95% 96%;
-    --accent-foreground: 214 70% 26%;
+    /* Accent is a neutral chrome tint (used for hover surfaces), NOT blue. */
+    --accent: 220 15% 92%;
+    --accent-foreground: 220 22% 22%;
 
     --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 24% 89%;
-    --input: 214 24% 89%;
+    --border: 220 13% 87%;
+    --input: 220 13% 87%;
     --ring: 351 80% 50%;
 
-    /* Brand lanes (HSL triplets; consumed as hsl(var(--chevy))). */
-    --chevy: 36 92% 48%; /* warm amber-gold */
-    --chevy-foreground: 30 60% 18%;
-    --ford: 214 88% 48%; /* cool blue */
+    /* Brand lanes (HSL triplets; consumed as hsl(var(--chevy))). Deep &
+       restrained so a badge reads as heritage metal, not a highlighter. */
+    --chevy: 38 66% 42%; /* bronzed gold */
+    --chevy-foreground: 0 0% 100%;
+    --ford: 216 62% 38%; /* classic deep blue */
     --ford-foreground: 0 0% 100%;
 
     --radius: 0.75rem;
 
     /* ── "Chrome palette" — drives the home/header/footer cinematic surfaces.
-       These LIGHT values are the premium light theme; the .dark values below
+       These LIGHT values are the classic light theme; the .dark values below
        are the EXACT hex the design hardcoded before, so dark is unchanged.
        Full colours (with alpha) so opacity-baked whites/blacks flip cleanly. */
-    --c-bg: #f3f4f7;          /* page base (was #0a0b0d) */
-    --c-bg-2: #e9ebef;        /* recessed band (was #0b0c0f / #060708) */
-    --c-panel: #ffffff;       /* raised panel / card (was #0e1116) */
-    --c-panel-2: #f6f7f9;     /* card gradient top (was #16191f) */
-    --c-panel-3: #e9ecf1;     /* card gradient bottom (was #0d0f13) */
-    --c-ink: #15181d;         /* primary text (was #fff) */
-    --c-ink-2: rgba(21,24,29,0.66);  /* secondary (was white/70) */
-    --c-ink-3: rgba(21,24,29,0.46);  /* faint (was white/45) */
-    --c-line: rgba(12,15,20,0.12);   /* border (was white/10) */
-    --c-line-2: rgba(12,15,20,0.07); /* soft border (was white/[0.06-0.08]) */
-    --c-fill: rgba(12,15,20,0.04);   /* subtle fill (was white/5) */
-    --c-fill-2: rgba(12,15,20,0.08); /* hover fill (was white/10) */
-    --c-weave: rgba(12,15,20,0.05);  /* carbon-weave dots */
-    --outline-stroke: hsl(220 14% 24% / 0.30); /* ghost-outline marquee words */
-    --c-bg-85: rgba(243,244,247,0.85);   /* bg at 85% — overlay over imagery */
+    --c-bg: #e9ebef;          /* page base — brushed graphite-neutral */
+    --c-bg-2: #e0e3e8;        /* recessed band */
+    --c-panel: #ffffff;       /* raised panel / card */
+    --c-panel-2: #f7f8fa;     /* card gradient top */
+    --c-panel-3: #e7eaef;     /* card gradient bottom */
+    --c-ink: #171a1f;         /* primary text — deep graphite */
+    --c-ink-2: rgba(23,26,31,0.64);  /* secondary */
+    --c-ink-3: rgba(23,26,31,0.44);  /* faint */
+    --c-line: rgba(14,17,22,0.12);   /* border */
+    --c-line-2: rgba(14,17,22,0.07); /* soft border */
+    --c-fill: rgba(14,17,22,0.04);   /* subtle fill */
+    --c-fill-2: rgba(14,17,22,0.08); /* hover fill */
+    --c-weave: rgba(14,17,22,0.05);  /* carbon-weave dots */
+    --outline-stroke: hsl(220 14% 24% / 0.28); /* ghost-outline marquee words */
+    --c-bg-85: rgba(233,235,239,0.85);   /* bg at 85% — overlay over imagery */
     --c-panel-92: rgba(255,255,255,0.92);/* panel at 92% — translucent cards */
   }
 
@@ -132,9 +136,9 @@
   }
   html {
     scroll-behavior: smooth;
-    /* Firefox: steel thumb on a carbon track. */
+    /* Firefox: steel thumb on a track that matches the active theme's canvas. */
     scrollbar-width: thin;
-    scrollbar-color: hsl(220 9% 58%) #0e1013;
+    scrollbar-color: hsl(220 9% 58%) var(--c-bg-2);
   }
   body {
     @apply bg-background text-foreground;
@@ -149,18 +153,18 @@
     height: 13px;
   }
   ::-webkit-scrollbar-track {
-    background: #0e1013;
+    background: var(--c-bg-2);
   }
   ::-webkit-scrollbar-thumb {
     background: linear-gradient(180deg, hsl(220 10% 64%), hsl(220 12% 40%));
     border-radius: 9999px;
-    border: 3px solid #0e1013;
+    border: 3px solid var(--c-bg-2);
     background-clip: padding-box;
     transition: background 0.2s ease;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: linear-gradient(180deg, hsl(var(--primary)), hsl(350 84% 34%));
-    border: 3px solid #0e1013;
+    border: 3px solid var(--c-bg-2);
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-corner {

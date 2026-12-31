@@ -41,8 +41,8 @@ export default async function AnalyticsPage() {
         subtitle="Last 7 days. Human page views, bot traffic filtered out."
         action={
           <div className="flex gap-3 text-sm">
-            <Link href="/admin/visitors" className="text-accent hover:underline">Visitors →</Link>
-            <Link href="/admin/customers" className="text-accent hover:underline">Customers →</Link>
+            <Link href="/admin/visitors" className="text-primary hover:underline">Visitors →</Link>
+            <Link href="/admin/customers" className="text-primary hover:underline">Customers →</Link>
           </div>
         }
       />

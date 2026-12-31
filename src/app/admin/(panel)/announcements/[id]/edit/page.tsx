@@ -35,7 +35,7 @@ export default async function EditAnnouncementPage({
         title="Edit announcement"
         subtitle={a.published ? "Published — live on the storefront." : "Draft — not shown yet."}
         action={
-          <Link href="/admin/announcements" className="text-sm text-accent hover:underline">
+          <Link href="/admin/announcements" className="text-sm text-primary hover:underline">
             ← Announcements
           </Link>
         }

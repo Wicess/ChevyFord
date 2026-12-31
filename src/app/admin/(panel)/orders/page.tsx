@@ -94,7 +94,7 @@ export default async function OrdersPage({
                   <td className="px-4 py-2.5">
                     <Link
                       href={`/admin/orders/${o.number}`}
-                      className="font-medium text-accent hover:underline"
+                      className="font-medium text-primary hover:underline"
                     >
                       {o.number}
                     </Link>

@@ -34,7 +34,7 @@ export default async function ChatThreadPage({
         title={thread.name ?? thread.email ?? "Conversation"}
         subtitle={thread.email ?? undefined}
         action={
-          <Link href="/admin/chat" className="text-sm text-accent hover:underline">
+          <Link href="/admin/chat" className="text-sm text-primary hover:underline">
             ← Inbox
           </Link>
         }

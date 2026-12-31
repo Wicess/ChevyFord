@@ -97,7 +97,7 @@ export default async function AccountPage({
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Need help? Email{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent hover:underline">
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">
           {CONTACT_EMAIL}
         </a>{" "}
         or use the chat button.
@@ -153,7 +153,7 @@ async function Dashboard({
       {/* Saved vehicle */}
       {vehicle ? (
         <div className="mt-6 flex items-center gap-3 rounded-lg border border-border bg-card p-4">
-          <Car className="h-5 w-5 shrink-0 text-accent" />
+          <Car className="h-5 w-5 shrink-0 text-primary" />
           <div className="flex-1">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">Your garage</p>
             <p className="font-medium">
@@ -162,7 +162,7 @@ async function Dashboard({
           </div>
           <Link
             href={`/parts/${vehicle.make.toLowerCase()}/${vehicle.model.toLowerCase().replace(/\s+/g, "-")}`}
-            className="text-sm font-medium text-accent hover:underline"
+            className="text-sm font-medium text-primary hover:underline"
           >
             Shop parts
           </Link>
@@ -186,7 +186,7 @@ async function Dashboard({
                 <div>
                   <Link
                     href={`/orders/${o.number}`}
-                    className="font-mono text-sm font-semibold hover:text-accent hover:underline"
+                    className="font-mono text-sm font-semibold hover:text-primary hover:underline"
                   >
                     {o.number}
                   </Link>

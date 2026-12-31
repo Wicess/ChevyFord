@@ -20,7 +20,7 @@ export default async function NewAnnouncementPage({
         title="New announcement"
         subtitle="Shows as a storefront banner when published; optionally broadcast to push."
         action={
-          <Link href="/admin/announcements" className="text-sm text-accent hover:underline">
+          <Link href="/admin/announcements" className="text-sm text-primary hover:underline">
             ← Announcements
           </Link>
         }

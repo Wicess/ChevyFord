@@ -13,7 +13,7 @@ const META: Record<CartEventType, { label: string; icon: typeof Plus; className:
   REMOVE: { label: "Removed", icon: Minus, className: "text-amber-500" },
   QTY_CHANGE: { label: "Qty changed", icon: ShoppingBag, className: "text-muted-foreground" },
   CLEAR: { label: "Cleared cart", icon: X, className: "text-destructive" },
-  CHECKOUT_STARTED: { label: "Started checkout", icon: LogIn, className: "text-accent" },
+  CHECKOUT_STARTED: { label: "Started checkout", icon: LogIn, className: "text-primary" },
   CHECKOUT_ABANDONED: { label: "Abandoned", icon: X, className: "text-destructive" },
   CHECKOUT_COMPLETED: { label: "Completed order", icon: CheckCircle2, className: "text-emerald-500" },
 };

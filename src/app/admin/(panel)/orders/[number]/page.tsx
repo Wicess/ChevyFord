@@ -59,7 +59,7 @@ export default async function OrderDetailPage({
         title={`Order ${order.number}`}
         subtitle={order.createdAt.toLocaleString("en-US")}
         action={
-          <Link href="/admin/orders" className="text-sm text-accent hover:underline">
+          <Link href="/admin/orders" className="text-sm text-primary hover:underline">
             ← All orders
           </Link>
         }
