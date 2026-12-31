@@ -62,13 +62,16 @@ export default function ContactPage() {
         <div className="grid gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16">
           {/* ── Left: pitch + ways to reach us ── */}
           <div className="rise">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[color:var(--c-ink-3)]">
+            {/* Mobile drops the red kicker (looked AI-templated); kept on md+. */}
+            <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[color:var(--c-ink-3)] max-md:hidden">
               Talk to a specialist
             </p>
-            <h1 className="mt-4 font-display text-4xl font-bold uppercase leading-[0.92] tracking-[-0.02em] text-balance md:text-5xl">
+            <h1 className="mt-4 font-display text-4xl font-bold uppercase leading-[0.92] tracking-[-0.02em] text-balance max-md:text-center md:text-5xl">
               Get in <span className="chrome-text animate-sheen">touch.</span>
             </h1>
-            <p className="mt-5 max-w-md text-pretty text-base leading-relaxed text-[color:var(--c-ink-2)]">
+            {/* Mobile: centered torch wave under the (centered) title. */}
+            <span className="title-wave mt-5 md:hidden" aria-hidden />
+            <p className="mt-5 max-w-md text-pretty text-base leading-relaxed text-[color:var(--c-ink-2)] max-md:mx-auto max-md:text-justify">
               Questions about fitment, availability, or an order? Send a message and we&apos;ll get
               right back to you — or email{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-primary hover:underline">
@@ -78,7 +81,7 @@ export default function ContactPage() {
             </p>
 
             <div className="mt-8 space-y-3">
-              {METHODS.map(({ icon: Icon, title, value, href, note }) => {
+              {METHODS.map(({ icon: Icon, title, value, href, note }, i) => {
                 const inner = (
                   <>
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
@@ -94,20 +97,27 @@ export default function ContactPage() {
                   </>
                 );
                 const cls =
-                  "flex items-center gap-4 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel)] p-4 transition-colors hover:border-primary/40";
+                  "flex items-center gap-4 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel)] p-4 transition-colors hover:border-primary/40 max-md:opacity-0 max-md:animate-fade-in max-md:active:scale-[0.98]";
+                // Mobile-only staggered entrance (opacity-0 base prevents the
+                // pre-delay flash; fade-in's `forwards` leaves it visible, and
+                // under reduced-motion it completes instantly). Desktop: inert.
+                const style = { animationDelay: `${i * 90}ms` };
                 return href ? (
-                  <a key={title} href={href} className={cls}>
+                  <a key={title} href={href} className={cls} style={style}>
                     {inner}
                   </a>
                 ) : (
-                  <div key={title} className={cls}>
+                  <div key={title} className={cls} style={style}>
                     {inner}
                   </div>
                 );
               })}
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <div
+              className="mt-6 flex flex-wrap gap-2.5 max-md:justify-center max-md:opacity-0 max-md:animate-fade-in"
+              style={{ animationDelay: "320ms" }}
+            >
               {TRUST.map(({ icon: Icon, label }) => (
                 <span
                   key={label}

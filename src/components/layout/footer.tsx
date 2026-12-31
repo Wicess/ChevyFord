@@ -10,6 +10,10 @@ import { RAIL_LOGO, railLabel, type RailKey } from "@/lib/payment-rails";
 import { getSocialLinks } from "@/lib/social-links.server";
 import { SOCIAL_KEYS, SOCIAL_META, socialHref } from "@/lib/social-links";
 import { SocialIcon } from "@/components/layout/social-icons";
+import { Reveal } from "@/components/motion/reveal";
+
+// Year range from a generation link's detail ("2020–present · 5 parts" → "2020–present").
+const genYears = (detail?: string) => detail?.split("·")[0]?.trim() ?? "";
 
 const COLUMNS: { heading: string; links: readonly { label: string; href: string }[] }[] = [
   { heading: "Shop", links: FOOTER_LINKS.shop },
@@ -90,9 +94,9 @@ export async function Footer() {
       />
 
       <div className="container relative z-10 pt-16 pb-28 lg:pb-16">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          {/* Brand blurb + trust row */}
-          <div>
+        <Reveal className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          {/* Brand blurb + trust row — centered as one block on mobile */}
+          <div className="max-md:flex max-md:flex-col max-md:items-center max-md:text-center">
             {/* Chrome stacked wordmark sits on a dark plate in light mode so it stays legible */}
             <Link
               href="/"
@@ -115,7 +119,7 @@ export async function Footer() {
               {TRUST.map((t) => (
                 <li
                   key={t.label}
-                  className="flex items-center gap-2.5 text-xs text-neutral-600 dark:text-brand-chrome/70"
+                  className="flex items-center gap-2.5 text-xs text-neutral-600 max-md:justify-center dark:text-brand-chrome/70"
                 >
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/12 text-primary ring-1 ring-inset ring-primary/20">
                     <t.icon className="h-3.5 w-3.5" strokeWidth={1.9} />
@@ -129,37 +133,47 @@ export async function Footer() {
             </div>
           </div>
 
-          {COLUMNS.map((col) => (
-            <nav key={col.heading} aria-label={col.heading}>
-              <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
-                {col.heading}
-              </h2>
-              <span className="mt-3 block h-px w-8 bg-primary/40" aria-hidden />
-              <ul className="mt-4 space-y-2.5">
-                {col.links.map((lnk) => (
-                  <li key={lnk.href}>
-                    <Link
-                      href={lnk.href}
-                      className="group/link inline-flex items-center text-sm text-neutral-600 transition-colors hover:text-neutral-900 dark:text-brand-chrome/70 dark:hover:text-brand-silver"
-                    >
-                      <span className="mr-0 h-px w-0 bg-primary transition-all duration-300 ease-smooth group-hover/link:mr-2 group-hover/link:w-4" />
-                      {lnk.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </div>
+          {/* On mobile these three become a balanced 2-col index (Legal centred
+              across the base). md:contents dissolves the wrapper so desktop keeps
+              the original 4-column grid exactly. */}
+          <div className="max-md:grid max-md:grid-cols-2 max-md:gap-x-6 max-md:gap-y-9 max-md:[&>*:last-child]:col-span-2 md:contents">
+            {COLUMNS.map((col) => (
+              <nav key={col.heading} aria-label={col.heading} className="max-md:text-center">
+                <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
+                  {col.heading}
+                </h2>
+                <span className="mt-3 block h-px w-8 bg-primary/40 max-md:mx-auto" aria-hidden />
+                <ul className="mt-4 space-y-2.5 max-md:text-center">
+                  {col.links.map((lnk) => (
+                    <li key={lnk.href}>
+                      <Link
+                        href={lnk.href}
+                        className="group/link inline-flex items-center text-sm text-neutral-600 transition-colors hover:text-neutral-900 dark:text-brand-chrome/70 dark:hover:text-brand-silver"
+                      >
+                        <span className="mr-0 h-px w-0 bg-primary transition-all duration-300 ease-smooth group-hover/link:mr-2 group-hover/link:w-4" />
+                        {lnk.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+        </Reveal>
 
         {/* Shop by generation — the enthusiast search surface, linked site-wide. */}
         {genMarques.length > 0 && (
-          <div className="mt-12 border-t border-black/10 pt-8 dark:border-white/10">
-            <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
+          <Reveal
+            delay={60}
+            className="mt-12 border-t border-black/10 pt-8 dark:border-white/10"
+          >
+            <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 max-md:text-center dark:text-brand-chrome">
               Shop by generation
             </h2>
-            <span className="mt-3 block h-px w-8 bg-primary/40" aria-hidden />
-            <div className="mt-5 grid gap-6 sm:grid-cols-2">
+            <span className="mt-3 block h-px w-8 bg-primary/40 max-md:mx-auto" aria-hidden />
+
+            {/* Desktop (md+): the original pill index — unchanged. */}
+            <div className="mt-5 hidden gap-6 sm:grid-cols-2 md:grid">
               {genMarques.map((g) => (
                 <nav key={g.marque} aria-label={`${g.marque} by generation`}>
                   <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-500 dark:text-brand-chrome/60">
@@ -180,19 +194,53 @@ export async function Footer() {
                 </nav>
               ))}
             </div>
-          </div>
+
+            {/* Mobile: a classic editorial index — marque heading over
+                hairline-ruled rows (generation name · year range). */}
+            <div className="mt-7 space-y-8 md:hidden">
+              {genMarques.map((g) => (
+                <nav key={g.marque} aria-label={`${g.marque} by generation`}>
+                  <p className="text-center text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-500 dark:text-brand-chrome/60">
+                    {g.marque}
+                  </p>
+                  <ul className="mt-3 divide-y divide-black/[0.07] border-y border-black/[0.07] dark:divide-white/[0.07] dark:border-white/[0.07]">
+                    {g.items.map((it) => (
+                      <li key={it.href}>
+                        <Link
+                          href={it.href}
+                          className="group flex items-baseline justify-between gap-4 py-2.5 text-sm text-neutral-700 transition-colors hover:text-primary active:scale-[0.99] dark:text-brand-chrome/85 dark:hover:text-primary"
+                        >
+                          <span className="font-display font-medium tracking-wide">
+                            {chipLabel(it)}
+                          </span>
+                          {genYears(it.detail) && (
+                            <span className="shrink-0 font-mono text-[11px] tracking-wide text-neutral-400 transition-colors group-hover:text-primary/80 dark:text-brand-chrome/45">
+                              {genYears(it.detail)}
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ))}
+            </div>
+          </Reveal>
         )}
 
         {/* Accepted payments + social — each only renders once the owner sets it. */}
         {(acceptedRails.length > 0 || socialItems.length > 0) && (
-          <div className="mt-12 flex flex-col gap-8 border-t border-black/10 pt-8 dark:border-white/10 sm:flex-row sm:items-start sm:justify-between">
+          <Reveal
+            delay={100}
+            className="mt-12 flex flex-col gap-8 border-t border-black/10 pt-8 dark:border-white/10 max-md:items-center md:flex-row md:items-start md:justify-between"
+          >
             {acceptedRails.length > 0 && (
-              <div>
-                <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
+              <div className="max-md:text-center">
+                <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 max-md:text-center dark:text-brand-chrome">
                   We accept
                 </h2>
-                <span className="mt-3 block h-px w-8 bg-primary/40" aria-hidden />
-                <ul className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="mt-3 block h-px w-8 bg-primary/40 max-md:mx-auto" aria-hidden />
+                <ul className="mt-4 flex flex-wrap items-center gap-2 max-md:justify-center">
                   {acceptedRails.map((r) => (
                     <li key={r.key}>
                       {r.logo ? (
@@ -224,12 +272,12 @@ export async function Footer() {
             )}
 
             {socialItems.length > 0 && (
-              <div className="sm:text-right">
-                <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 dark:text-brand-chrome">
+              <div className="max-md:text-center md:text-right">
+                <h2 className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 max-md:text-center dark:text-brand-chrome">
                   Follow us
                 </h2>
-                <span className="mt-3 block h-px w-8 bg-primary/40 sm:ml-auto" aria-hidden />
-                <ul className="mt-4 flex flex-wrap items-center gap-2.5 sm:justify-end">
+                <span className="mt-3 block h-px w-8 bg-primary/40 max-md:mx-auto md:ml-auto" aria-hidden />
+                <ul className="mt-4 flex flex-wrap items-center gap-2.5 max-md:justify-center md:justify-end">
                   {socialItems.map((s) => (
                     <li key={s.key}>
                       <a
@@ -247,33 +295,36 @@ export async function Footer() {
                 </ul>
               </div>
             )}
-          </div>
+          </Reveal>
         )}
 
-        {/* Trademark / non-affiliation disclaimer */}
-        <p className="mt-14 border-t border-black/10 pt-6 text-xs leading-relaxed text-neutral-500 dark:border-white/10 dark:text-brand-chrome/55">
-          {TRADEMARK_DISCLAIMER}
-        </p>
-
-        {/* Copyright + developer credit */}
-        <div className="mt-6 flex flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <p className="text-xs text-neutral-500 dark:text-brand-chrome/55">
-            © {year} {SITE.name}. All rights reserved.
+        <Reveal delay={60}>
+          {/* Trademark / non-affiliation disclaimer */}
+          <p className="mt-14 border-t border-black/10 pt-6 text-xs leading-relaxed text-neutral-500 max-md:text-justify dark:border-white/10 dark:text-brand-chrome/55">
+            {TRADEMARK_DISCLAIMER}
           </p>
 
-          <a
-            href="mailto:kenj52974@gmail.com"
-            aria-label="Contact the developer, W!CE"
-            className="group inline-flex items-baseline gap-2 self-start sm:self-auto"
-          >
-            <span className="text-[10px] font-medium uppercase tracking-[0.4em] text-neutral-500/70 transition-opacity duration-300 group-hover:text-neutral-700 dark:text-brand-silver/30 dark:group-hover:text-brand-silver/60">
-              Developed by
-            </span>
-            <span className="chrome-text animate-sheen font-display text-lg font-bold tracking-wide">
-              W!CE
-            </span>
-          </a>
-        </div>
+          {/* Copyright + developer credit (credit stays left on mobile per the
+              standing W!CE placement rule) */}
+          <div className="mt-6 flex flex-col-reverse items-start justify-between gap-4 md:flex-row md:items-center">
+            <p className="text-xs text-neutral-500 dark:text-brand-chrome/55">
+              © {year} {SITE.name}. All rights reserved.
+            </p>
+
+            <a
+              href="mailto:kenj52974@gmail.com"
+              aria-label="Contact the developer, W!CE"
+              className="group inline-flex items-baseline gap-2 self-start md:self-auto"
+            >
+              <span className="text-[10px] font-medium uppercase tracking-[0.4em] text-neutral-500/70 transition-opacity duration-300 group-hover:text-neutral-700 dark:text-brand-silver/30 dark:group-hover:text-brand-silver/60">
+                Developed by
+              </span>
+              <span className="chrome-text animate-sheen font-display text-lg font-bold tracking-wide">
+                W!CE
+              </span>
+            </a>
+          </div>
+        </Reveal>
       </div>
     </footer>
   );

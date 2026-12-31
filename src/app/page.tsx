@@ -80,35 +80,36 @@ export default async function HomePage() {
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[var(--c-bg)] to-transparent" />
 
         <div className="mx-auto flex w-full max-w-xl flex-col items-center">
-          {/* Logo — centered, smaller (tilt + idle float) */}
+          {/* Logo — centered, larger on mobile (tilt + idle float) */}
           <div className="rise flex justify-center">
-            <Logo3D className="w-[72px] md:w-[120px] lg:w-[144px]" />
+            <Logo3D className="w-[122px] md:w-[120px] lg:w-[144px]" />
           </div>
 
-          {/* Headline — directly below the emblem */}
-          <h1 className="rise mt-2 font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance [animation-delay:120ms] md:mt-5">
-            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] text-[var(--c-ink)]">Built to</span>
-            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)]">
+          {/* Headline — directly below the emblem (noticeably larger on mobile) */}
+          <h1 className="rise mt-3 font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance [animation-delay:120ms] md:mt-5">
+            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] max-md:text-[clamp(2.7rem,11.5vw,3.9rem)] text-[var(--c-ink)]">Built to</span>
+            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] max-md:text-[clamp(2.7rem,11.5vw,3.9rem)]">
               <span className="chrome-text animate-sheen">outlast</span>{" "}
               <span className="text-primary">the road.</span>
             </span>
           </h1>
 
-          {/* Subtext — concise so the finder stays above the fold on mobile */}
-          <p className="rise mt-2 max-w-xs text-pretty text-[13px] leading-snug text-[var(--c-ink-2)] [animation-delay:220ms] md:mt-4 md:max-w-md md:text-base md:leading-relaxed">
+          {/* Subtext — larger & more readable on mobile now the finder is hidden */}
+          <p className="rise mt-3 max-w-sm text-pretty text-[15px] leading-relaxed text-[var(--c-ink-2)] [animation-delay:220ms] md:mt-4 md:max-w-md md:text-base md:leading-relaxed">
             Road-tested Chevrolet &amp; Ford parts, matched to your exact vehicle — shipped across all 50 states and worldwide.
           </p>
 
           {/* Two go-to-action buttons — full-width stacked on mobile, inline on wider */}
-          <div className="rise mt-3 flex w-full max-w-[320px] flex-col gap-2 [animation-delay:320ms] sm:max-w-none sm:flex-row sm:justify-center md:mt-6 md:gap-3">
+          <div className="rise mt-5 flex w-full max-w-[320px] flex-col gap-2.5 [animation-delay:320ms] sm:max-w-none sm:flex-row sm:justify-center md:mt-6 md:gap-3">
             <Cta href="#find" label="Find my vehicle" filled className="w-full justify-center sm:w-auto" />
             <Cta href="/parts" label="Browse the garage" className="w-full justify-center sm:w-auto" />
           </div>
 
-          {/* Fitment finder — back in the hero, directly below the logo/writing */}
+          {/* Fitment finder — kept in the DOM for the #find anchor, hidden on
+              mobile (surfaced via the hero CTA / finder page there) */}
           <div
             id="find"
-            className="rise mt-3.5 w-full max-w-[420px] scroll-mt-28 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-3.5 text-left shadow-soft-xl backdrop-blur-xl [animation-delay:420ms] md:mt-7 md:p-4"
+            className="rise mt-3.5 w-full max-w-[420px] scroll-mt-28 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-3.5 text-left shadow-soft-xl backdrop-blur-xl max-md:hidden [animation-delay:420ms] md:mt-7 md:p-4"
           >
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <p className="font-display text-sm font-bold uppercase tracking-tight text-[var(--c-ink)] md:text-base">
@@ -190,14 +191,15 @@ export default async function HomePage() {
         <section className="bg-[var(--c-bg-2)] py-12 text-[var(--c-ink)] md:py-20">
           <div className="container">
             <Reveal>
-              <div className="mb-7 flex flex-wrap md:mb-10 items-end justify-between gap-6">
-                <div>
-                  <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-primary">
+              <div className="mb-7 flex flex-wrap md:mb-10 items-end justify-between gap-6 max-md:flex-col max-md:items-center max-md:gap-4 max-md:text-center">
+                <div className="max-md:flex max-md:flex-col max-md:items-center">
+                  <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-primary max-md:hidden">
                     Fresh in the bay
                   </p>
-                  <h2 className="mt-2 font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-[var(--c-ink)]">
+                  <h2 className="mt-2 font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-[var(--c-ink)] max-md:mt-0">
                     Just landed
                   </h2>
+                  <span className="title-wave mt-4 md:hidden" aria-hidden />
                 </div>
                 <Link
                   href="/parts"
@@ -225,15 +227,16 @@ export default async function HomePage() {
       <section className="carbon-weave relative pt-8 pb-12 md:pt-12 md:pb-20">
         <div className="container">
           <Reveal>
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-5 md:mb-9">
-              <div>
-                <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-5 max-md:flex-col max-md:items-center max-md:gap-4 max-md:text-center md:mb-9">
+              <div className="max-md:flex max-md:flex-col max-md:items-center">
+                <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary max-md:hidden">
                   <span className="h-px w-8 bg-primary/60" />
                   Shop by category
                 </span>
-                <h2 className="mt-3 max-w-2xl font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance text-[var(--c-ink)]">
+                <h2 className="mt-3 max-w-2xl font-display text-[clamp(1.9rem,5vw,4rem)] font-bold uppercase leading-[0.9] tracking-tight text-balance text-[var(--c-ink)] max-md:mt-0">
                   Everything your <span className="text-primary">build</span> needs
                 </h2>
+                <span className="title-wave mt-4 md:hidden" aria-hidden />
               </div>
               <Link
                 href="/parts"
@@ -247,7 +250,48 @@ export default async function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid auto-rows-[190px] grid-cols-2 gap-3 md:gap-4 lg:auto-rows-[230px] lg:grid-cols-12">
+          {/* MOBILE: premium auto-scrolling (left→right) category carousel.
+              Cards are rendered twice inside the track for a seamless loop. */}
+          <Reveal className="md:hidden">
+            <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+              <div className="marquee-track marquee-track--ltr gap-3.5">
+                {[...tiles, ...tiles].map((t, i) => (
+                  <Link
+                    key={`${t.name}-${i}`}
+                    href={t.href}
+                    aria-hidden={i >= tiles.length}
+                    tabIndex={i >= tiles.length ? -1 : undefined}
+                    className="group relative block h-56 w-60 shrink-0 overflow-hidden rounded-2xl ring-1 ring-black/10 transition-transform duration-300 ease-smooth active:scale-[0.98] dark:ring-white/10"
+                  >
+                    <Image
+                      src={t.img}
+                      alt={t.label}
+                      fill
+                      sizes="240px"
+                      className="object-cover transition-transform duration-[900ms] ease-smooth group-active:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/5" />
+                    <span className="absolute left-4 top-3.5 font-display text-sm font-bold tabular-nums text-white/55">
+                      {String(t.idx).padStart(2, "0")}
+                    </span>
+                    <div className="absolute inset-x-0 bottom-0 p-4">
+                      <span className="mb-2.5 block h-0.5 w-9 rounded-full bg-primary" />
+                      <h3 className="font-display text-xl font-bold uppercase leading-tight text-white">
+                        {t.label}
+                      </h3>
+                      <p className="mt-1 text-xs text-white/65">
+                        {t.blurb}
+                        {t.count > 0 && <span className="text-white/40"> · {t.count} in stock</span>}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+
+          {/* DESKTOP: curated bento grid (unchanged) */}
+          <div className="hidden auto-rows-[190px] grid-cols-2 gap-3 md:grid md:gap-4 lg:auto-rows-[230px] lg:grid-cols-12">
             {tiles.map((t, i) => (
               <Reveal key={t.name} variant="zoom" delay={(i % 4) * 80} className={cn("group relative", t.span)}>
                 <Link href={t.href} className="relative block h-full overflow-hidden rounded-2xl ring-1 ring-black/10 transition-[ring-color] duration-300 hover:ring-primary/40 dark:ring-white/10">
@@ -295,15 +339,16 @@ export default async function HomePage() {
 
         <div className="container">
           <div className="grid gap-9 lg:grid-cols-[1.1fr_1.3fr] lg:items-center">
-            <Reveal variant="left">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+            <Reveal variant="left" className="max-md:text-center">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary max-md:hidden">
                 <span className="h-px w-8 bg-primary/60" />
                 The AMP standard
               </span>
-              <h2 className="mt-4 font-display text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-[var(--c-ink)]">
+              <h2 className="mt-4 font-display text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight text-balance text-[var(--c-ink)] max-md:mt-0">
                 A specialist,<br />not a warehouse
               </h2>
-              <p className="mt-5 max-w-md text-base leading-relaxed text-[var(--c-ink-2)]">
+              <span className="title-wave mt-4 md:hidden" aria-hidden />
+              <p className="mt-5 max-w-md text-base leading-relaxed text-[var(--c-ink-2)] max-md:mx-auto max-md:mt-5 max-md:text-justify">
                 Two marques, done right. Every part is inspected, road-tested where we can, and
                 matched to the exact year, make and model it fits — so you order once and bolt it
                 on. No cross-reference roulette.

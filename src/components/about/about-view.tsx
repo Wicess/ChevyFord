@@ -94,19 +94,20 @@ export function AboutView({
 
         <div className="container relative py-20 md:py-28 lg:py-32">
           <Reveal>
-            <p className="inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.34em] text-primary">
+            {/* Mobile drops the red kicker (looked AI-templated); kept on md+. */}
+            <p className="inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.34em] text-primary max-md:hidden">
               <span className="h-px w-7 bg-primary/70" />
               Who we are
             </p>
-            <h1 className="mt-5 max-w-3xl font-display text-[clamp(2.6rem,8vw,5.5rem)] font-bold uppercase leading-[0.92] tracking-tight [text-wrap:balance]">
+            <h1 className="mt-5 max-w-3xl font-display text-[clamp(2.6rem,8vw,5.5rem)] font-bold uppercase leading-[0.92] tracking-tight [text-wrap:balance] max-md:mx-auto max-md:text-center">
               <span className="chrome-text animate-sheen block">Know the car.</span>
               <span className="block text-primary">Nail the fit.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70 md:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70 max-md:mx-auto max-md:text-justify md:text-lg">
               {SITE.name} is an independent specialist in road-tested Chevrolet and Ford parts —
               built around getting the fitment right the first time.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3 max-md:justify-center">
               <Link
                 href="/#find"
                 className="group inline-flex items-center gap-3 rounded-full bg-primary py-3 pl-6 pr-2.5 text-sm font-semibold text-primary-foreground shadow-[0_16px_44px_-16px_hsl(var(--primary)/0.9)] transition-transform duration-300 ease-smooth hover:-translate-y-px active:scale-[0.98]"
@@ -132,7 +133,7 @@ export function AboutView({
         <div className="container grid grid-cols-2 gap-px overflow-hidden lg:grid-cols-4">
           {STATS.map((s, i) => (
             <Reveal key={s.big} delay={(i % 4) * 70}>
-              <div className="flex h-full flex-col gap-1.5 px-4 py-7 md:px-6">
+              <div className="flex h-full flex-col gap-1.5 px-4 py-7 max-md:items-center max-md:text-center md:px-6">
                 <span className="font-display text-3xl font-bold uppercase tabular-nums tracking-tight text-foreground md:text-4xl">
                   {s.big}
                 </span>
@@ -149,13 +150,14 @@ export function AboutView({
       <section className="container py-14 md:py-20">
         <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr] lg:items-start lg:gap-14">
           <Reveal>
-            <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+            <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary max-md:hidden">
               <span className="h-px w-6 bg-primary/60" /> Our story
             </p>
-            <h2 className="max-w-xl font-display text-[clamp(1.75rem,4.5vw,3rem)] font-bold uppercase leading-[1.02] tracking-tight [text-wrap:balance]">
+            <h2 className="max-w-xl font-display text-[clamp(1.75rem,4.5vw,3rem)] font-bold uppercase leading-[1.02] tracking-tight [text-wrap:balance] max-md:mx-auto max-md:text-center">
               Six years of parts that <span className="text-primary">show up</span> — and fit.
             </h2>
-            <div className="mt-5 max-w-xl space-y-4 text-sm leading-relaxed text-muted-foreground md:text-base">
+            <span className="title-wave mt-5 md:hidden" aria-hidden />
+            <div className="mt-5 max-w-xl space-y-4 text-sm leading-relaxed text-muted-foreground max-md:text-justify md:text-base">
               <p>
                 {SITE.name} has spent{" "}
                 <strong className="font-semibold text-foreground">over six years</strong> doing one thing
@@ -178,13 +180,13 @@ export function AboutView({
               {RELIABILITY.map((r) => (
                 <div
                   key={r.title}
-                  className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-soft transition-colors duration-300 ease-smooth hover:border-primary/35"
+                  className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-soft transition-colors duration-300 ease-smooth hover:border-primary/35 max-md:active:scale-[0.98]"
                 >
                   <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
                     <r.icon className="h-5 w-5" />
                   </span>
                   <p className="font-display text-sm font-bold uppercase tracking-tight">{r.title}</p>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{r.body}</p>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground max-md:text-justify">{r.body}</p>
                 </div>
               ))}
             </div>
@@ -195,13 +197,14 @@ export function AboutView({
       {/* ── Who we build for ── */}
       <section className="container border-t border-border py-14 md:py-20">
         <Reveal>
-          <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+          <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary max-md:hidden">
             <span className="h-px w-6 bg-primary/60" /> The specialty
           </p>
-          <h2 className="max-w-3xl font-display text-[clamp(1.75rem,4.5vw,3rem)] font-bold uppercase leading-[1.02] tracking-tight [text-wrap:balance]">
+          <h2 className="max-w-3xl font-display text-[clamp(1.75rem,4.5vw,3rem)] font-bold uppercase leading-[1.02] tracking-tight [text-wrap:balance] max-md:mx-auto max-md:text-center">
             Two families. Covered properly.
           </h2>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
+          <span className="title-wave mt-5 md:hidden" aria-hidden />
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground max-md:text-justify md:text-base">
             We don&apos;t try to stock everything for everyone. We curate quality, road-tested parts
             for the two American vehicle families enthusiasts and owners actually drive — and we
             verify how each one fits.
@@ -238,13 +241,14 @@ export function AboutView({
         <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-primary/15 blur-[130px]" />
         <div className="container relative grid gap-10 py-14 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <Reveal>
-            <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+            <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary max-md:hidden">
               <span className="h-px w-6 bg-primary/60" /> The AMP standard
             </p>
-            <h2 className="max-w-xl font-display text-[clamp(1.75rem,4.5vw,3rem)] font-bold uppercase leading-[1.02] tracking-tight">
+            <h2 className="max-w-xl font-display text-[clamp(1.75rem,4.5vw,3rem)] font-bold uppercase leading-[1.02] tracking-tight max-md:mx-auto max-md:text-center">
               Fitment, not guesswork.
             </h2>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/70 md:text-base">
+            <span className="title-wave mt-5 md:hidden" aria-hidden />
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/70 max-md:text-justify md:text-base">
               Buying the wrong part is the most frustrating thing in this hobby. Every part we list
               carries verified fitment by year, make and model — and, where it matters, engine and
               trim — so you can confirm it fits before you buy.
@@ -317,17 +321,18 @@ export function AboutView({
       {/* ── Values ── */}
       <section className="container py-14 md:py-20">
         <Reveal>
-          <SectionHeading>What you can count on</SectionHeading>
+          <SectionHeading className="max-md:justify-center">What you can count on</SectionHeading>
         </Reveal>
+        <span className="title-wave mt-4 md:hidden" aria-hidden />
         <div className="mt-7 grid gap-4 md:grid-cols-3">
           {VALUES.map((v, i) => (
             <Reveal key={v.title} delay={(i % 3) * 80}>
-              <article className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 shadow-soft transition-all duration-300 ease-smooth hover:-translate-y-1 hover:border-primary/40 hover:shadow-soft-lg">
+              <article className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 shadow-soft transition-all duration-300 ease-smooth hover:-translate-y-1 hover:border-primary/40 hover:shadow-soft-lg max-md:active:scale-[0.98]">
                 <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
                   <v.icon className="h-5 w-5" />
                 </span>
                 <h3 className="font-display text-lg font-bold uppercase tracking-tight">{v.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{v.body}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground max-md:text-justify">{v.body}</p>
               </article>
             </Reveal>
           ))}

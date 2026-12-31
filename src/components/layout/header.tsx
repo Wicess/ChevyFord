@@ -44,7 +44,7 @@ export function Header({ items }: { items: NavItem[] }) {
           </SheetTrigger>
           <SheetContent
             side="left"
-            className="w-[88%] max-w-sm overflow-y-auto border-black/10 bg-white p-0 text-neutral-900 dark:border-white/10 dark:bg-[#0a0b0d] dark:text-white"
+            className="w-[88%] max-w-sm overflow-y-auto scrollbar-none border-black/10 bg-white p-0 text-neutral-900 dark:border-white/10 dark:bg-[#0a0b0d] dark:text-white"
           >
             <SheetHeader className="border-b border-black/10 dark:border-white/10">
               <SheetTitle asChild>
@@ -181,61 +181,99 @@ function DesktopNavItem({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
+// Shared row styling for the mobile drawer. A top-level row reads as a premium,
+// tactile target: torch-red left indicator + tint when active, soft wash on
+// hover, and a gentle press (active:scale) — all theme-aware, motion-safe.
+const MOBILE_ROW =
+  "relative flex items-center justify-between rounded-lg px-3 py-2.5 text-base font-medium transition-[background-color,color,transform] duration-200 ease-smooth active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0";
+const MOBILE_ROW_INACTIVE =
+  "text-neutral-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10";
+const MOBILE_ROW_ACTIVE =
+  "bg-primary/10 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary";
+
 function MobileNav({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+
   return (
-    <nav className="px-2 py-3" aria-label="Mobile">
-      <ul className="space-y-0.5">
-        {items.map((item) => (
-          <li key={item.label}>
-            {item.groups ? (
-              <details className="group">
-                <summary className="flex cursor-pointer list-none items-center justify-between rounded-md px-3 py-3 text-base font-medium text-neutral-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10 [&::-webkit-details-marker]:hidden">
-                  {item.label}
-                  <ChevronDown className="h-4 w-4 opacity-60 transition-transform group-open:rotate-180" />
-                </summary>
-                <div className="space-y-3 pb-2 pl-3">
-                  {item.groups.map((grp) => (
-                    <div key={grp.heading}>
-                      <p className="px-2 pt-2 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-400 dark:text-white/50">
-                        {grp.heading}
-                      </p>
-                      <ul>
-                        {grp.links.map((lnk) => (
-                          <li key={lnk.href}>
-                            <SheetClose asChild>
-                              <Link
-                                href={lnk.href}
-                                className="flex items-baseline justify-between gap-3 rounded-md px-2 py-2 text-sm text-neutral-700 hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
-                              >
-                                <span>{lnk.label}</span>
-                                {lnk.note && (
-                                  <span className="font-mono text-[11px] text-neutral-400 dark:text-white/50">
-                                    {lnk.note}
-                                  </span>
-                                )}
-                              </Link>
-                            </SheetClose>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </details>
-            ) : (
-              <SheetClose asChild>
-                <Link
-                  href={item.href}
-                  className="block rounded-md px-3 py-3 text-base font-medium text-neutral-900 hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
-                >
-                  {item.label}
-                </Link>
-              </SheetClose>
-            )}
-          </li>
-        ))}
+    <nav className="px-2 py-2.5" aria-label="Mobile">
+      <ul>
+        {items.map((item, i) => {
+          const active = isActive(pathname, item.href);
+          // Quick staggered entrance — re-fires each time the drawer mounts.
+          // Under reduced-motion the global rule collapses duration to ~0.
+          const stagger = { animationDelay: `${i * 45}ms` } as React.CSSProperties;
+
+          return (
+            <li key={item.label} className="rise" style={stagger}>
+              {item.groups ? (
+                <details className="group">
+                  <summary
+                    className={cn(
+                      MOBILE_ROW,
+                      active ? MOBILE_ROW_ACTIVE : MOBILE_ROW_INACTIVE,
+                      "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+                    )}
+                  >
+                    {item.label}
+                    <ChevronDown className="h-4 w-4 opacity-60 transition-transform duration-300 ease-smooth group-open:rotate-180" />
+                  </summary>
+                  <div className="space-y-2.5 pb-1.5 pl-3">
+                    {item.groups.map((grp) => (
+                      <div key={grp.heading}>
+                        <p className="px-2 pt-2 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-400 dark:text-white/50">
+                          {grp.heading}
+                        </p>
+                        <ul>
+                          {grp.links.map((lnk) => {
+                            const subActive = isActive(pathname, lnk.href);
+                            return (
+                              <li key={lnk.href}>
+                                <SheetClose asChild>
+                                  <Link
+                                    href={lnk.href}
+                                    aria-current={subActive ? "page" : undefined}
+                                    className={cn(
+                                      "flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-[background-color,color,transform] duration-200 ease-smooth active:scale-[0.98]",
+                                      subActive
+                                        ? "text-primary"
+                                        : "text-neutral-700 hover:bg-black/5 dark:text-white dark:hover:bg-white/10",
+                                    )}
+                                  >
+                                    <span>{lnk.label}</span>
+                                    {lnk.note && (
+                                      <span className="font-mono text-[11px] text-neutral-400 dark:text-white/50">
+                                        {lnk.note}
+                                      </span>
+                                    )}
+                                  </Link>
+                                </SheetClose>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              ) : (
+                <SheetClose asChild>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(MOBILE_ROW, active ? MOBILE_ROW_ACTIVE : MOBILE_ROW_INACTIVE)}
+                  >
+                    {item.label}
+                  </Link>
+                </SheetClose>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      <div className="mt-3 flex items-center justify-between border-t border-black/10 px-3 pt-4 dark:border-white/10">
+      <div
+        className="rise mt-2.5 flex items-center justify-between border-t border-black/10 px-3 pt-3.5 dark:border-white/10"
+        style={{ animationDelay: `${items.length * 45}ms` } as React.CSSProperties}
+      >
         <span className="text-sm font-medium text-neutral-600 dark:text-white/70">Appearance</span>
         <ThemeToggle className="border border-black/10 bg-black/[0.03] text-neutral-700 hover:bg-black/[0.06] dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10" />
       </div>
