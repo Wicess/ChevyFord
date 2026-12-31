@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { toast } from "sonner";
 import { Check, Minus, Plus, ShoppingCart } from "lucide-react";
 import { addToCart, type CartItem } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
@@ -25,10 +24,6 @@ export function AddToCart({
     addToCart(item, qty);
     // Pop the slide-in cart drawer, the same way adding does on WHAM.
     window.dispatchEvent(new Event("amp-cart-open"));
-    toast.success(`Added to cart`, {
-      description: item.name,
-      action: { label: "View cart", onClick: () => window.dispatchEvent(new Event("amp-cart-open")) },
-    });
     setJustAdded(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setJustAdded(false), 1400);

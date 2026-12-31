@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { toast } from "sonner";
 import { Check, Plus, ShoppingCart } from "lucide-react";
 import { addToCart } from "@/lib/cart-store";
 import { cn } from "@/lib/utils";
@@ -39,10 +38,6 @@ export function QuickAdd({
     if (soldOut) return;
     addToCart({ slug, name, priceCents, image, maxStock: stock }, 1);
     window.dispatchEvent(new Event("amp-cart-open"));
-    toast.success("Added to cart", {
-      description: name,
-      action: { label: "View cart", onClick: () => window.dispatchEvent(new Event("amp-cart-open")) },
-    });
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setAdded(false), 1400);

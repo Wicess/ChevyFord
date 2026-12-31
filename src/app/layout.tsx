@@ -146,7 +146,20 @@ export default async function RootLayout({
             </HideOnAdmin>
           </div>
           <BottomNav />
-          <Toaster position="top-center" richColors closeButton />
+          <Toaster
+            position="top-center"
+            closeButton
+            theme="dark"
+            toastOptions={{
+              classNames: {
+                toast:
+                  "group border border-border bg-popover text-popover-foreground shadow-lg",
+                description: "text-muted-foreground",
+                actionButton: "bg-primary text-primary-foreground",
+                error: "border-destructive/40",
+              },
+            }}
+          />
           <PageTracker />
           <ChatWidget />
           <HideOnAdmin also={["/account/messages"]}>

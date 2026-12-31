@@ -76,8 +76,16 @@ export function CartDrawer() {
         )}
       </button>
 
-      <SheetContent side="right" className="flex w-[92%] max-w-md flex-col gap-0 p-0">
-        <SheetHeader className="space-y-0 border-b px-5 py-4 text-left">
+      <SheetContent
+        side="right"
+        className="flex w-[92%] max-w-md flex-col gap-0 border-l border-border bg-card p-0 text-card-foreground shadow-[-24px_0_60px_-30px_rgba(0,0,0,0.55)]"
+      >
+        <SheetHeader className="relative space-y-0 border-b border-border px-5 py-4 text-left">
+          {/* Thin torch accent so the panel reads as site chrome, not a stock dialog */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,hsl(var(--primary)/0.65),transparent)]"
+          />
           <SheetTitle className="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-tight">
             <ShoppingBag className="h-5 w-5 text-primary" />
             Your cart
@@ -109,13 +117,16 @@ export function CartDrawer() {
         ) : (
           <>
             {/* Line items */}
-            <ul className="flex-1 divide-y overflow-y-auto px-5">
+            <ul className="flex-1 divide-y divide-border overflow-y-auto px-5">
               {items.map((it) => (
-                <li key={it.slug} className="flex gap-3 py-4">
+                <li
+                  key={it.slug}
+                  className="group/item -mx-2 flex gap-3 rounded-xl px-2 py-4 transition-colors hover:bg-muted/40"
+                >
                   <Link
                     href={`/parts/${it.slug}`}
                     onClick={() => setOpen(false)}
-                    className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-secondary ring-1 ring-border"
+                    className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-secondary ring-1 ring-border transition-transform group-hover/item:scale-[1.02]"
                   >
                     {it.image ? (
                       <Image src={it.image} alt={it.name} fill sizes="80px" className="object-cover" />
@@ -140,7 +151,7 @@ export function CartDrawer() {
 
                     <div className="mt-auto flex items-center justify-between pt-2">
                       {/* Qty stepper */}
-                      <div className="inline-flex items-center rounded-lg ring-1 ring-inset ring-border">
+                      <div className="inline-flex items-center rounded-lg bg-secondary/50 ring-1 ring-inset ring-border">
                         <button
                           type="button"
                           onClick={() => updateQty(it.slug, it.qty - 1)}
@@ -175,7 +186,7 @@ export function CartDrawer() {
             </ul>
 
             {/* Summary + actions */}
-            <div className="border-t px-5 py-4">
+            <div className="border-t border-border bg-muted/30 px-5 py-4">
               <dl className="space-y-1.5 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Subtotal</dt>
@@ -187,9 +198,9 @@ export function CartDrawer() {
                   </dt>
                   <dd className="font-semibold tabular-nums">{formatPrice(shipping)}</dd>
                 </div>
-                <div className="mt-1 flex justify-between border-t pt-2 text-base">
+                <div className="mt-1 flex items-baseline justify-between border-t border-border pt-2 text-base">
                   <dt className="font-bold uppercase">Total</dt>
-                  <dd className="font-display text-lg font-bold tabular-nums">{formatPrice(total)}</dd>
+                  <dd className="font-display text-lg font-bold tabular-nums text-primary">{formatPrice(total)}</dd>
                 </div>
               </dl>
 

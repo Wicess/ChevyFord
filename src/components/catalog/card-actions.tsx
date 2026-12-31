@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Check, ShoppingCart, Zap } from "lucide-react";
 import { addToCart } from "@/lib/cart-store";
 import { cn } from "@/lib/utils";
@@ -41,7 +40,6 @@ export function CardActions({
   function onAdd() {
     if (soldOut) return;
     add();
-    toast.success("Added to cart", { description: name });
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setAdded(false), 1400);
