@@ -27,6 +27,7 @@ import {
   removeFromCart,
   cartSubtotalCents,
   clearCart,
+  trackCart,
   type CartItem,
 } from "@/lib/cart-store";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,9 @@ export function CheckoutForm() {
   const [checkingCoupon, setCheckingCoupon] = React.useState(false);
 
   React.useEffect(() => {
-    setItems(readCart());
+    const initial = readCart();
+    setItems(initial);
+    if (initial.length > 0) trackCart("CHECKOUT_STARTED", {}, initial);
     return subscribeCart(() => setItems(readCart()));
   }, []);
 

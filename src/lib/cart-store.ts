@@ -18,6 +18,44 @@ export type CartItem = {
 const KEY = "amp_cart";
 const EVENT = "amp-cart-change";
 
+type TrackType = "ADD" | "REMOVE" | "QTY_CHANGE" | "CLEAR" | "CHECKOUT_STARTED";
+
+/**
+ * Fire-and-forget cart-activity beacon → /api/cart/track. Uses sendBeacon so it
+ * survives navigation and never blocks the UI; falls back to keepalive fetch.
+ * Silently no-ops on the server or if the browser refuses the beacon.
+ */
+export function trackCart(
+  type: TrackType,
+  detail: { slug?: string; title?: string; priceCents?: number; quantity?: number } = {},
+  items: CartItem[] = readCart(),
+) {
+  if (typeof window === "undefined") return;
+  const payload = JSON.stringify({
+    type,
+    ...detail,
+    itemCount: cartCount(items),
+    subtotalCents: cartSubtotalCents(items),
+    referer: document.referrer || undefined,
+  });
+  try {
+    const blob = new Blob([payload], { type: "application/json" });
+    if (navigator.sendBeacon?.("/api/cart/track", blob)) return;
+  } catch {
+    /* fall through to fetch */
+  }
+  try {
+    void fetch("/api/cart/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true,
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
 export function readCart(): CartItem[] {
   if (typeof window === "undefined") return [];
   try {
@@ -45,29 +83,37 @@ export function addToCart(item: Omit<CartItem, "qty">, qty = 1): CartItem[] {
     items.push({ ...item, qty: Math.min(item.maxStock || Infinity, qty) });
   }
   writeCart(items);
+  trackCart("ADD", { slug: item.slug, title: item.name, priceCents: item.priceCents, quantity: qty }, items);
   return items;
 }
 
 export function updateQty(slug: string, qty: number): CartItem[] {
   let items = readCart();
+  const prev = items.find((i) => i.slug === slug);
   if (qty <= 0) {
     items = items.filter((i) => i.slug !== slug);
-  } else {
-    const it = items.find((i) => i.slug === slug);
-    if (it) it.qty = Math.min(it.maxStock || Infinity, qty);
+    writeCart(items);
+    trackCart("REMOVE", { slug, title: prev?.name, priceCents: prev?.priceCents }, items);
+    return items;
   }
+  const it = items.find((i) => i.slug === slug);
+  if (it) it.qty = Math.min(it.maxStock || Infinity, qty);
   writeCart(items);
+  trackCart("QTY_CHANGE", { slug, title: it?.name, priceCents: it?.priceCents, quantity: qty }, items);
   return items;
 }
 
 export function removeFromCart(slug: string): CartItem[] {
+  const prev = readCart().find((i) => i.slug === slug);
   const items = readCart().filter((i) => i.slug !== slug);
   writeCart(items);
+  trackCart("REMOVE", { slug, title: prev?.name, priceCents: prev?.priceCents }, items);
   return items;
 }
 
 export function clearCart() {
   writeCart([]);
+  trackCart("CLEAR", {}, []);
 }
 
 export function cartCount(items: CartItem[] = readCart()): number {

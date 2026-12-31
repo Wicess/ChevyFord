@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { z } from "zod";
+import { db } from "@/lib/db";
 import { repriceCart, createOrder } from "@/lib/checkout";
 import { applyCoupon } from "@/lib/coupons";
 import { US_STATE_CODES } from "@/lib/us-states";
@@ -101,6 +102,18 @@ export async function POST(req: NextRequest) {
   after(async () => {
     const invoiceUrl = `${SITE_URL}/orders/${order.number}/invoice`;
     await Promise.allSettled([
+      // Close the cart funnel with a completed event (admin Cart Activity).
+      db.cartEvent.create({
+        data: {
+          type: "CHECKOUT_COMPLETED",
+          sessionId,
+          email,
+          itemCount: priced.lines.reduce((n, l) => n + l.quantity, 0),
+          subtotalCents: priced.subtotalCents,
+          orderId: order.id,
+          orderNumber: order.number,
+        },
+      }),
       alertOwner({
         title: `New order · ${order.number}`,
         message: `${formatPrice(finalTotalCents)} from ${email}${appliedCoupon ? ` (coupon ${appliedCoupon.code})` : ""}. Send payment details.\n${SITE_URL}/admin/orders/${order.number}`,
