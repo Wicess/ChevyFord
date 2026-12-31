@@ -120,39 +120,54 @@ export async function createOrder(input: {
   shipping: ShippingInput;
   priced: Repriced;
   sessionId?: string | null;
+  /** Applied coupon (already validated server-side via applyCoupon). */
+  coupon?: { id: string; code: string; discountCents: number } | null;
 }) {
-  const { email, phone, shipping, priced, sessionId } = input;
+  const { email, phone, shipping, priced, sessionId, coupon } = input;
   const number = generateOrderNumber();
+  const discountCents = Math.min(coupon?.discountCents ?? 0, priced.subtotalCents);
+  const totalCents = Math.max(0, priced.totalCents - discountCents);
 
-  return db.order.create({
-    data: {
-      number,
-      email,
-      phone,
-      sessionId: sessionId ?? undefined,
-      status: "PENDING",
-      paymentDetailsState: "AWAITING_DETAILS",
-      subtotalCents: priced.subtotalCents,
-      shippingCents: priced.shippingCents,
-      taxCents: priced.taxCents,
-      totalCents: priced.totalCents,
-      shipFullName: shipping.fullName,
-      shipLine1: shipping.line1,
-      shipLine2: shipping.line2,
-      shipCity: shipping.city,
-      shipState: shipping.state,
-      shipPostal: shipping.postalCode,
-      shipCountry: "US",
-      items: {
-        create: priced.lines.map((l) => ({
-          partId: l.partId,
-          name: l.name,
-          sku: l.sku,
-          priceCents: l.priceCents,
-          quantity: l.quantity,
-        })),
+  // Create the order and bump the coupon's redemption count atomically (callback
+  // form — the retrying db proxy rejects the array form of $transaction).
+  return db.$transaction(async (tx) => {
+    const order = await tx.order.create({
+      data: {
+        number,
+        email,
+        phone,
+        sessionId: sessionId ?? undefined,
+        status: "PENDING",
+        paymentDetailsState: "AWAITING_DETAILS",
+        subtotalCents: priced.subtotalCents,
+        shippingCents: priced.shippingCents,
+        taxCents: priced.taxCents,
+        discountCents,
+        totalCents,
+        couponId: coupon?.id ?? undefined,
+        couponCode: coupon?.code ?? undefined,
+        shipFullName: shipping.fullName,
+        shipLine1: shipping.line1,
+        shipLine2: shipping.line2,
+        shipCity: shipping.city,
+        shipState: shipping.state,
+        shipPostal: shipping.postalCode,
+        shipCountry: "US",
+        items: {
+          create: priced.lines.map((l) => ({
+            partId: l.partId,
+            name: l.name,
+            sku: l.sku,
+            priceCents: l.priceCents,
+            quantity: l.quantity,
+          })),
+        },
       },
-    },
-    select: { number: true, id: true },
+      select: { number: true, id: true },
+    });
+    if (coupon) {
+      await tx.coupon.update({ where: { id: coupon.id }, data: { redemptionCount: { increment: 1 } } });
+    }
+    return order;
   });
 }

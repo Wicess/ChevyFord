@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { z } from "zod";
 import { repriceCart, createOrder } from "@/lib/checkout";
+import { applyCoupon } from "@/lib/coupons";
 import { US_STATE_CODES } from "@/lib/us-states";
 import { alertOwner } from "@/lib/alerts";
 import { linkVisitorEmail } from "@/lib/analytics";
@@ -19,6 +20,7 @@ const schema = z.object({
     .min(1),
   email: z.string().email(),
   phone: z.string().trim().max(32).optional(),
+  couponCode: z.string().trim().max(40).optional(),
   shipping: z.object({
     fullName: z.string().trim().min(2).max(120),
     line1: z.string().trim().min(3).max(160),
@@ -44,7 +46,7 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  const { items, email, phone, shipping } = parsed.data;
+  const { items, email, phone, couponCode, shipping } = parsed.data;
 
   if (!US_STATE_CODES.has(shipping.state.toUpperCase())) {
     return NextResponse.json({ error: "We ship within the US only." }, { status: 400 });
@@ -59,6 +61,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Re-validate any coupon against the server-repriced cart. If a code was
+  // supplied but is no longer valid, reject so the buyer never sees a discount
+  // vanish silently at the final total.
+  let appliedCoupon: { id: string; code: string; discountCents: number } | null = null;
+  if (couponCode) {
+    const result = await applyCoupon(couponCode, priced);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.reason, field: "couponCode" }, { status: 409 });
+    }
+    appliedCoupon = result.coupon;
+  }
+  const discountCents = appliedCoupon?.discountCents ?? 0;
+  const finalTotalCents = Math.max(0, priced.totalCents - discountCents);
+
   const sessionId = req.cookies.get("amp_sid")?.value ?? null;
 
   const order = await createOrder({
@@ -71,6 +87,7 @@ export async function POST(req: NextRequest) {
     },
     priced,
     sessionId,
+    coupon: appliedCoupon,
   });
 
   // Non-blocking post-checkout work (runs after the response is sent):
@@ -86,7 +103,7 @@ export async function POST(req: NextRequest) {
     await Promise.allSettled([
       alertOwner({
         title: `New order · ${order.number}`,
-        message: `${formatPrice(priced.totalCents)} from ${email}. Send payment details.\n${SITE_URL}/admin/orders/${order.number}`,
+        message: `${formatPrice(finalTotalCents)} from ${email}${appliedCoupon ? ` (coupon ${appliedCoupon.code})` : ""}. Send payment details.\n${SITE_URL}/admin/orders/${order.number}`,
         tags: ["moneybag"],
       }),
       linkVisitorEmail(sessionId, email),
@@ -106,7 +123,8 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     number: order.number,
-    totalCents: priced.totalCents,
+    totalCents: finalTotalCents,
+    discountCents,
     dropped: priced.dropped,
   });
 }

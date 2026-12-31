@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   Trash2,
   Truck,
+  Tag,
 } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import { SHIPPING_RATES } from "@/lib/constants";
@@ -61,6 +62,10 @@ export function CheckoutForm() {
   const [rail, setRail] = React.useState<RailKey | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [couponInput, setCouponInput] = React.useState("");
+  const [coupon, setCoupon] = React.useState<{ code: string; discountCents: number } | null>(null);
+  const [couponMsg, setCouponMsg] = React.useState<string | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = React.useState(false);
 
   React.useEffect(() => {
     setItems(readCart());
@@ -68,6 +73,44 @@ export function CheckoutForm() {
   }, []);
 
   const subtotal = items ? cartSubtotalCents(items) : 0;
+
+  // Re-check an applied coupon whenever the cart changes, so the discount shown
+  // tracks the live cart (the server is authoritative again at submit). Declared
+  // before any early return so hook order stays stable.
+  const applyCoupon = React.useCallback(async (code: string, current: CartItem[]) => {
+    const trimmed = code.trim();
+    if (!trimmed) {
+      setCoupon(null);
+      setCouponMsg(null);
+      return;
+    }
+    setCheckingCoupon(true);
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: trimmed, items: current.map((i) => ({ slug: i.slug, qty: i.qty })) }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setCoupon({ code: data.code, discountCents: data.discountCents });
+        setCouponMsg(null);
+      } else {
+        setCoupon(null);
+        setCouponMsg(data.reason ?? "That code isn’t valid.");
+      }
+    } catch {
+      setCoupon(null);
+      setCouponMsg("Couldn’t check that code. Try again.");
+    } finally {
+      setCheckingCoupon(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (coupon && items && items.length > 0) applyCoupon(coupon.code, items);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal]);
 
   // Fetch the payment methods offered for this subtotal (admin-configured rails + Stripe),
   // re-fetching when the subtotal changes. Debounced so qty taps don't spam the endpoint.
@@ -108,7 +151,8 @@ export function CheckoutForm() {
   }
 
   const shipping = estimateShipping(subtotal);
-  const total = subtotal + shipping;
+  const discount = coupon ? Math.min(coupon.discountCents, subtotal) : 0;
+  const total = Math.max(0, subtotal + shipping - discount);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -136,6 +180,7 @@ export function CheckoutForm() {
         postalCode: String(fd.get("postalCode") || ""),
       },
       items: list.map((i) => ({ slug: i.slug, qty: i.qty })),
+      couponCode: coupon?.code,
     };
 
     setSubmitting(true);
@@ -381,11 +426,59 @@ export function CheckoutForm() {
                 </dt>
                 <dd className="tabular-nums">{shipping === 0 ? "—" : formatPrice(shipping)}</dd>
               </div>
+              {discount > 0 ? (
+                <div className="flex justify-between text-emerald-600">
+                  <dt className="flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5" /> Discount{coupon ? ` (${coupon.code})` : ""}
+                  </dt>
+                  <dd className="tabular-nums">−{formatPrice(discount)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between border-t border-border pt-2 font-display text-base font-bold">
                 <dt>Total</dt>
                 <dd className="tabular-nums">{formatPrice(total)}</dd>
               </div>
             </dl>
+
+            {/* Coupon */}
+            <div className="mt-4 border-t border-border pt-4">
+              <div className="flex gap-2">
+                <input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Promo code"
+                  aria-label="Promo code"
+                  className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm uppercase"
+                />
+                {coupon ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setCoupon(null);
+                      setCouponInput("");
+                      setCouponMsg(null);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={checkingCoupon || !couponInput.trim() || !items || items.length === 0}
+                    onClick={() => applyCoupon(couponInput, items ?? [])}
+                  >
+                    {checkingCoupon ? "Checking…" : "Apply"}
+                  </Button>
+                )}
+              </div>
+              {coupon ? (
+                <p className="mt-1.5 text-xs text-emerald-600">Code {coupon.code} applied.</p>
+              ) : couponMsg ? (
+                <p className="mt-1.5 text-xs text-destructive">{couponMsg}</p>
+              ) : null}
+            </div>
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
               $30 flat-rate shipping · taxes reconciled at fulfillment
             </p>
