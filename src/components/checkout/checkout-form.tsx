@@ -201,6 +201,14 @@ export function CheckoutForm() {
       }
 
       const number: string = data.number;
+      // The order just created a chat thread (the invoice image is posted into
+      // it). Mark this visitor "engaged" so the widget's unread probe runs on
+      // future visits even if they never open the panel manually.
+      try {
+        localStorage.setItem("amp-chat-engaged", "1");
+      } catch {
+        /* storage unavailable */
+      }
       // Pre-select the chosen rail so the buyer lands on the order page ready to pay
       // (Stripe → hosted checkout; a manual rail → its send-to instructions). If this
       // step fails the order still exists, so we route to it and they pick there.
@@ -222,7 +230,9 @@ export function CheckoutForm() {
         }
       }
       clearCart();
-      router.push(`/orders/${number}`);
+      // ?openchat=1 pops the chat panel open on the order page so the buyer sees
+      // their invoice image (posted into the thread at checkout) right away.
+      router.push(`/orders/${number}?openchat=1`);
     } catch {
       setError("Network error. Please try again.");
       setSubmitting(false);

@@ -250,6 +250,23 @@ export async function postShopMessage(input: {
   return { publicId: thread.publicId };
 }
 
+/**
+ * Cheap, NON-mutating unread probe for the customer's own thread — does NOT
+ * mark anything read (unlike pollCustomerThread). Used on page load to decide
+ * whether to auto-pop the chat panel for a returning visitor whose owner reply
+ * is waiting. Returns 0 when the visitor has no thread yet. One indexed lookup;
+ * callers gate it to visitors already known to have a thread (cost discipline).
+ */
+export async function getCustomerUnread(): Promise<{ publicId: string; unread: number }> {
+  const { userId, email, sessionId } = await resolveIdentity();
+  const thread =
+    (userId ? await db.chatThread.findFirst({ where: { userId }, select: { publicId: true, unreadForCustomer: true } }) : null) ??
+    (email ? await db.chatThread.findFirst({ where: { email }, select: { publicId: true, unreadForCustomer: true } }) : null) ??
+    (sessionId ? await db.chatThread.findFirst({ where: { sessionId }, select: { publicId: true, unreadForCustomer: true } }) : null);
+  if (!thread) return { publicId: "", unread: 0 };
+  return { publicId: thread.publicId, unread: thread.unreadForCustomer };
+}
+
 export type PollMessage = {
   id: string;
   sender: string;

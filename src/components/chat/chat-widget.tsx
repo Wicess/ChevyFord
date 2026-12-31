@@ -22,6 +22,9 @@ type Msg = {
 
 const POLL_MS = 6000;
 const LAUNCHER_POS_KEY = "amp-chat-launcher-pos";
+// Set once the visitor is known to have a chat thread; gates the auto-open
+// unread probe so first-time visitors never hit the DB on load.
+const ENGAGED_KEY = "amp-chat-engaged";
 
 export function ChatWidget() {
   const pathname = usePathname();
@@ -64,6 +67,14 @@ export function ChatWidget() {
         const data = (await res.json()) as { publicId: string; messages: Msg[] };
         setMessages(data.messages);
         setHasThread(Boolean(data.publicId));
+        // Remember they have a thread so future visits run the unread probe.
+        if (data.publicId) {
+          try {
+            localStorage.setItem(ENGAGED_KEY, "1");
+          } catch {
+            /* storage unavailable */
+          }
+        }
       }
     } catch {
       /* offline — try again next tick */
@@ -93,8 +104,11 @@ export function ChatWidget() {
     };
   }, [open, poll]);
 
-  // Deep-link: /?openchat=1 (payment-detail CTAs, push notifications) pops the
-  // panel straight open, then strips the param so a refresh doesn't re-open it.
+  // Deep-link: ?openchat=1 (order-success redirect, payment-detail CTAs, push
+  // notifications) pops the panel open, then strips the param so a refresh
+  // doesn't re-open it. Keyed on pathname so it also fires on client-side
+  // navigation (the widget lives in the layout and never remounts), e.g. the
+  // checkout → /orders/[number]?openchat=1 hand-off.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
@@ -103,7 +117,42 @@ export function ChatWidget() {
     params.delete("openchat");
     const qs = params.toString();
     window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
-  }, []);
+  }, [pathname]);
+
+  // Auto-open for a returning visitor whose owner reply is waiting. Gated to
+  // visitors already known to have a thread (the "engaged" marker, set once the
+  // panel has seen their thread) so first-time visitors never wake Neon. One
+  // non-mutating probe on mount + whenever the tab regains focus; it does not
+  // mark anything read — opening the panel (which polls) does that.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    const checkUnread = async () => {
+      if (cancelled || open) return;
+      try {
+        if (localStorage.getItem(ENGAGED_KEY) !== "1") return;
+      } catch {
+        return;
+      }
+      try {
+        const res = await fetch("/api/chat/unread", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { unread?: number };
+        if (!cancelled && (data.unread ?? 0) > 0) setOpen(true);
+      } catch {
+        /* offline — skip */
+      }
+    };
+    void checkUnread();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void checkUnread();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [open]);
 
   // Close expand when the panel closes; Escape closes.
   useEffect(() => {

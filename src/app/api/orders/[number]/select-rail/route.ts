@@ -64,7 +64,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
     const { stripe } = await import("@/lib/stripe");
     const session = await stripe().checkout.sessions.create({
       mode: "payment",
-      success_url: `${SITE_URL}/orders/${order.number}?paid=1`,
+      success_url: `${SITE_URL}/orders/${order.number}?paid=1&openchat=1`,
       cancel_url: `${SITE_URL}/orders/${order.number}`,
       customer_email: order.email,
       client_reference_id: order.number,
