@@ -7,6 +7,7 @@ import { signInSchema } from "@/lib/validators";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 import { canAccessAdminPath, firstAllowedAdminPath } from "@/lib/admin-areas";
 import { verifyOrderLoginToken } from "@/lib/order-login";
+import { ensureCustomerUser } from "@/lib/customer";
 import type { UserRole } from "@prisma/client";
 
 /** Title-case an email local part into a display name, for the account greeting. */
@@ -114,6 +115,27 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const token = typeof raw?.token === "string" ? raw.token : null;
         const email = verifyOrderLoginToken(token);
         if (!email) return null;
+        // A verified sign-in token means this email is in the system → ensure a
+        // real account exists and sign in AS it, so the session carries the
+        // account's durable user id (orders, messages and profile all resolve
+        // to one record). Fall back to a transient marker only if the write
+        // fails (e.g. DB hiccup) so login still works.
+        const ensured = await ensureCustomerUser(email);
+        const user = ensured
+          ? await db.user.findUnique({
+              where: { id: ensured.id },
+              select: { id: true, email: true, name: true, role: true, adminAreas: true },
+            })
+          : null;
+        if (user) {
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name ?? nameFromEmail(email),
+            role: user.role,
+            adminAreas: user.adminAreas,
+          };
+        }
         return {
           id: `cust:${email}`,
           email,

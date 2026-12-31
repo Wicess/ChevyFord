@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
 import { alertOwner } from "@/lib/alerts";
+import { ensureCustomerUser } from "@/lib/customer";
 import { SITE_URL } from "@/lib/constants";
 
 /**
@@ -185,6 +186,12 @@ export async function sendCustomerMessage(input: {
 
   const identity = await resolveIdentity();
   const thread = await getOrCreateThread(identity, { email: input.email, name: input.name });
+
+  // Once we know the customer's email, auto-create their account (best-effort,
+  // non-blocking) so they can sign in and find this conversation in their
+  // profile. Prefer the thread's resolved email (covers logged-in users too).
+  const knownEmail = thread.email ?? input.email ?? null;
+  if (knownEmail) void ensureCustomerUser(knownEmail, input.name ?? thread.name);
 
   await db.$transaction(async (tx) => {
     await tx.chatMessage.create({ data: { threadId: thread.id, sender: "CUSTOMER", body } });

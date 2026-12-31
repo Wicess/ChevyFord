@@ -7,6 +7,7 @@ import { applyCoupon } from "@/lib/coupons";
 import { US_STATE_CODES } from "@/lib/us-states";
 import { alertOwner } from "@/lib/alerts";
 import { linkVisitorEmail } from "@/lib/analytics";
+import { ensureCustomerUser } from "@/lib/customer";
 import { postShopMessage } from "@/lib/chat";
 import { sendOrderEmails } from "@/lib/email";
 import { formatPrice } from "@/lib/utils";
@@ -120,6 +121,13 @@ export async function POST(req: NextRequest) {
         tags: ["moneybag"],
       }),
       linkVisitorEmail(sessionId, email),
+      // Auto-create the customer's account from their order email and attach the
+      // order to it, so they have a real profile (orders + messages) to sign
+      // into with a magic link. Best-effort; never blocks the order.
+      (async () => {
+        const u = await ensureCustomerUser(email, shipping.fullName);
+        if (u) await db.order.update({ where: { id: order.id }, data: { userId: u.id } }).catch(() => {});
+      })(),
       postShopMessage({
         email,
         sessionId,
