@@ -12,7 +12,9 @@ import { Footer } from "@/components/layout/footer";
 import { HideOnAdmin } from "@/components/layout/hide-on-admin";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { RegisterSW } from "@/components/pwa/register-sw";
-import { PushOptIn } from "@/components/pwa/push-opt-in";
+import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
+import { NotificationsPrompt } from "@/components/pwa/notifications-prompt";
+import { IosInstallGuide } from "@/components/pwa/pwa-install-button";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import { DiscountPopup } from "@/components/marketing/discount-popup";
 import { PageTracker } from "@/components/analytics/page-tracker";
@@ -149,9 +151,11 @@ export default async function RootLayout({
             <DiscountPopup />
           </HideOnAdmin>
           <RegisterSW />
-          <HideOnAdmin>
-            <PushOptIn />
-          </HideOnAdmin>
+          {/* PWA growth layer — each self-suppresses on /admin and /checkout.
+              Install banner (5s/10s), notifications opt-in, and the iOS guide. */}
+          <PwaInstallPrompt />
+          <NotificationsPrompt />
+          <IosInstallGuide />
         </ThemeProvider>
       </body>
     </html>

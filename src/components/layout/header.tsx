@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { type NavItem } from "@/lib/nav";
 import { ThemeToggle } from "./theme-toggle";
 import { CartDrawer } from "@/components/cart/cart-drawer";
+import { PwaInstallButton } from "@/components/pwa/pwa-install-button";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -102,6 +103,7 @@ export function Header({ items }: { items: NavItem[] }) {
               <Car className="h-4 w-4" />
             </span>
           </Link>
+          <PwaInstallButton />
           <Button variant="ghost" size="icon" asChild aria-label="Search parts" className={ICON_BTN}>
             <Link href="/search">
               <Search className="h-5 w-5" />

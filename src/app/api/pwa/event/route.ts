@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const schema = z.object({
-  type: z.enum(["prompt_shown", "prompt_accepted", "prompt_dismissed", "installed", "uninstalled", "reinstalled"]),
+  type: z.enum(["prompt_shown", "prompt_accepted", "prompt_dismissed", "ios_guide_opened", "installed", "uninstalled", "reinstalled"]),
   detail: z.string().max(200).optional(),
   os: z.string().max(60).optional(),
 });

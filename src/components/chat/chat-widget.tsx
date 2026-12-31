@@ -7,6 +7,8 @@ import { AnimatePresence, motion, useReducedMotion, useMotionValue } from "frame
 import { MessageCircle, X, Send, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StaffOnlineLabel } from "./presence";
+import { ChatInstallButton } from "./chat-install-button";
+import { useChatUiStore } from "@/stores/chat-ui-store";
 
 type Msg = {
   id: string;
@@ -107,6 +109,13 @@ export function ChatWidget() {
   useEffect(() => {
     if (!open) setExpanded(false);
   }, [open]);
+
+  // Mirror open state to the shared store so the bottom-anchored PWA prompts
+  // step aside while the chat panel is open (they'd cover the message box).
+  useEffect(() => {
+    useChatUiStore.getState().setOpen(open);
+    return () => useChatUiStore.getState().setOpen(false);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -205,6 +214,7 @@ export function ChatWidget() {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  <ChatInstallButton />
                   <button
                     type="button"
                     onClick={() => setExpanded((v) => !v)}

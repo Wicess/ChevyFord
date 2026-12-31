@@ -1,7 +1,22 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { isBotUserAgent } from "@/lib/bot-detection";
+import { isBotUserAgent, isImpossibleUaVersion, isOffMarketDirectHit } from "@/lib/bot-detection";
+import { SITE_DOMAIN } from "@/lib/constants";
+
+/** A referrer that points somewhere other than our own domain (so a genuine
+ *  inbound click from Google/social/blog counts as a human signal). Internal
+ *  navigations and empty referrers are treated as "no external referrer". */
+function toExternalReferer(referrer: string | null | undefined): string | null {
+  if (!referrer) return null;
+  try {
+    const host = new URL(referrer).hostname.toLowerCase();
+    if (host === SITE_DOMAIN || host.endsWith(`.${SITE_DOMAIN}`)) return null;
+    return referrer;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Visitor / page-view analytics, stitched onto one Visitor row per durable
@@ -36,7 +51,15 @@ export async function recordPageView(input: {
   try {
     const sessionId = await readSessionId();
     if (!sessionId) return;
+    // Self-identified crawlers / scripts are dropped before any write.
     if (isBotUserAgent(input.userAgent)) return;
+
+    // Fleet fingerprints (datacenter scrapers): flagged bot-until-proven-human.
+    // Any external referrer this hit is a human signal that clears the flag.
+    const externalReferer = toExternalReferer(input.referrer);
+    const suspicious =
+      isImpossibleUaVersion(input.userAgent) ||
+      isOffMarketDirectHit({ country: input.geo?.country, externalReferer });
 
     const now = new Date();
     const visitor = await db.visitor.upsert({
@@ -47,6 +70,7 @@ export async function recordPageView(input: {
         ipCity: input.geo?.city ?? null,
         ipRegion: input.geo?.region ?? null,
         ipCountry: input.geo?.country ?? null,
+        isBot: suspicious,
         firstSeenAt: now,
         lastSeenAt: now,
       },
@@ -56,6 +80,8 @@ export async function recordPageView(input: {
         ...(input.geo?.city ? { ipCity: input.geo.city } : {}),
         ...(input.geo?.region ? { ipRegion: input.geo.region } : {}),
         ...(input.geo?.country ? { ipCountry: input.geo.country } : {}),
+        // A human signal clears the fleet flag; we never re-flag a cleared one.
+        ...(externalReferer ? { isBot: false } : {}),
       },
       select: { id: true },
     });
@@ -79,7 +105,8 @@ export async function linkVisitorEmail(sessionId: string | null, email: string):
   const clean = email.trim().toLowerCase();
   if (!sessionId || !clean.includes("@")) return;
   try {
-    await db.visitor.updateMany({ where: { sessionId }, data: { email: clean } });
+    // Identifying by email is a definitive human signal — clear any bot flag.
+    await db.visitor.updateMany({ where: { sessionId }, data: { email: clean, isBot: false } });
   } catch {
     /* best effort */
   }
