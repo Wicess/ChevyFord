@@ -82,6 +82,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
     title: `Proof submitted · ${order.number}`,
     message: `Payment proof uploaded. Review and confirm in the admin to mark paid and ship.`,
     tags: ["receipt"],
+    path: `/admin/orders/${order.number}`,
   });
 
   return NextResponse.json({ ok: true });

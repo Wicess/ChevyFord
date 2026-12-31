@@ -1,5 +1,8 @@
 import "server-only";
 import { env } from "@/lib/env";
+import { db } from "@/lib/db";
+import { SITE_URL } from "@/lib/constants";
+import { createAdminLoginToken } from "@/lib/admin-login";
 
 /**
  * Owner alerts over ntfy + Telegram. Both degrade gracefully: without the
@@ -35,12 +38,49 @@ function ntfyTopicFor(channel: AlertChannel): string | undefined {
   return channel === "chat" ? env.NTFY_TOPIC_CHAT : env.NTFY_TOPIC;
 }
 
+// The owner's user id, cached per server instance. Minting a deep-link token
+// needs it, and the owner row rarely changes — so we look it up once rather
+// than waking Neon on every alert. `undefined` = not yet looked up.
+let cachedOwnerId: string | null | undefined;
+
+async function ownerUserId(): Promise<string | null> {
+  if (cachedOwnerId !== undefined) return cachedOwnerId;
+  try {
+    const owner = await db.user.findFirst({
+      where: { role: "SUPERADMIN" },
+      select: { id: true },
+    });
+    cachedOwnerId = owner?.id ?? null;
+  } catch {
+    // Don't cache a failure — a transient DB hiccup shouldn't disable deep
+    // links for the life of the instance.
+    return null;
+  }
+  return cachedOwnerId;
+}
+
+/** Build the owner's tap-through admin deep link for a given admin path, or
+ *  null if we can't (no owner row, no AUTH_SECRET, DB down). Never throws.
+ *  This URL is attached ONLY as the ntfy tap action — never shown in the body
+ *  and never sent to Telegram. */
+async function ownerAdminDeepLink(path: string): Promise<string | null> {
+  try {
+    const uid = await ownerUserId();
+    if (!uid) return null;
+    const token = createAdminLoginToken(uid, path);
+    return `${SITE_URL}/admin/link?t=${encodeURIComponent(token)}`;
+  } catch {
+    return null;
+  }
+}
+
 async function sendNtfy(
   title: string,
   message: string,
   channel: AlertChannel,
   tags?: string[],
   priority?: AlertPriority,
+  click?: string,
 ): Promise<void> {
   const topic = ntfyTopicFor(channel);
   if (!topic) return;
@@ -51,6 +91,9 @@ async function sendNtfy(
         Title: title,
         Priority: String(priority ?? DEFAULT_PRIORITY[channel]),
         ...(tags?.length ? { Tags: tags.join(",") } : {}),
+        // Tapping the notification opens this URL directly (ntfy's tap action).
+        // It is not printed in the message body.
+        ...(click ? { Click: click } : {}),
       },
       body: message,
     });
@@ -84,9 +127,22 @@ export async function alertOwner(opts: {
   channel?: AlertChannel;
   /** Override the channel's default ntfy priority (orders & chat default to 5). */
   priority?: AlertPriority;
+  /** Admin path to open when the owner taps the ntfy notification (e.g.
+   *  "/admin/orders/AMP-1234"). Becomes the notification's tap action via a
+   *  signed deep link that auto-signs-in. ntfy only — never added to Telegram
+   *  and never printed in the message body. */
+  path?: string;
 }): Promise<void> {
+  const click = opts.path ? await ownerAdminDeepLink(opts.path) : undefined;
   await Promise.allSettled([
-    sendNtfy(opts.title, opts.message, opts.channel ?? "orders", opts.tags, opts.priority),
+    sendNtfy(
+      opts.title,
+      opts.message,
+      opts.channel ?? "orders",
+      opts.tags,
+      opts.priority,
+      click ?? undefined,
+    ),
     sendTelegram(`<b>${opts.title}</b>\n${opts.message}`),
   ]);
 }

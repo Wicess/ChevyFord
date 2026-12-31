@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 import { auth } from "@/auth";
 import { alertOwner } from "@/lib/alerts";
 import { ensureCustomerUser } from "@/lib/customer";
-import { SITE_URL } from "@/lib/constants";
 
 /**
  * Customer ↔ owner chat. One thread per person.
@@ -203,9 +202,10 @@ export async function sendCustomerMessage(input: {
 
   await alertOwner({
     title: `New chat · ${thread.name ?? thread.publicId}`,
-    message: `${body.slice(0, 160)}\n${SITE_URL}/admin/chat/${thread.publicId}`,
+    message: body.slice(0, 160),
     tags: ["speech_balloon"],
     channel: "chat",
+    path: `/admin/chat/${thread.publicId}`,
   });
 
   return { publicId: thread.publicId };

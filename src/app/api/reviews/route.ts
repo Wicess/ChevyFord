@@ -4,7 +4,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { alertOwner } from "@/lib/alerts";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
-import { SITE_URL } from "@/lib/constants";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,9 +52,10 @@ export async function POST(req: NextRequest) {
   after(async () => {
     await alertOwner({
       title: `New review · ${rating}★ · ${part.name}`,
-      message: `From ${authorName}. Approve or reject it.\n${SITE_URL}/admin/reviews`,
+      message: `From ${authorName}. Approve or reject it.`,
       tags: ["star"],
       priority: 3,
+      path: "/admin/reviews",
     });
   });
 

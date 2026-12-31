@@ -109,6 +109,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
     title: `Payment method chosen · ${order.number}`,
     message: `${railLabel(railKey)} selected for ${formatPrice(order.totalCents)}. Awaiting proof of payment.`,
     tags: ["credit_card"],
+    path: `/admin/orders/${order.number}`,
   });
 
   return NextResponse.json({ snapshot });

@@ -53,6 +53,7 @@ export async function confirmPaymentAction(formData: FormData) {
       title: `Order paid · ${order.number}`,
       message: "Marked PAID. Generate tracking and ship.",
       tags: ["white_check_mark"],
+      path: `/admin/orders/${order.number}`,
     });
   } else {
     await db.order.update({

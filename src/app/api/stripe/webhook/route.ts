@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
           title: `Order paid (card) · ${order.number}`,
           message: `Stripe payment completed. Generate tracking and ship.`,
           tags: ["white_check_mark"],
+          path: `/admin/orders/${order.number}`,
         });
       }
     }

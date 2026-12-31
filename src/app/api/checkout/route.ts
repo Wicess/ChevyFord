@@ -131,8 +131,9 @@ export async function POST(req: NextRequest) {
       }),
       alertOwner({
         title: `New order · ${order.number}`,
-        message: `${formatPrice(finalTotalCents)} from ${email}${appliedCoupon ? ` (coupon ${appliedCoupon.code})` : ""}. Send payment details.\n${SITE_URL}/admin/orders/${order.number}`,
+        message: `${formatPrice(finalTotalCents)} from ${email}${appliedCoupon ? ` (coupon ${appliedCoupon.code})` : ""}. Send payment details.`,
         tags: ["moneybag"],
+        path: `/admin/orders/${order.number}`,
       }),
       linkVisitorEmail(sessionId, email),
       // Auto-create the customer's account from their order email and attach the
