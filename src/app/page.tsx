@@ -9,7 +9,7 @@ import {
   BadgeCheck,
   Headphones,
 } from "lucide-react";
-import { SITE, BRAND_PROMISE, CORVETTE_GENERATIONS, MUSTANG_GENERATIONS, TRADEMARK_DISCLAIMER } from "@/lib/constants";
+import { SITE, CORVETTE_GENERATIONS, MUSTANG_GENERATIONS, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import { slugify, cn } from "@/lib/utils";
 import { YmmSelector } from "@/components/fitment/ymm-selector";
 import { Reveal } from "@/components/motion/reveal";
@@ -57,15 +57,15 @@ export default async function HomePage() {
 
   return (
     <div className="bg-[var(--c-bg)] text-[var(--c-ink)]">
-      {/* ════════════════ HERO — exactly one screen · text left · 3D shield + fitment right ════════════════ */}
-      <section className="relative isolate flex min-h-[56svh] items-center overflow-hidden py-8 md:py-10 lg:min-h-[72vh] lg:py-12">
+      {/* ════════════════ HERO — centered · logo → headline → CTAs → fitment finder · video behind ════════════════ */}
+      <section className="relative isolate flex min-h-[calc(100svh-6.5rem)] flex-col items-center justify-center overflow-hidden px-5 pb-16 pt-4 text-center md:min-h-[calc(100svh-6rem)] md:pb-12 md:pt-8 lg:min-h-[82vh]">
         <Image
           src="/brand/hero-muscle.webp"
           alt="American muscle car under studio light"
           fill
           priority
           sizes="100vw"
-          className="-z-10 object-cover object-[58%_center] opacity-60 dark:opacity-70"
+          className="-z-10 object-cover object-[58%_center] opacity-55 dark:opacity-70"
         />
         {/* Mobile-only cinematic clip over the poster image (same background
             layer). Loads after LCP, fades in, and self-disables on desktop,
@@ -74,50 +74,44 @@ export default async function HomePage() {
           sources={["/brand/hero/cars-studio-1.mp4", "/brand/hero/cars-studio-2.mp4"]}
           className="absolute inset-0 -z-10 size-full object-cover object-[58%_center] md:hidden"
         />
-        {/* Left-weighted wash: light paper in light mode, carbon in dark — keeps the headline legible either way */}
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#eef0f4_10%,rgba(238,240,244,0.84)_46%,rgba(238,240,244,0.42)_100%)] dark:bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
+        {/* Centered vignette wash — darkens the edges so the centered stack stays
+            legible over the video, while the middle lets the car breathe through. */}
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(130%_100%_at_50%_32%,rgba(238,240,244,0.5),rgba(238,240,244,0.92))] dark:bg-[radial-gradient(130%_105%_at_50%_32%,rgba(7,8,10,0.46),rgba(7,8,10,0.93))]" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[var(--c-bg)] to-transparent" />
 
-        <div className="mx-auto grid w-full max-w-[1180px] items-center gap-y-4 px-5 py-2 md:px-8 md:gap-y-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-10 lg:py-5">
-          {/* LEFT — editorial headline (staggered entrance on load), top-aligned so it rides high */}
-          <div className="max-w-xl lg:self-center">
-            <h1 className="rise font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance">
-              <span className="block text-[clamp(2.5rem,6.6vw,6rem)] text-[var(--c-ink)]">Built to</span>
-              <span className="block text-[clamp(2.5rem,6.6vw,6rem)]">
-                <span className="chrome-text animate-sheen">outlast</span>{" "}
-                <span className="text-primary">the road.</span>
-              </span>
-            </h1>
-
-            <p className="rise mt-4 max-w-md text-pretty text-base leading-relaxed text-[var(--c-ink-2)] [animation-delay:140ms] md:mt-6 md:text-lg">
-              {BRAND_PROMISE} Road-tested parts for Corvette, Camaro, Silverado, Mustang &amp;
-              F-150 — matched to your exact vehicle, shipped to all 50 states.
-            </p>
-
-            <div className="rise mt-5 flex flex-wrap items-center gap-4 [animation-delay:260ms] md:mt-8">
-              <Cta href="#find" label="Find my vehicle" filled />
-              <Cta href="/parts" label="Browse the garage" />
-            </div>
+        <div className="mx-auto flex w-full max-w-xl flex-col items-center">
+          {/* Logo — centered, smaller (tilt + idle float) */}
+          <div className="rise flex justify-center">
+            <Logo3D className="w-[72px] md:w-[120px] lg:w-[144px]" />
           </div>
 
-          {/* RIGHT — 3D emblem (tilt + float). Fitment moved to its own band
-              below so the hero reads as a compact cinematic banner, not a
-              full-screen takeover. */}
-          <div className="rise flex justify-center [animation-delay:360ms]">
-            <Logo3D className="w-[132px] md:w-[200px] lg:w-[248px]" />
-          </div>
-        </div>
-      </section>
+          {/* Headline — directly below the emblem */}
+          <h1 className="rise mt-2 font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance [animation-delay:120ms] md:mt-5">
+            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] text-[var(--c-ink)]">Built to</span>
+            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)]">
+              <span className="chrome-text animate-sheen">outlast</span>{" "}
+              <span className="text-primary">the road.</span>
+            </span>
+          </h1>
 
-      {/* ════════════════ FITMENT — compact "what do you drive" band under the hero ════════════════ */}
-      <section
-        id="find"
-        className="scroll-mt-24 border-b border-[color:var(--c-line-2)] bg-[var(--c-bg-2)] py-6 md:py-8"
-      >
-        <div className="container">
-          <div className="mx-auto w-full max-w-[560px] rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel)] p-4 shadow-soft-xl md:p-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="font-display text-base font-bold uppercase tracking-tight text-[var(--c-ink)]">
+          {/* Subtext — concise so the finder stays above the fold on mobile */}
+          <p className="rise mt-2 max-w-xs text-pretty text-[13px] leading-snug text-[var(--c-ink-2)] [animation-delay:220ms] md:mt-4 md:max-w-md md:text-base md:leading-relaxed">
+            Road-tested Chevrolet &amp; Ford parts, matched to your exact vehicle — shipped to all 50 states.
+          </p>
+
+          {/* Two go-to-action buttons — full-width stacked on mobile, inline on wider */}
+          <div className="rise mt-3 flex w-full max-w-[320px] flex-col gap-2 [animation-delay:320ms] sm:max-w-none sm:flex-row sm:justify-center md:mt-6 md:gap-3">
+            <Cta href="#find" label="Find my vehicle" filled className="w-full justify-center sm:w-auto" />
+            <Cta href="/parts" label="Browse the garage" className="w-full justify-center sm:w-auto" />
+          </div>
+
+          {/* Fitment finder — back in the hero, directly below the logo/writing */}
+          <div
+            id="find"
+            className="rise mt-3.5 w-full max-w-[420px] scroll-mt-28 rounded-2xl border border-[color:var(--c-line)] bg-[var(--c-panel-92)] p-3.5 text-left shadow-soft-xl backdrop-blur-xl [animation-delay:420ms] md:mt-7 md:p-4"
+          >
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <p className="font-display text-sm font-bold uppercase tracking-tight text-[var(--c-ink)] md:text-base">
                 Tell us what you drive
               </p>
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
@@ -439,7 +433,7 @@ function Cta({
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-3 rounded-full py-3 pl-7 pr-3 text-sm font-semibold uppercase tracking-wide transition-transform duration-300 ease-smooth active:scale-[0.98]",
+        "group inline-flex items-center gap-2.5 rounded-full py-2.5 pl-6 pr-2.5 text-sm font-semibold uppercase tracking-wide transition-transform duration-300 ease-smooth active:scale-[0.98]",
         filled
           ? "bg-primary text-primary-foreground torch-glow"
           : "border border-black/20 text-[var(--c-ink)] hover:bg-black/[0.05] dark:border-white/25 dark:text-white dark:hover:bg-white/10",
@@ -449,7 +443,7 @@ function Cta({
       {label}
       <span
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 ease-smooth group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
+          "flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-300 ease-smooth group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
           filled ? "bg-primary-foreground/20" : "bg-black/[0.06] dark:bg-white/10",
         )}
       >
