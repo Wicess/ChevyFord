@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveShippingAction, savePwaRewardAction, saveSocialLinksAction } from "./actions";
+import { ChangePasswordForm } from "./change-password-form";
 
 export const dynamic = "force-dynamic";
 
@@ -52,23 +53,20 @@ export default async function SettingsPage() {
       <PageHeader title="Settings" subtitle="Store-level configuration." />
 
       <form action={saveShippingAction} className="space-y-4 rounded-lg border bg-card p-4">
-        <h2 className="font-display text-base uppercase tracking-wide">Shipping rates</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <h2 className="font-display text-base uppercase tracking-wide">Shipping rate</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            One flat rate charged on every US order. Change it here and it updates the checkout
+            estimate and the amount charged. International orders are quoted by hand.
+          </p>
+        </div>
+        <div className="max-w-xs">
           <Dollars
-            id="free_threshold"
-            name="free_threshold"
-            label="Free shipping over"
-            cents={rates.free_threshold_cents}
-            hint="Orders at or above this ship free."
-          />
-          <Dollars id="standard" name="standard" label="Standard shipping" cents={rates.standard_cents} />
-          <Dollars id="expedited" name="expedited" label="Expedited shipping" cents={rates.expedited_cents} />
-          <Dollars
-            id="freight"
-            name="freight"
-            label="Oversized / freight"
-            cents={rates.freight_cents}
-            hint="Applied when any item is flagged oversized."
+            id="standard"
+            name="standard"
+            label="Flat shipping rate"
+            cents={rates.standard_cents}
+            hint="Applied to every order, all 50 states."
           />
         </div>
         <div className="flex justify-end">
@@ -168,6 +166,8 @@ export default async function SettingsPage() {
           <Button type="submit">Save links</Button>
         </div>
       </form>
+
+      <ChangePasswordForm />
 
       <div className="mt-6 rounded-lg border bg-card p-4 text-sm">
         <h2 className="mb-1 font-display text-base uppercase tracking-wide">Payment methods</h2>
