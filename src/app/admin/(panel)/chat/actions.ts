@@ -13,19 +13,19 @@ export async function replyAction(formData: FormData) {
   const body = String(formData.get("body") ?? "").trim();
   if (!body) return;
 
-  await db.$transaction([
-    db.chatMessage.create({
+  await db.$transaction(async (tx) => {
+    await tx.chatMessage.create({
       data: { threadId, sender: "ADMIN", body, deliveredAt: new Date() },
-    }),
-    db.chatThread.update({
+    });
+    await tx.chatThread.update({
       where: { id: threadId },
       data: {
         lastMessageAt: new Date(),
         unreadForCustomer: { increment: 1 },
         unreadForAdmin: 0,
       },
-    }),
-  ]);
+    });
+  });
   revalidatePath(`/admin/chat/${publicId}`);
   revalidatePath("/admin/chat");
 }

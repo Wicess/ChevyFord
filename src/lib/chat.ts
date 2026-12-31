@@ -127,18 +127,18 @@ export async function getOrCreateThread(
   // 3. Merge: a durable thread exists AND a different session thread exists →
   //    move the session thread's messages onto the durable one and hide it.
   if (thread && sessionThread && sessionThread.id !== thread.id) {
-    await db.$transaction([
-      db.chatMessage.updateMany({ where: { threadId: sessionThread.id }, data: { threadId: thread.id } }),
-      db.chatThread.update({
+    await db.$transaction(async (tx) => {
+      await tx.chatMessage.updateMany({ where: { threadId: sessionThread.id }, data: { threadId: thread!.id } });
+      await tx.chatThread.update({
         where: { id: sessionThread.id },
         data: { hidden: true, sessionId: null },
-      }),
+      });
       // Attach this session to the canonical thread so later polls find it directly.
-      db.chatThread.update({
-        where: { id: thread.id },
-        data: { sessionId: sessionId ?? thread.sessionId, lastMessageAt: new Date() },
-      }),
-    ]);
+      await tx.chatThread.update({
+        where: { id: thread!.id },
+        data: { sessionId: sessionId ?? thread!.sessionId, lastMessageAt: new Date() },
+      });
+    });
     thread = { ...thread, sessionId };
   }
 
@@ -186,13 +186,13 @@ export async function sendCustomerMessage(input: {
   const identity = await resolveIdentity();
   const thread = await getOrCreateThread(identity, { email: input.email, name: input.name });
 
-  await db.$transaction([
-    db.chatMessage.create({ data: { threadId: thread.id, sender: "CUSTOMER", body } }),
-    db.chatThread.update({
+  await db.$transaction(async (tx) => {
+    await tx.chatMessage.create({ data: { threadId: thread.id, sender: "CUSTOMER", body } });
+    await tx.chatThread.update({
       where: { id: thread.id },
       data: { lastMessageAt: new Date(), unreadForAdmin: { increment: 1 } },
-    }),
-  ]);
+    });
+  });
 
   await alertOwner({
     title: `New chat · ${thread.name ?? thread.publicId}`,
@@ -230,8 +230,8 @@ export async function postShopMessage(input: {
   };
   const thread = await getOrCreateThread(identity, { email: input.email, name: input.name });
 
-  await db.$transaction([
-    db.chatMessage.create({
+  await db.$transaction(async (tx) => {
+    await tx.chatMessage.create({
       data: {
         threadId: thread.id,
         sender: input.sender ?? "ADMIN",
@@ -240,12 +240,12 @@ export async function postShopMessage(input: {
         attachmentType: input.attachmentType ?? null,
         attachmentName: input.attachmentName ?? null,
       },
-    }),
-    db.chatThread.update({
+    });
+    await tx.chatThread.update({
       where: { id: thread.id },
       data: { lastMessageAt: new Date(), unreadForCustomer: { increment: 1 } },
-    }),
-  ]);
+    });
+  });
 
   return { publicId: thread.publicId };
 }
