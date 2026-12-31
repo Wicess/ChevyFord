@@ -53,6 +53,13 @@ const envSchema = z.object({
   // overrides the default model (claude-sonnet-5-6).
   ANTHROPIC_API_KEY: optionalString,
   PART_CONTENT_MODEL: optionalString,
+  // Web Push (VAPID). Push broadcasts (announcements) no-op until all three are
+  // set. Generate a keypair with `npx web-push generate-vapid-keys`. The public
+  // key is also exposed to the client as NEXT_PUBLIC_VAPID_PUBLIC_KEY.
+  VAPID_PUBLIC_KEY: optionalString,
+  VAPID_PRIVATE_KEY: optionalString,
+  VAPID_SUBJECT: optionalString,
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: optionalString,
   // Canonical public origin. Set this to relocate the whole site to a new
   // domain. See SITE_URL in lib/constants.ts.
   NEXT_PUBLIC_SITE_URL: optionalUrl,

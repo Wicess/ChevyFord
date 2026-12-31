@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { SITE, SITE_URL, IMAGE_ORIGIN } from "@/lib/constants";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { Header } from "@/components/layout/header";
 import { buildPrimaryNav } from "@/lib/nav-data";
 import { FALLBACK_NAV } from "@/lib/nav";
@@ -126,6 +127,7 @@ export default async function RootLayout({
             Skip to content
           </a>
           <div className="flex min-h-dvh flex-col">
+            <AnnouncementBanner />
             <AnnouncementBar />
             <Header items={nav} />
             <main id="main" className="flex-1">
