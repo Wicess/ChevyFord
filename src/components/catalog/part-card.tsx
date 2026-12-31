@@ -66,19 +66,22 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
         <span className="block h-px w-full bg-gradient-to-r from-transparent via-primary/55 to-transparent opacity-50 transition-opacity duration-300 group-hover:opacity-100" />
 
         {/* Info */}
-        <div className="px-3.5 pt-3">
+        <div className="px-3 pt-2.5 sm:px-3.5 sm:pt-3">
           {part.fitmentLabel && (
-            <span className="mb-1.5 inline-flex w-fit items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-primary">
-              <Car className="h-3 w-3" />
-              {part.fitmentLabel}
+            <span className="mb-1 flex w-full min-w-0 items-center gap-1 truncate text-[10px] font-semibold uppercase tracking-[0.1em] text-primary sm:mb-1.5">
+              <Car className="h-3 w-3 shrink-0" />
+              <span className="truncate">{part.fitmentLabel}</span>
             </span>
           )}
-          <h3 className="line-clamp-2 min-h-[2.5rem] font-display text-[15px] font-semibold uppercase leading-[1.08] tracking-tight text-neutral-900 transition-colors group-hover:text-primary dark:text-white">
+          {/* Fixed height = exactly 2 line-heights (32px = 2×16, 40px = 2×20) so
+              the clip always lands cleanly between lines — never a half-line
+              sliver — regardless of how the browser resolves line-clamp. */}
+          <h3 className="line-clamp-2 h-8 overflow-hidden [overflow-wrap:anywhere] font-display text-[13px] font-semibold uppercase leading-[16px] tracking-tight text-neutral-900 transition-colors group-hover:text-primary dark:text-white sm:h-10 sm:text-[15px] sm:leading-[20px]">
             {part.name}
           </h3>
 
-          <div className="mt-2.5 flex items-baseline gap-1.5">
-            <span className={cn("font-display text-xl font-bold tabular-nums", onSale ? "text-primary" : "text-neutral-900 dark:text-white")}>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:mt-2.5">
+            <span className={cn("font-display text-lg font-bold tabular-nums sm:text-xl", onSale ? "text-primary" : "text-neutral-900 dark:text-white")}>
               {formatPrice(part.priceCents)}
             </span>
             {onSale && (
@@ -91,7 +94,7 @@ export function PartCard({ part, priority = false }: { part: PartCardData; prior
       </Link>
 
       {/* Commerce controls (outside the link — valid, independently clickable) */}
-      <div className="mt-auto px-3.5 pb-3.5 pt-3">
+      <div className="mt-auto px-3 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 sm:pt-3">
         <CardActions
           slug={part.slug}
           name={part.name}

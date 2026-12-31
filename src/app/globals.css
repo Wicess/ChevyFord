@@ -146,6 +146,12 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Site-wide overflow safety net — long words, SKUs, URLs and emails break
+     to the next line instead of spilling out of their container. */
+  h1, h2, h3, h4, h5, h6, p, li, a, span, dd, dt, label, button, figcaption {
+    overflow-wrap: break-word;
+  }
+
   /* Custom scrollbar — a slim chrome rail that reads on both the dark hero and
      the light pages, with a torch-red thumb on hover. */
   ::-webkit-scrollbar {

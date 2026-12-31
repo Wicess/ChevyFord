@@ -69,7 +69,7 @@ export function CardActions({
         onClick={onBuy}
         aria-label={`Buy ${name} now`}
         className={cn(
-          "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.1em] text-primary-foreground",
+          "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.1em] text-primary-foreground sm:h-10",
           "bg-[linear-gradient(180deg,hsl(var(--primary))_0%,hsl(350_84%_42%)_100%)]",
           "shadow-[0_12px_26px_-14px_hsl(var(--primary)),inset_0_1px_0_0_hsl(0_0%_100%/0.22)]",
           "transition-transform duration-200 ease-smooth hover:-translate-y-px active:scale-[0.97]",
@@ -85,7 +85,7 @@ export function CardActions({
         aria-label={`Add ${name} to cart`}
         title="Add to cart"
         className={cn(
-          "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-[transform,background-color,color] duration-200 ease-smooth active:scale-[0.94]",
+          "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-[transform,background-color,color] duration-200 ease-smooth active:scale-[0.94] sm:h-10 sm:w-10",
           added
             ? "bg-emerald-600 text-white ring-emerald-500"
             : "bg-black/[0.04] text-neutral-900 ring-black/10 hover:bg-black/[0.07] hover:ring-black/20 dark:bg-white/[0.06] dark:text-white dark:ring-white/15 dark:hover:bg-white/[0.12] dark:hover:ring-white/25",
