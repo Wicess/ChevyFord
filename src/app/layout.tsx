@@ -141,7 +141,7 @@ export default async function RootLayout({
             <main id="main" className="flex-1">
               {children}
             </main>
-            <HideOnAdmin>
+            <HideOnAdmin also={["/account/messages"]}>
               <Footer />
             </HideOnAdmin>
           </div>
@@ -149,15 +149,19 @@ export default async function RootLayout({
           <Toaster position="top-center" richColors closeButton />
           <PageTracker />
           <ChatWidget />
-          <HideOnAdmin>
+          <HideOnAdmin also={["/account/messages"]}>
             <DiscountPopup />
           </HideOnAdmin>
           <RegisterSW />
           {/* PWA growth layer — each self-suppresses on /admin and /checkout.
-              Install banner (5s/10s), notifications opt-in, and the iOS guide. */}
-          <PwaInstallPrompt />
-          <NotificationsPrompt />
-          <IosInstallGuide />
+              Install banner (5s/10s), notifications opt-in, and the iOS guide.
+              Also hidden on the focused /account/messages chat page so they never
+              sit over the composer. */}
+          <HideOnAdmin also={["/account/messages"]}>
+            <PwaInstallPrompt />
+            <NotificationsPrompt />
+            <IosInstallGuide />
+          </HideOnAdmin>
         </ThemeProvider>
       </body>
     </html>

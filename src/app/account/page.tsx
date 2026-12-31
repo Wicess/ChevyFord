@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { Package, LogOut, Car } from "lucide-react";
+import { Package, LogOut, Car, MessageCircle, ChevronRight } from "lucide-react";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
@@ -168,6 +168,21 @@ async function Dashboard({
           </Link>
         </div>
       ) : null}
+
+      {/* Messages — the full-page chat (same conversation as the floating widget). */}
+      <Link
+        href="/account/messages"
+        className="mt-6 flex items-center gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent"
+      >
+        <MessageCircle className="h-5 w-5 shrink-0 text-primary" />
+        <div className="flex-1">
+          <p className="font-medium">Messages</p>
+          <p className="text-xs text-muted-foreground">
+            Chat with our team and keep your invoices in one place
+          </p>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Link>
 
       {/* Orders */}
       <SectionHeading className="mt-9">Order history</SectionHeading>
