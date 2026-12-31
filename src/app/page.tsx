@@ -56,7 +56,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="bg-[var(--c-bg)] text-[var(--c-ink)]">
+    <div className="overflow-x-clip bg-[var(--c-bg)] text-[var(--c-ink)]">
       {/* ════════════════ HERO — centered · logo → headline → CTAs → fitment finder · video behind ════════════════ */}
       <section className="relative isolate flex min-h-[calc(100svh-6.5rem)] flex-col items-center justify-center overflow-hidden px-5 pb-16 pt-4 text-center md:min-h-[calc(100svh-6rem)] md:pb-12 md:pt-8 lg:min-h-[82vh]">
         <Image
@@ -82,20 +82,20 @@ export default async function HomePage() {
         <div className="mx-auto flex w-full max-w-xl flex-col items-center">
           {/* Logo — centered, larger on mobile (tilt + idle float) */}
           <div className="rise flex justify-center">
-            <Logo3D className="w-[122px] md:w-[120px] lg:w-[144px]" />
+            <Logo3D className="w-[154px] md:w-[120px] lg:w-[144px]" />
           </div>
 
           {/* Headline — directly below the emblem (noticeably larger on mobile) */}
           <h1 className="rise mt-3 font-display font-bold uppercase leading-[0.82] tracking-[-0.01em] text-balance [animation-delay:120ms] md:mt-5">
-            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] max-md:text-[clamp(2.7rem,11.5vw,3.9rem)] text-[var(--c-ink)]">Built to</span>
-            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] max-md:text-[clamp(2.7rem,11.5vw,3.9rem)]">
+            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] max-md:text-[clamp(3rem,12.8vw,4.3rem)] text-[var(--c-ink)]">Built to</span>
+            <span className="block text-[clamp(1.9rem,7.6vw,4.5rem)] max-md:text-[clamp(3rem,12.8vw,4.3rem)]">
               <span className="chrome-text animate-sheen">outlast</span>{" "}
               <span className="text-primary">the road.</span>
             </span>
           </h1>
 
           {/* Subtext — larger & more readable on mobile now the finder is hidden */}
-          <p className="rise mt-3 max-w-sm text-pretty text-[15px] leading-relaxed text-[var(--c-ink-2)] [animation-delay:220ms] md:mt-4 md:max-w-md md:text-base md:leading-relaxed">
+          <p className="rise mt-3.5 max-w-sm text-pretty text-[16.5px] leading-relaxed text-[var(--c-ink-2)] [animation-delay:220ms] md:mt-4 md:max-w-md md:text-base md:leading-relaxed">
             Road-tested Chevrolet &amp; Ford parts, matched to your exact vehicle — shipped across all 50 states and worldwide.
           </p>
 
