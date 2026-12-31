@@ -14,13 +14,23 @@ export default function ShippingPolicyPage() {
   return (
     <TrustPage
       title="Shipping Policy"
-      intro="We ship road-tested Chevrolet and Ford parts to all 50 states with tracking on every order."
+      intro="We ship road-tested Chevrolet and Ford parts to all 50 states with tracking on every order — and internationally on request."
       updated="December 2026"
     >
       <h2>Where we ship</h2>
       <p>
         {SITE.name} ships to all 50 US states, including Alaska and Hawaii. Every order moves with a
-        carrier tracking number so you can follow it to your door.
+        carrier tracking number so you can follow it to your door. The US is our home market, so our
+        flat $30 rate and fastest delivery windows are built around it.
+      </p>
+
+      <h2>International shipping</h2>
+      <p>
+        We ship internationally too. Online checkout is set up for US addresses, so for an order
+        outside the US, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or use the chat
+        button with your parts and delivery address — we&apos;ll confirm an international shipping
+        quote and arrange payment and dispatch directly. International rates, duties and delivery
+        times vary by destination and are quoted before you pay.
       </p>
 
       <h2>Processing time</h2>

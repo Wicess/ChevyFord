@@ -19,8 +19,8 @@ const COLUMNS: { heading: string; links: readonly { label: string; href: string 
 
 const TRUST = [
   { icon: ShieldCheck, label: "Road-tested quality" },
-  { icon: Truck, label: "$30 flat-rate shipping" },
-  { icon: MapPin, label: "Ships to all 50 states" },
+  { icon: Truck, label: "$30 flat-rate US shipping" },
+  { icon: MapPin, label: "All 50 states + international" },
 ] as const;
 
 // Short chip label: the generation name without the trailing " parts".

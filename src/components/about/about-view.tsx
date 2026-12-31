@@ -45,8 +45,8 @@ const RELIABILITY = [
   },
   {
     icon: MapPin,
-    title: "All 50 states",
-    body: "Coast to coast and everywhere in between, every order tracked from our door to yours.",
+    title: "All 50 states + international",
+    body: "The US is our home market — coast to coast, every order tracked. We ship internationally on request, too.",
   },
 ];
 
@@ -63,8 +63,8 @@ const VALUES = [
   },
   {
     icon: Truck,
-    title: "Shipped to all 50 states",
-    body: "Orders leave with tracking and ship nationwide at a flat rate — from the coasts to everywhere in between.",
+    title: "Shipped nationwide & worldwide",
+    body: "Orders leave with tracking and ship across all 50 states at a flat rate. Need it shipped abroad? Ask us and we'll arrange it.",
   },
 ];
 

@@ -96,7 +96,7 @@ export default async function HomePage() {
 
           {/* Subtext — concise so the finder stays above the fold on mobile */}
           <p className="rise mt-2 max-w-xs text-pretty text-[13px] leading-snug text-[var(--c-ink-2)] [animation-delay:220ms] md:mt-4 md:max-w-md md:text-base md:leading-relaxed">
-            Road-tested Chevrolet &amp; Ford parts, matched to your exact vehicle — shipped to all 50 states.
+            Road-tested Chevrolet &amp; Ford parts, matched to your exact vehicle — shipped across all 50 states and worldwide.
           </p>
 
           {/* Two go-to-action buttons — full-width stacked on mobile, inline on wider */}
