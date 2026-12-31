@@ -44,6 +44,8 @@ model User {
   orders    Order[]
   addresses Address[]
   reviews   Review[]
+  cartSessions CartSession[]
+  cartEvents   CartEvent[]
 
   @@index([role])
 }
@@ -175,6 +177,8 @@ model Part {
   fitments   Fitment[]
   orderItems OrderItem[]
   reviews    Review[]
+  cartItems  CartItem[]
+  cartEvents CartEvent[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -297,6 +301,15 @@ model Order {
   carrier        String?
   trackingNumber String?
   shippedAt      DateTime?
+
+  // Attribution / promotions (all optional; set at checkout when present).
+  couponId     String?
+  coupon       Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode   String? // snapshot of the code used, even if the coupon is later deleted
+  promoterId   String?
+  promoter     Promoter?  @relation(fields: [promoterId], references: [id], onDelete: SetNull)
+  campaignId   String?
+  campaign     Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   items    OrderItem[]
   payments PaymentRecord[]
@@ -514,4 +527,306 @@ model DeletedSlug {
   slug      String   @id
   kind      String // "part" | "category" | "vehicle"
   createdAt DateTime @default(now())
+}
+
+// ─────────────────────────────────────────
+// ANNOUNCEMENTS + PUSH NOTIFICATIONS
+// ─────────────────────────────────────────
+
+// Owner-authored announcements. Shown in the storefront banner when published;
+// optionally broadcast to push subscribers.
+model Announcement {
+  id           String    @id @default(cuid())
+  title        String
+  message      String // short banner text
+  content      String? // optional longer body for the /announcements/[id] page
+  imageUrl     String?
+  heroImageUrl String?
+  link         String? // optional CTA link
+  published    Boolean   @default(false)
+  scheduledAt  DateTime?
+  pushed       Boolean   @default(false)
+  pushSentAt   DateTime?
+  sentCount    Int       @default(0)
+  failedCount  Int       @default(0)
+  clickCount   Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  clicks NotificationClick[]
+
+  @@index([published])
+  @@index([scheduledAt])
+}
+
+model NotificationClick {
+  id             String        @id @default(cuid())
+  announcementId String?
+  announcement   Announcement? @relation(fields: [announcementId], references: [id], onDelete: SetNull)
+  sessionId      String?
+  createdAt      DateTime      @default(now())
+
+  @@index([announcementId])
+}
+
+// PWA install lifecycle + opt-in analytics.
+model PwaInstall {
+  id                      String    @id @default(cuid())
+  sessionId               String    @unique
+  fingerprint             String?
+  device                  String?
+  browser                 String?
+  os                      String?
+  country                 String?
+  pushEndpoint            String?
+  notificationsEnabled    Boolean   @default(false)
+  notificationsAcceptedAt DateTime?
+  lastOpenedAt            DateTime?
+  uninstalledAt           DateTime?
+  uninstallReason         String?
+  createdAt               DateTime  @default(now())
+
+  @@index([sessionId])
+  @@index([notificationsEnabled])
+  @@index([uninstalledAt])
+}
+
+model PwaEvent {
+  id        String   @id @default(cuid())
+  sessionId String?
+  type      String // prompt_shown | prompt_accepted | prompt_dismissed | installed | uninstalled | reinstalled
+  detail    String?
+  os        String?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([sessionId])
+}
+
+// ─────────────────────────────────────────
+// PROMOTIONS — COUPONS, PROMOTERS, CAMPAIGNS
+// ─────────────────────────────────────────
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+model Coupon {
+  id               String     @id @default(cuid())
+  code             String     @unique
+  type             CouponType @default(PERCENT)
+  value            Int // percent (0..100) or cents off
+  minSubtotalCents Int        @default(0)
+  maxRedemptions   Int?
+  redemptionCount  Int        @default(0)
+  perUserLimit     Int        @default(1)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  isActive         Boolean    @default(true)
+  appliesTo        String[]   @default([]) // part or category slugs; empty = whole cart
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  orders Order[]
+
+  @@index([code])
+  @@index([isActive])
+}
+
+// A named marketing partner; owns UTM campaigns and gets order attribution.
+model Promoter {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  name      String
+  email     String?
+  notes     String?
+  archived  Boolean    @default(false)
+  createdAt DateTime   @default(now())
+
+  campaigns Campaign[]
+  orders    Order[]
+
+  @@index([archived])
+}
+
+// A trackable UTM link (optionally owned by a promoter).
+model Campaign {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  purpose     String?
+  destination String // path on the site the link points to
+  utmSource   String
+  utmMedium   String
+  utmCampaign String?
+  utmContent  String?
+  utmTerm     String?
+  archived    Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  promoterId  String?
+  promoter    Promoter?       @relation(fields: [promoterId], references: [id], onDelete: SetNull)
+
+  clicks CampaignClick[]
+  orders Order[]
+
+  @@index([archived])
+  @@index([createdAt])
+  @@index([promoterId])
+}
+
+model CampaignClick {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sessionId  String?
+  referer    String?
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────
+// CART ACTIVITY
+// ─────────────────────────────────────────
+
+model CartSession {
+  id                         String    @id @default(cuid())
+  token                      String    @unique
+  userId                     String?
+  email                      String?
+  currency                   String    @default("USD")
+  notifiedAt                 DateTime?
+  recoveredAt                DateTime?
+  abandonedNotificationsSent Int       @default(0)
+  expiresAt                  DateTime
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items CartItem[]
+
+  @@index([token])
+  @@index([userId])
+  @@index([abandonedNotificationsSent, updatedAt])
+}
+
+model CartItem {
+  id            String      @id @default(cuid())
+  cartSessionId String
+  cartSession   CartSession @relation(fields: [cartSessionId], references: [id], onDelete: Cascade)
+  partId        String?
+  part          Part?       @relation(fields: [partId], references: [id], onDelete: SetNull)
+  title         String
+  priceCents    Int
+  quantity      Int         @default(1)
+  createdAt     DateTime    @default(now())
+
+  @@index([cartSessionId])
+  @@index([partId])
+}
+
+enum CartEventType {
+  ADD
+  REMOVE
+  QTY_CHANGE
+  CLEAR
+  CHECKOUT_STARTED
+  CHECKOUT_ABANDONED
+  CHECKOUT_COMPLETED
+}
+
+model CartEvent {
+  id            String        @id @default(cuid())
+  type          CartEventType
+  sessionId     String? // anonymous cart cookie
+  userId        String?
+  email         String?
+  partId        String?
+  part          Part?         @relation(fields: [partId], references: [id], onDelete: SetNull)
+  title         String? // part name snapshot
+  priceCents    Int?
+  quantity      Int?
+  itemCount     Int? // cart item count after the event
+  subtotalCents Int? // cart subtotal after the event
+  orderId       String? // set for CHECKOUT_COMPLETED
+  orderNumber   String?
+  // Vercel edge geolocation captured at write time from x-vercel-ip-* headers.
+  city          String?
+  region        String?
+  country       String?
+  ipAddress     String?
+  userAgent     String?
+  referer       String?
+  createdAt     DateTime      @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([sessionId])
+  @@index([type, createdAt])
+  @@index([partId])
+}
+
+// ─────────────────────────────────────────
+// EMAIL BLASTS (shift-send over Brevo)
+// ─────────────────────────────────────────
+
+model EmailBlast {
+  id              String   @id @default(cuid())
+  subject         String
+  preheader       String?
+  eyebrow         String?
+  heading         String
+  body            String
+  ctaLabel        String   @default("Shop Now")
+  ctaUrl          String?
+  partId          String?
+  priceText       String?
+  compareAtText   String?
+  urgency         String?
+  showUnsubscribe Boolean  @default(true)
+  campaignTag     String
+  shiftSize       Int      @default(100)
+  status          String   @default("active") // active → still has subscribers left; complete → everyone covered
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  recipients EmailBlastRecipient[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model EmailBlastRecipient {
+  id       String     @id @default(cuid())
+  blastId  String
+  blast    EmailBlast @relation(fields: [blastId], references: [id], onDelete: Cascade)
+  email    String
+  status   String     @default("sent") // sent | delivered | bounced | failed
+  error    String?
+  sentAt   DateTime   @default(now())
+
+  @@unique([blastId, email])
+  @@index([blastId])
+  @@index([email])
+}
+
+// ─────────────────────────────────────────
+// SAVED INVOICES (standalone invoice builder)
+// ─────────────────────────────────────────
+
+model SavedInvoice {
+  id          String   @id @default(cuid())
+  number      String   @unique
+  clientName  String
+  clientEmail String?
+  totalCents  Int
+  data        Json // full invoice line-item payload
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
 }

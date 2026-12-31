@@ -28,8 +28,11 @@ export const ADMIN_AREAS: AdminArea[] = [
   // reading their private conversations are different levels of trust.
   { slug: "messages", label: "Customer Messages", prefixes: ["/admin/chat"] },
   { slug: "visitors", label: "Visitors", prefixes: ["/admin/visitors"] },
+  { slug: "cart", label: "Cart Activity", prefixes: ["/admin/cart-activity"] },
+  { slug: "promotions", label: "Promotions", prefixes: ["/admin/promotions"] },
   { slug: "content", label: "Blog & Content", prefixes: ["/admin/blog", "/admin/announcements"] },
-  { slug: "newsletter", label: "Newsletter", prefixes: ["/admin/newsletter"] },
+  { slug: "newsletter", label: "Newsletter & Email", prefixes: ["/admin/newsletter", "/admin/email-blast"] },
+  { slug: "pwa", label: "PWA & Push", prefixes: ["/admin/pwa"] },
   // "settings" matches /admin/settings but NOT /admin/settings/payments —
   // that longer prefix belongs to the "payments" area (longest match wins).
   { slug: "settings", label: "Settings", prefixes: ["/admin/settings"] },
