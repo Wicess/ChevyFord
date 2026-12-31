@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { X, Check, Copy, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useChatUiStore } from "@/stores/chat-ui-store";
 
 const SUB_KEY = "amp_news_sub";
 const DISMISS_KEY = "amp_news_dismissed";
@@ -27,6 +28,13 @@ export function DiscountPopup() {
   const [err, setErr] = React.useState("");
   const [copied, setCopied] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // Signal the bottom-anchored PWA prompts to step aside while this full-screen
+  // modal is open (they'd otherwise sit behind it on mobile).
+  React.useEffect(() => {
+    useChatUiStore.getState().setOverlayOpen(open);
+    return () => useChatUiStore.getState().setOverlayOpen(false);
+  }, [open]);
 
   const suppressed =
     pathname?.startsWith("/admin") ||
