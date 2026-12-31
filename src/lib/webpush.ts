@@ -44,7 +44,7 @@ export async function broadcastPush(payload: PushPayload): Promise<BroadcastResu
     title: payload.title,
     body: payload.body,
     url: payload.url ?? SITE_URL,
-    icon: payload.icon ?? "/icon-192.png",
+    icon: payload.icon ?? "/icons/icon-192.png",
     image: payload.image,
     tag: payload.tag ?? "amp-announcement",
     announcementId: payload.announcementId,

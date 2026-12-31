@@ -8,7 +8,7 @@
  *  - Static assets (/_next/static, /icons, fonts, images): stale-while-revalidate.
  *  - Never cache API / account / cart / checkout (always live, auth-sensitive).
  */
-const VERSION = "amp-v5";
+const VERSION = "amp-v6";
 const SHELL_CACHE = `shell-${VERSION}`;
 const ASSET_CACHE = `assets-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -53,6 +53,56 @@ function isStaticAsset(url) {
     /\.(?:js|css|woff2?|png|jpg|jpeg|webp|avif|svg|ico)$/.test(url.pathname)
   );
 }
+
+// ── Web Push ────────────────────────────────────────────
+// Show the notification the server sent, and route clicks to the right URL
+// (and ping the click beacon so announcement CTR is measurable).
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { title: "American Muscle Parts Direct", body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "American Muscle Parts Direct";
+  const options = {
+    body: data.body || "",
+    icon: data.icon || "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    image: data.image || undefined,
+    tag: data.tag || "amp-announcement",
+    data: { url: data.url || "/", announcementId: data.announcementId || null },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const d = event.notification.data || {};
+  const url = d.url || "/";
+  if (d.announcementId) {
+    // fire-and-forget click attribution
+    event.waitUntil(
+      fetch("/api/track/notification-click", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ announcementId: d.announcementId }),
+        keepalive: true,
+      }).catch(() => {}),
+    );
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.navigate(url);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

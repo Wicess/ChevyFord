@@ -11,6 +11,7 @@ import { FALLBACK_NAV } from "@/lib/nav";
 import { Footer } from "@/components/layout/footer";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { RegisterSW } from "@/components/pwa/register-sw";
+import { PushOptIn } from "@/components/pwa/push-opt-in";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import { DiscountPopup } from "@/components/marketing/discount-popup";
 import { PageTracker } from "@/components/analytics/page-tracker";
@@ -141,6 +142,7 @@ export default async function RootLayout({
           <ChatWidget />
           <DiscountPopup />
           <RegisterSW />
+          <PushOptIn />
         </ThemeProvider>
       </body>
     </html>
