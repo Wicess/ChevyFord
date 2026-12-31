@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { SlidersHorizontal, Search, X, ArrowDownWideNarrow, Check } from "lucide-react";
+import { SlidersHorizontal, Search, X, ArrowDownWideNarrow, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
@@ -57,11 +58,65 @@ function useParamNav() {
   return { sp, setParams };
 }
 
-function FilterPanel({ categories, hideCategory }: { categories: Cat[]; hideCategory?: boolean }) {
+/**
+ * A single collapsible filter group used by the mobile Filters drawer — a native
+ * `<details>/<summary>` (no shadcn Accordion) with a tidy header: label, an
+ * optional torch-accent active-count pill, and a chevron that rotates when open.
+ * Hairline separated from its neighbours; press feedback via `active:scale`.
+ */
+function FilterSection({
+  title,
+  activeCount,
+  defaultOpen,
+  children,
+}: {
+  title: string;
+  activeCount?: number;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details open={defaultOpen} className="group border-b border-border/60 last:border-b-0">
+      <summary className="flex cursor-pointer list-none select-none items-center justify-between py-3.5 transition-transform active:scale-[0.98] [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-foreground">
+          {title}
+          {activeCount ? (
+            <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold tabular-nums text-primary ring-1 ring-inset ring-primary/25">
+              {activeCount}
+            </span>
+          ) : null}
+        </span>
+        <ChevronDown
+          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+          aria-hidden
+        />
+      </summary>
+      <div className="pb-4 pt-0.5">{children}</div>
+    </details>
+  );
+}
+
+function FilterPanel({
+  categories,
+  hideCategory,
+  collapsible,
+}: {
+  categories: Cat[];
+  hideCategory?: boolean;
+  /** Mobile drawer variant: render groups as `<details>` accordions + a clear-all. */
+  collapsible?: boolean;
+}) {
   const { sp, setParams } = useParamNav();
   const activeConds = (sp.get("condition") ?? "").split(",").filter(Boolean);
   const [min, setMin] = React.useState(sp.get("min") ?? "");
   const [max, setMax] = React.useState(sp.get("max") ?? "");
+
+  const activeCategory = sp.get("category");
+  const appliedMin = sp.get("min");
+  const appliedMax = sp.get("max");
+  const showCategory = !hideCategory && categories.length > 0;
+  const priceApplied = Boolean(appliedMin || appliedMax);
+  const anyActive = Boolean(activeCategory || activeConds.length || priceApplied);
 
   function toggleCond(v: string) {
     const set = new Set(activeConds);
@@ -70,33 +125,143 @@ function FilterPanel({ categories, hideCategory }: { categories: Cat[]; hideCate
     setParams({ condition: [...set].join(",") || null });
   }
 
+  function clearAll() {
+    setMin("");
+    setMax("");
+    const updates: Record<string, string | null> = { condition: null, min: null, max: null };
+    if (!hideCategory) updates.category = null;
+    setParams(updates);
+  }
+
+  // ── Group bodies (identical controls in both variants) ──────────────────────
+  const categoryBody = (
+    <ul className={cn("space-y-0.5", collapsible && "max-h-72 overflow-y-auto [scrollbar-width:thin]")}>
+      {categories.map((c) => {
+        const active = activeCategory === c.slug;
+        return (
+          <li key={c.slug}>
+            <button
+              type="button"
+              onClick={() => setParams({ category: active ? null : c.slug })}
+              aria-pressed={active}
+              className={cn(
+                "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm transition-colors active:scale-[0.98] hover:bg-accent",
+                active && "bg-accent font-medium text-primary",
+              )}
+            >
+              <span className="truncate pr-2 text-left">{c.name}</span>
+              <span
+                className={cn(
+                  "shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground",
+                  active && "text-primary",
+                )}
+              >
+                {c.count}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const conditionBody = (
+    <div className="flex flex-wrap gap-2">
+      {CONDITIONS.map((c) => {
+        const active = activeConds.includes(c.value);
+        return (
+          <button
+            key={c.value}
+            type="button"
+            onClick={() => toggleCond(c.value)}
+            aria-pressed={active}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors active:scale-[0.98]",
+              active
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border hover:bg-accent",
+            )}
+          >
+            {c.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const priceBody = (
+    <>
+      <div className="flex items-center gap-2">
+        <Input
+          type="number"
+          inputMode="numeric"
+          placeholder="Min"
+          value={min}
+          onChange={(e) => setMin(e.target.value)}
+          className="h-9"
+          aria-label="Minimum price"
+        />
+        <span className="text-muted-foreground">–</span>
+        <Input
+          type="number"
+          inputMode="numeric"
+          placeholder="Max"
+          value={max}
+          onChange={(e) => setMax(e.target.value)}
+          className="h-9"
+          aria-label="Maximum price"
+        />
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="mt-2 w-full active:scale-[0.98]"
+        onClick={() => setParams({ min: min || null, max: max || null })}
+      >
+        Apply price
+      </Button>
+    </>
+  );
+
+  // ── Mobile drawer: collapsible `<details>` accordion ────────────────────────
+  if (collapsible) {
+    return (
+      <div className="-mt-1">
+        {showCategory && (
+          <FilterSection title="Category" defaultOpen activeCount={activeCategory ? 1 : 0}>
+            {categoryBody}
+          </FilterSection>
+        )}
+        <FilterSection title="Condition" defaultOpen={activeConds.length > 0} activeCount={activeConds.length}>
+          {conditionBody}
+        </FilterSection>
+        <FilterSection title="Price (USD)" defaultOpen={priceApplied} activeCount={priceApplied ? 1 : 0}>
+          {priceBody}
+        </FilterSection>
+
+        {anyActive && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-md border border-border py-2 text-xs font-medium text-muted-foreground transition-colors active:scale-[0.98] hover:bg-accent hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden />
+            Clear all filters
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // ── Desktop sidebar: flat layout (unchanged) ────────────────────────────────
   return (
     <div className="space-y-6">
-      {!hideCategory && categories.length > 0 && (
+      {showCategory && (
         <div>
           <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Category
           </h3>
-          <ul className="space-y-0.5">
-            {categories.map((c) => {
-              const active = sp.get("category") === c.slug;
-              return (
-                <li key={c.slug}>
-                  <button
-                    type="button"
-                    onClick={() => setParams({ category: active ? null : c.slug })}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent",
-                      active && "bg-accent font-medium text-primary",
-                    )}
-                  >
-                    <span>{c.name}</span>
-                    <span className="font-mono text-[11px] text-muted-foreground">{c.count}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {categoryBody}
         </div>
       )}
 
@@ -104,61 +269,14 @@ function FilterPanel({ categories, hideCategory }: { categories: Cat[]; hideCate
         <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           Condition
         </h3>
-        <div className="flex flex-wrap gap-2">
-          {CONDITIONS.map((c) => {
-            const active = activeConds.includes(c.value);
-            return (
-              <button
-                key={c.value}
-                type="button"
-                onClick={() => toggleCond(c.value)}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border hover:bg-accent",
-                )}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
+        {conditionBody}
       </div>
 
       <div>
         <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           Price (USD)
         </h3>
-        <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            inputMode="numeric"
-            placeholder="Min"
-            value={min}
-            onChange={(e) => setMin(e.target.value)}
-            className="h-9"
-            aria-label="Minimum price"
-          />
-          <span className="text-muted-foreground">–</span>
-          <Input
-            type="number"
-            inputMode="numeric"
-            placeholder="Max"
-            value={max}
-            onChange={(e) => setMax(e.target.value)}
-            className="h-9"
-            aria-label="Maximum price"
-          />
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-2 w-full"
-          onClick={() => setParams({ min: min || null, max: max || null })}
-        >
-          Apply price
-        </Button>
+        {priceBody}
       </div>
     </div>
   );
@@ -233,14 +351,26 @@ function MobileSort() {
   const { sp, setParams } = useParamNav();
   const current = sp.get("sort") ?? "newest";
   const [open, setOpen] = React.useState(false);
-  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = React.useState<{ top: number; right: number } | null>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
   const activeLabel = SORTS.find((s) => s.value === current)?.label ?? "Newest";
+
+  // Anchor the menu to the trigger. It renders in a portal on <body> (below) so
+  // it escapes the toolbar's reveal stacking/filter context — otherwise its
+  // z-index is trapped and the chips/grid paint over it.
+  const place = React.useCallback(() => {
+    const r = triggerRef.current?.getBoundingClientRect();
+    if (r) setCoords({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+  }, []);
 
   React.useEffect(() => {
     if (!open) return;
+    place();
     function onPointer(e: MouseEvent | TouchEvent) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -248,18 +378,26 @@ function MobileSort() {
         triggerRef.current?.focus();
       }
     }
+    // A scroll or resize moves the trigger — simplest correct behaviour is to close.
+    function onReflow() {
+      setOpen(false);
+    }
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("touchstart", onPointer);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onReflow, true);
+    window.addEventListener("resize", onReflow);
     return () => {
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("touchstart", onPointer);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onReflow, true);
+      window.removeEventListener("resize", onReflow);
     };
-  }, [open]);
+  }, [open, place]);
 
   return (
-    <div ref={wrapRef} className="relative md:hidden">
+    <div className="md:hidden">
       <Button
         ref={triggerRef}
         type="button"
@@ -273,39 +411,45 @@ function MobileSort() {
       >
         <ArrowDownWideNarrow className={cn("h-4 w-4 transition-colors", open && "text-primary")} />
       </Button>
-      {open && (
-        <div
-          role="menu"
-          aria-label="Sort parts by"
-          className="absolute right-0 top-full z-50 mt-2 w-52 origin-top-right animate-fade-in rounded-xl border border-border bg-card p-1.5 shadow-xl shadow-black/25"
-        >
-          <p className="px-2.5 pb-1 pt-1.5 font-display text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            Sort by
-          </p>
-          {SORTS.map((s) => {
-            const active = s.value === current;
-            return (
-              <button
-                key={s.value}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                onClick={() => {
-                  setParams({ sort: s.value });
-                  setOpen(false);
-                }}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors active:scale-[0.98]",
-                  active ? "bg-accent font-medium text-primary" : "hover:bg-accent",
-                )}
-              >
-                {s.label}
-                {active && <Check className="h-4 w-4 shrink-0" aria-hidden />}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {open &&
+        coords &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label="Sort parts by"
+            style={{ position: "fixed", top: coords.top, right: coords.right }}
+            className="z-[60] w-52 origin-top-right animate-fade-in rounded-xl border border-border bg-card p-1.5 shadow-xl shadow-black/25"
+          >
+            <p className="px-2.5 pb-1 pt-1.5 font-display text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              Sort by
+            </p>
+            {SORTS.map((s) => {
+              const active = s.value === current;
+              return (
+                <button
+                  key={s.value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setParams({ sort: s.value });
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors active:scale-[0.98]",
+                    active ? "bg-accent font-medium text-primary" : "hover:bg-accent",
+                  )}
+                >
+                  {s.label}
+                  {active && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -396,9 +540,9 @@ export function CatalogToolbar({
         </SheetTrigger>
         <SheetContent side="right" className="w-[85%] max-w-sm overflow-y-auto">
           <SheetHeader className="px-0">
-            <SheetTitle>Filters</SheetTitle>
+            <SheetTitle className="font-display uppercase tracking-[0.1em]">Filters</SheetTitle>
           </SheetHeader>
-          <FilterPanel categories={categories} hideCategory={hideCategory} />
+          <FilterPanel categories={categories} hideCategory={hideCategory} collapsible />
         </SheetContent>
       </Sheet>
     </Reveal>
