@@ -52,6 +52,11 @@ export function NotificationsPrompt() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // Push isn't set up (no VAPID key) → there's nothing to opt into, so never
+    // show the prompt. Prevents shoppers tapping "Enable" and hitting the
+    // "not configured yet" error. Degrades to a clean no-op, like our other
+    // optional services.
+    if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) return;
     if (isAdmin || isCheckout) return;
     if (typeof Notification === "undefined") return;
     if (Notification.permission === "denied") return;
