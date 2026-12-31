@@ -22,9 +22,9 @@ export const SITE_URL = (
 /** Bare host (no scheme/path), e.g. "americanmusclepartsdirect.com". Derived. */
 export const SITE_DOMAIN = SITE_URL.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 
-/** Public contact address — follows the active domain unless overridden. */
+/** Public contact address — the real monitored mailbox (sales@) unless overridden. */
 export const CONTACT_EMAIL =
-  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? `support@${SITE_DOMAIN}`;
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? `sales@${SITE_DOMAIN}`;
 
 /**
  * Origin that serves product/hero imagery (public Cloudflare R2 bucket). Not a
