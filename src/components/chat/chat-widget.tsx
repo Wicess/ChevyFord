@@ -23,6 +23,45 @@ export function ChatWidget() {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
 
+  // Mobile keyboard handling. On phones the soft keyboard shrinks the visual
+  // viewport without moving fixed elements, so without this the composer hides
+  // behind the keyboard. We track the keyboard inset + visible height and feed
+  // them to the panel so it floats just above the keyboard and the transcript
+  // (not the page) stays the scroll surface. Desktop (≥640px) keeps its fixed
+  // sizing — the effect no-ops there.
+  // null on desktop (use the fixed Tailwind sizing); numbers on mobile.
+  const [panelBottom, setPanelBottom] = useState<number | null>(null);
+  const [panelMaxH, setPanelMaxH] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!open || typeof window === "undefined") return;
+    const vvp = window.visualViewport;
+    if (!vvp) return;
+    const TOP_GAP = 12; // breathing room below the status bar / URL chrome
+    const isMobile = () => window.matchMedia("(max-width: 639px)").matches;
+    const update = () => {
+      if (!isMobile()) {
+        setPanelBottom(null);
+        setPanelMaxH(null);
+        return;
+      }
+      // How much of the layout viewport the keyboard covers from the bottom.
+      const kbInset = Math.max(0, window.innerHeight - vvp.height - vvp.offsetTop);
+      // Default resting offset is 5.5rem (88px); lift above the keyboard when open.
+      const bottom = kbInset > 0 ? kbInset + 8 : 88;
+      const maxH = Math.max(240, window.innerHeight - bottom - TOP_GAP);
+      setPanelBottom(kbInset > 0 ? bottom : null);
+      setPanelMaxH(maxH);
+    };
+    update();
+    vvp.addEventListener("resize", update);
+    vvp.addEventListener("scroll", update);
+    return () => {
+      vvp.removeEventListener("resize", update);
+      vvp.removeEventListener("scroll", update);
+    };
+  }, [open]);
+
   // Draggable launcher: offset from its default bottom-right anchor, persisted.
   const dragBoundsRef = useRef<HTMLDivElement>(null);
   const launcherX = useMotionValue(0);
@@ -122,7 +161,10 @@ export function ChatWidget() {
       {/* ───────── Panel ───────── */}
       <AnimatePresence>
         {open && (
-          <div className="chat-glow pointer-events-none fixed inset-x-3 bottom-[5.5rem] z-50 rounded-3xl sm:inset-x-auto sm:right-5 sm:w-[360px] lg:bottom-[5.5rem]">
+          <div
+            className="chat-glow pointer-events-none fixed inset-x-3 bottom-[5.5rem] z-50 rounded-3xl sm:inset-x-auto sm:right-5 sm:w-[360px] lg:bottom-[5.5rem]"
+            style={panelBottom != null ? { bottom: panelBottom } : undefined}
+          >
             <motion.div
               initial={reduce ? false : { opacity: 0, y: 16, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -130,6 +172,7 @@ export function ChatWidget() {
               transition={{ type: "spring", stiffness: 320, damping: 26 }}
               role="dialog"
               aria-label="Chat with AMP Direct"
+              style={panelMaxH != null ? { maxHeight: panelMaxH } : undefined}
               className="pointer-events-auto flex h-[440px] w-full flex-col overflow-hidden rounded-3xl border border-[color:var(--c-line)] bg-[var(--c-panel)] text-[var(--c-ink)] shadow-[0_30px_70px_-20px_rgba(0,0,0,0.18)] dark:text-white dark:shadow-[0_30px_70px_-20px_rgba(0,0,0,0.75)] sm:h-[470px]"
             >
               {/* Header */}

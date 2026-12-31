@@ -94,10 +94,26 @@ export function ChatConversation({
     return () => setPanelOpen(false);
   }, [claimPanelOpen, setPanelOpen]);
 
-  // Keep the transcript pinned to the newest message.
+  // Smooth-scroll the transcript (the ONLY scroll surface) to the newest
+  // message. Falls back to an instant jump under reduced-motion.
+  const scrollToBottom = useCallback((smooth = true) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth && !reduce ? "smooth" : "auto" });
+  }, []);
+
+  // Pin to newest on every transcript change (new message, poll reconcile).
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages]);
+    scrollToBottom(true);
+  }, [messages, scrollToBottom]);
+
+  // Jump to the latest when the conversation (re)opens.
+  useEffect(() => {
+    if (active) scrollToBottom(false);
+  }, [active, scrollToBottom]);
 
   async function send() {
     const body = draft.trim();
@@ -130,7 +146,7 @@ export function ChatConversation({
       {/* Transcript */}
       <div
         ref={scrollRef}
-        className="flex-1 space-y-2.5 overflow-y-auto bg-[radial-gradient(120%_80%_at_50%_0%,rgba(12,15,20,0.03),transparent_60%)] p-3.5 dark:bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)]"
+        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] bg-[radial-gradient(120%_80%_at_50%_0%,rgba(12,15,20,0.03),transparent_60%)] p-3.5 dark:bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)]"
       >
         {messages.length === 0 ? (
           <div className="flex flex-col items-center px-3 py-8 text-center">
@@ -188,6 +204,11 @@ export function ChatConversation({
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onFocus={() => {
+              // When the mobile keyboard opens the panel resizes; keep the
+              // latest message in view. Delay a frame so the viewport settles.
+              setTimeout(() => scrollToBottom(true), 250);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
