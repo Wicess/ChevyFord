@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import { RAIL_LOGO } from "@/lib/payment-rails";
-import { SHIPPING_RATES } from "@/lib/constants";
 import { US_STATES } from "@/lib/us-states";
 import {
   readCart,
@@ -45,9 +44,9 @@ import {
 type RailKey = "cash-app" | "apple-pay" | "zelle" | "chime" | "bitcoin" | "stripe-card";
 type OfferedRail = { key: RailKey; label: string; isCrypto: boolean };
 
-function estimateShipping(subtotal: number) {
-  if (subtotal === 0 || subtotal >= SHIPPING_RATES.free_threshold_cents) return 0;
-  return SHIPPING_RATES.standard_cents;
+function estimateShipping(subtotal: number, flatCents: number, freeThresholdCents: number) {
+  if (subtotal === 0 || subtotal >= freeThresholdCents) return 0;
+  return flatCents;
 }
 
 function RailIcon({ rail }: { rail: OfferedRail }) {
@@ -81,7 +80,13 @@ function RailIcon({ rail }: { rail: OfferedRail }) {
   );
 }
 
-export function CheckoutForm() {
+export function CheckoutForm({
+  shippingCents = 3000,
+  freeThresholdCents = Number.MAX_SAFE_INTEGER,
+}: {
+  shippingCents?: number;
+  freeThresholdCents?: number;
+}) {
   const router = useRouter();
   const [items, setItems] = React.useState<CartItem[] | null>(null);
   const [state, setState] = React.useState("");
@@ -89,6 +94,7 @@ export function CheckoutForm() {
   const [rail, setRail] = React.useState<RailKey | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [couponInput, setCouponInput] = React.useState("");
   const [coupon, setCoupon] = React.useState<{ code: string; discountCents: number } | null>(null);
   const [couponMsg, setCouponMsg] = React.useState<string | null>(null);
@@ -179,7 +185,7 @@ export function CheckoutForm() {
     );
   }
 
-  const shipping = estimateShipping(subtotal);
+  const shipping = estimateShipping(subtotal, shippingCents, freeThresholdCents);
   const discount = coupon ? Math.min(coupon.discountCents, subtotal) : 0;
   const total = Math.max(0, subtotal + shipping - discount);
 
@@ -187,8 +193,36 @@ export function CheckoutForm() {
     e.preventDefault();
     setError(null);
     const list = items ?? [];
-    if (!state) {
-      setError("Please select your state.");
+
+    const fd = new FormData(e.currentTarget);
+    const email = String(fd.get("email") || "").trim();
+    const phone = String(fd.get("phone") || "").trim();
+    const fullName = String(fd.get("fullName") || "").trim();
+    const line1 = String(fd.get("line1") || "").trim();
+    const city = String(fd.get("city") || "").trim();
+    const postalCode = String(fd.get("postalCode") || "").trim();
+
+    // ── Field-level validation — every required field reports inline. ──────────
+    const errs: Record<string, string> = {};
+    if (!email) errs.email = "Email is required.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email address.";
+    if (!phone) errs.phone = "Phone number is required.";
+    else if (phone.replace(/[^0-9]/g, "").length < 7) errs.phone = "Enter a valid phone number.";
+    if (!fullName) errs.fullName = "Full name is required.";
+    if (!line1) errs.line1 = "Street address is required.";
+    if (!city) errs.city = "City is required.";
+    if (!state) errs.state = "Select your state.";
+    if (!postalCode) errs.postalCode = "ZIP code is required.";
+    else if (!/^\d{5}(-\d{4})?$/.test(postalCode)) errs.postalCode = "Enter a valid US ZIP code.";
+
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setError("Please fix the highlighted fields.");
+      // Focus the first field with an error so keyboard/screen-reader users land on it.
+      const first = ["email", "phone", "fullName", "line1", "city", "state", "postalCode"].find(
+        (f) => errs[f],
+      );
+      if (first) document.getElementById(first)?.focus();
       return;
     }
     if (rails.length > 0 && !rail) {
@@ -196,17 +230,16 @@ export function CheckoutForm() {
       return;
     }
 
-    const fd = new FormData(e.currentTarget);
     const payload = {
-      email: String(fd.get("email") || ""),
-      phone: String(fd.get("phone") || "") || undefined,
+      email,
+      phone,
       shipping: {
-        fullName: String(fd.get("fullName") || ""),
-        line1: String(fd.get("line1") || ""),
-        line2: String(fd.get("line2") || "") || undefined,
-        city: String(fd.get("city") || ""),
+        fullName,
+        line1,
+        line2: String(fd.get("line2") || "").trim() || undefined,
+        city,
         state,
-        postalCode: String(fd.get("postalCode") || ""),
+        postalCode,
       },
       items: list.map((i) => ({ slug: i.slug, qty: i.qty })),
       couponCode: coupon?.code,
@@ -349,9 +382,27 @@ export function CheckoutForm() {
               Contact
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Email" name="email" type="email" required autoComplete="email" />
-              <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" />
+              <Field
+                label="Email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                error={fieldErrors.email}
+              />
+              <Field
+                label="Phone"
+                name="phone"
+                type="tel"
+                required
+                inputMode="tel"
+                autoComplete="tel"
+                error={fieldErrors.phone}
+              />
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              We use your phone and email to send payment details and arrange delivery.
+            </p>
           </section>
 
           {/* Shipping */}
@@ -360,14 +411,25 @@ export function CheckoutForm() {
               Shipping address
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field className="sm:col-span-2" label="Full name" name="fullName" required autoComplete="name" />
-              <Field className="sm:col-span-2" label="Address" name="line1" required autoComplete="address-line1" />
+              <Field className="sm:col-span-2" label="Full name" name="fullName" required autoComplete="name" error={fieldErrors.fullName} />
+              <Field className="sm:col-span-2" label="Address" name="line1" required autoComplete="address-line1" error={fieldErrors.line1} />
               <Field className="sm:col-span-2" label="Apt, suite (optional)" name="line2" autoComplete="address-line2" />
-              <Field label="City" name="city" required autoComplete="address-level2" />
+              <Field label="City" name="city" required autoComplete="address-level2" error={fieldErrors.city} />
               <div className="space-y-1.5">
                 <Label htmlFor="state">State</Label>
-                <Select value={state} onValueChange={setState}>
-                  <SelectTrigger id="state" aria-label="State">
+                <Select
+                  value={state}
+                  onValueChange={(v) => {
+                    setState(v);
+                    setFieldErrors((prev) => ({ ...prev, state: "" }));
+                  }}
+                >
+                  <SelectTrigger
+                    id="state"
+                    aria-label="State"
+                    aria-invalid={fieldErrors.state ? true : undefined}
+                    className={cn(fieldErrors.state && "border-destructive focus:ring-destructive")}
+                  >
                     <SelectValue placeholder="Select state" />
                   </SelectTrigger>
                   <SelectContent>
@@ -378,12 +440,13 @@ export function CheckoutForm() {
                     ))}
                   </SelectContent>
                 </Select>
+                {fieldErrors.state && <p className="text-xs text-destructive">{fieldErrors.state}</p>}
               </div>
-              <Field label="ZIP code" name="postalCode" required inputMode="numeric" autoComplete="postal-code" />
+              <Field label="ZIP code" name="postalCode" required inputMode="numeric" autoComplete="postal-code" error={fieldErrors.postalCode} />
             </div>
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              We ship to all 50 US states.
+              Flat-rate shipping to all 50 US states. International orders — contact us and we&apos;ll arrange it.
             </p>
           </section>
 
@@ -394,8 +457,8 @@ export function CheckoutForm() {
             </h2>
             {rails.length === 0 ? (
               <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-                Place your order and we&apos;ll send your payment instructions — you can choose how
-                to pay on the order page.
+                Place your order and we&apos;ll send your payment details in chat, by email and to
+                your phone — then you pay and we ship.
               </p>
             ) : (
               <>
@@ -519,7 +582,7 @@ export function CheckoutForm() {
               ) : null}
             </div>
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
-              $30 flat-rate shipping · taxes reconciled at fulfillment
+              {formatPrice(shippingCents)} flat-rate US shipping · taxes reconciled at fulfillment
             </p>
 
             {error && (
@@ -533,7 +596,7 @@ export function CheckoutForm() {
               {submitting ? "Placing order…" : "Place order"}
             </Button>
             <p className="mt-2 text-center text-xs text-muted-foreground">
-              No card charged now — you complete payment on the next step.
+              Nothing is charged now — we send payment details in chat, by email and to your phone.
             </p>
           </div>
         </aside>
@@ -546,16 +609,30 @@ function Field({
   label,
   name,
   className,
+  error,
   ...rest
 }: {
   label: string;
   name: string;
   className?: string;
+  error?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className={`space-y-1.5 ${className ?? ""}`}>
       <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} {...rest} />
+      <Input
+        id={name}
+        name={name}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${name}-error` : undefined}
+        className={cn(error && "border-destructive focus-visible:ring-destructive")}
+        {...rest}
+      />
+      {error && (
+        <p id={`${name}-error`} className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

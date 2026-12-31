@@ -121,7 +121,8 @@ export function PaymentPanel(props: PaymentPanelProps) {
         </p>
         {offeredRails.length === 0 ? (
           <p className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-            Payment options are being set up — we&apos;ll email your instructions shortly.
+            We&apos;ll send your payment details in chat, by email and to your phone — then you pay
+            and we ship.
           </p>
         ) : (
           <div className="mt-4 grid gap-2 sm:grid-cols-2">

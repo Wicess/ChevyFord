@@ -21,7 +21,15 @@ const schema = z.object({
     .array(z.object({ slug: z.string().min(1), qty: z.number().int().positive().max(99) }))
     .min(1),
   email: z.string().email(),
-  phone: z.string().trim().max(32).optional(),
+  // Phone is required — the owner confirms payment and arranges delivery by
+  // phone/chat/email, so we always need a reachable number. Keep digits lenient
+  // (US + international) but demand a plausible length.
+  phone: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid phone number")
+    .max(32)
+    .regex(/[0-9]/, "Enter a valid phone number"),
   couponCode: z.string().trim().max(40).optional(),
   shipping: z.object({
     fullName: z.string().trim().min(2).max(120),
@@ -51,7 +59,13 @@ export async function POST(req: NextRequest) {
   const { items, email, phone, couponCode, shipping } = parsed.data;
 
   if (!US_STATE_CODES.has(shipping.state.toUpperCase())) {
-    return NextResponse.json({ error: "We ship within the US only." }, { status: 400 });
+    return NextResponse.json(
+      {
+        error:
+          "Online checkout currently ships within the US. For an international order, contact us and we'll arrange it directly.",
+      },
+      { status: 400 },
+    );
   }
 
   // Server-authoritative pricing — never trust the client cart for money.
