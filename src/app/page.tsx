@@ -15,6 +15,7 @@ import { YmmSelector } from "@/components/fitment/ymm-selector";
 import { Reveal } from "@/components/motion/reveal";
 import { VaporHeading } from "@/components/motion/vapor-heading";
 import { Logo3D } from "@/components/motion/logo-3d";
+import { HeroVideo } from "@/components/motion/hero-video";
 import { PartCard } from "@/components/catalog/part-card";
 import { listParts, getCategoriesWithCounts } from "@/lib/catalog";
 
@@ -65,6 +66,13 @@ export default async function HomePage() {
           priority
           sizes="100vw"
           className="-z-10 object-cover object-[58%_center] opacity-60 dark:opacity-70"
+        />
+        {/* Mobile-only cinematic clip over the poster image (same background
+            layer). Loads after LCP, fades in, and self-disables on desktop,
+            reduced-motion, Save-Data or slow connections. */}
+        <HeroVideo
+          sources={["/brand/hero/cars-studio-1.mp4", "/brand/hero/cars-studio-2.mp4"]}
+          className="absolute inset-0 -z-10 size-full object-cover object-[58%_center] md:hidden"
         />
         {/* Left-weighted wash: light paper in light mode, carbon in dark — keeps the headline legible either way */}
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#eef0f4_10%,rgba(238,240,244,0.84)_46%,rgba(238,240,244,0.42)_100%)] dark:bg-[linear-gradient(100deg,#07080a_12%,rgba(7,8,10,0.86)_46%,rgba(7,8,10,0.55)_100%)]" />
