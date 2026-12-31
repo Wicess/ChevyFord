@@ -9,7 +9,6 @@ import {
   type ManualRailKey,
   type RailKey,
   railLabel,
-  railMinCents,
   type InstructionSnapshot,
   fillTemplate,
   isCryptoRail,
@@ -55,7 +54,7 @@ export const DEFAULT_MANUAL_RAILS: ManualRailConfig[] = [
     network: null,
     instructions:
       "To pay {{amount}}, send to our Cash App {{destination}} and put order {{orderNumber}} in the note. Then upload your payment screenshot below and we'll confirm and ship.",
-    enabled: false,
+    enabled: true,
     minSubtotalCents: 0,
     sortOrder: 0,
   },
@@ -66,8 +65,8 @@ export const DEFAULT_MANUAL_RAILS: ManualRailConfig[] = [
     network: null,
     instructions:
       "To pay {{amount}} with Apple Pay / Apple Cash, send to {{destination}} and reference order {{orderNumber}}. Upload your payment screenshot below so we can confirm and ship.",
-    enabled: false,
-    minSubtotalCents: 200_00,
+    enabled: true,
+    minSubtotalCents: 0,
     sortOrder: 1,
   },
   {
@@ -77,8 +76,8 @@ export const DEFAULT_MANUAL_RAILS: ManualRailConfig[] = [
     network: null,
     instructions:
       "To pay {{amount}} with Zelle, send to {{destination}} and include order {{orderNumber}} in the memo. Upload your confirmation below so we can confirm and ship.",
-    enabled: false,
-    minSubtotalCents: 300_00,
+    enabled: true,
+    minSubtotalCents: 0,
     sortOrder: 2,
   },
   {
@@ -88,7 +87,7 @@ export const DEFAULT_MANUAL_RAILS: ManualRailConfig[] = [
     network: null,
     instructions:
       "To pay {{amount}} with Chime, send to {{destination}} and reference order {{orderNumber}}. Upload your payment screenshot below so we can confirm and ship.",
-    enabled: false,
+    enabled: true,
     minSubtotalCents: 0,
     sortOrder: 3,
   },
@@ -99,7 +98,7 @@ export const DEFAULT_MANUAL_RAILS: ManualRailConfig[] = [
     network: "Bitcoin (BTC) — on-chain",
     instructions:
       "To pay {{amount}} in Bitcoin, send the BTC equivalent to {{destination}}. Then upload the transaction screenshot below. On-chain payments have no handle expiry — pay whenever you're ready and we confirm on confirmation.",
-    enabled: false,
+    enabled: true,
     minSubtotalCents: 0,
     sortOrder: 4,
   },
@@ -161,22 +160,18 @@ export type OfferedRail = {
 };
 
 /**
- * The rails actually offered to a buyer for a given subtotal: configured +
- * enabled + has a destination + above its floor. Stripe is appended when
- * enabled. The admin-configured floors win over the code defaults.
+ * The rails actually offered to a buyer: configured + enabled + has a
+ * destination. No order minimums — every enabled, configured rail is offered
+ * at any subtotal. Stripe is appended when enabled. `subtotalCents` is kept in
+ * the signature for callers/compat but no longer gates which rails show.
  */
-export async function offeredRailsForSubtotal(subtotalCents: number): Promise<OfferedRail[]> {
+export async function offeredRailsForSubtotal(
+  _subtotalCents: number,
+): Promise<OfferedRail[]> {
   const rails = await getManualRails();
-  const overrides: Partial<Record<RailKey, number>> = {};
-  for (const r of rails) overrides[r.key] = r.minSubtotalCents;
 
   const offered: OfferedRail[] = rails
-    .filter(
-      (r) =>
-        r.enabled &&
-        r.destination.trim().length > 0 &&
-        subtotalCents >= railMinCents(r.key, overrides),
-    )
+    .filter((r) => r.enabled && r.destination.trim().length > 0)
     .map((r) => ({ key: r.key, label: railLabel(r.key), isCrypto: isCryptoRail(r.key) }));
 
   if (stripeEnabled()) {

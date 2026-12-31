@@ -8,11 +8,9 @@ import {
   ALL_RAIL_KEYS,
   RAIL_ENUM,
   railLabel,
-  railMinCents,
   type RailKey,
 } from "@/lib/payment-rails";
 import {
-  getManualRails,
   resolveManualRailSnapshot,
   stripeEnabled,
 } from "@/lib/payment-methods";
@@ -88,18 +86,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
   }
 
   // ── Manual rails (default path) ─────────────────────────────────────────────
-  // Re-check the per-rail floor server-side so a crafted request can't pick a
-  // rail the subtotal doesn't qualify for.
-  const rails = await getManualRails();
-  const overrides: Partial<Record<RailKey, number>> = {};
-  for (const r of rails) overrides[r.key] = r.minSubtotalCents;
-  if (order.subtotalCents < railMinCents(railKey, overrides)) {
-    return NextResponse.json(
-      { error: `${railLabel(railKey)} isn't available for this order size.` },
-      { status: 400 },
-    );
-  }
-
+  // No order minimums — any enabled, configured rail is selectable at any
+  // subtotal.
   const snapshot = await resolveManualRailSnapshot(railKey, order);
   if (!snapshot) {
     return NextResponse.json(

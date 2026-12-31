@@ -80,7 +80,7 @@ export default async function PaymentsSettingsPage() {
                   placeholder="e.g. AMP Direct"
                 />
               </div>
-              {isCryptoRail(r.key) ? (
+              {isCryptoRail(r.key) && (
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor={`${r.key}.network`}>Network label</Label>
                   <Input
@@ -88,19 +88,6 @@ export default async function PaymentsSettingsPage() {
                     name={`${r.key}.network`}
                     defaultValue={r.network ?? ""}
                     placeholder="Bitcoin (BTC) — on-chain"
-                  />
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${r.key}.minDollars`}>Minimum order ($)</Label>
-                  <Input
-                    id={`${r.key}.minDollars`}
-                    name={`${r.key}.minDollars`}
-                    type="number"
-                    min="0"
-                    step="1"
-                    defaultValue={r.minSubtotalCents > 0 ? r.minSubtotalCents / 100 : ""}
-                    placeholder="0"
                   />
                 </div>
               )}
