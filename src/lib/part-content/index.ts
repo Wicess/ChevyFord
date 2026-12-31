@@ -118,7 +118,7 @@ async function reportFailure(title: string, message: string): Promise<void> {
   try {
     // Dynamic: alerts.ts is server-only and unavailable under the batch scripts; best-effort either way.
     const { alertOwner } = await import("@/lib/alerts");
-    await alertOwner({ title, message, tags: ["warning"] });
+    await alertOwner({ title, message, tags: ["warning"], priority: 3 });
   } catch { /* logged above */ }
 }
 

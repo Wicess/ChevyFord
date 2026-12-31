@@ -19,6 +19,17 @@ import { env } from "@/lib/env";
 
 export type AlertChannel = "orders" | "chat";
 
+/** ntfy priority, 1 (min) … 5 (max/urgent — bypasses Do-Not-Disturb). */
+export type AlertPriority = 1 | 2 | 3 | 4 | 5;
+
+/** Owner-critical events ring at max urgency by default so a new order or a
+ *  live visitor is never missed. Callers riding these topics with lower-stakes
+ *  alerts (reviews, content warnings) pass an explicit lower `priority`. */
+const DEFAULT_PRIORITY: Record<AlertChannel, AlertPriority> = {
+  orders: 5,
+  chat: 5,
+};
+
 function ntfyTopicFor(channel: AlertChannel): string | undefined {
   // No orders-topic fallback for chat — by design (see note above).
   return channel === "chat" ? env.NTFY_TOPIC_CHAT : env.NTFY_TOPIC;
@@ -29,6 +40,7 @@ async function sendNtfy(
   message: string,
   channel: AlertChannel,
   tags?: string[],
+  priority?: AlertPriority,
 ): Promise<void> {
   const topic = ntfyTopicFor(channel);
   if (!topic) return;
@@ -37,6 +49,7 @@ async function sendNtfy(
       method: "POST",
       headers: {
         Title: title,
+        Priority: String(priority ?? DEFAULT_PRIORITY[channel]),
         ...(tags?.length ? { Tags: tags.join(",") } : {}),
       },
       body: message,
@@ -69,9 +82,11 @@ export async function alertOwner(opts: {
   message: string;
   tags?: string[];
   channel?: AlertChannel;
+  /** Override the channel's default ntfy priority (orders & chat default to 5). */
+  priority?: AlertPriority;
 }): Promise<void> {
   await Promise.allSettled([
-    sendNtfy(opts.title, opts.message, opts.channel ?? "orders", opts.tags),
+    sendNtfy(opts.title, opts.message, opts.channel ?? "orders", opts.tags, opts.priority),
     sendTelegram(`<b>${opts.title}</b>\n${opts.message}`),
   ]);
 }

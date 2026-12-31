@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
       title: `New review · ${rating}★ · ${part.name}`,
       message: `From ${authorName}. Approve or reject it.\n${SITE_URL}/admin/reviews`,
       tags: ["star"],
+      priority: 3,
     });
   });
 
