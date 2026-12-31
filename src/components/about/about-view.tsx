@@ -11,6 +11,8 @@ import {
   BadgeCheck,
   Truck,
   PackageCheck,
+  History,
+  Boxes,
 } from "lucide-react";
 import { SITE, CHEVY_MODELS, FORD_MODELS, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 import type { GenerationSummary } from "@/lib/fitment-pages";
@@ -19,10 +21,33 @@ import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
 
 const STATS = [
-  { big: "2", label: "American marques — Chevrolet & Ford, all models" },
-  { big: "50", label: "States we ship to, every order tracked" },
+  { big: "6+", label: "Years supplying road-tested Chevrolet & Ford parts" },
+  { big: "50", label: "States we ship to — every order tracked" },
   { big: "100%", label: "Verified fitment — every part, by year · make · model" },
-  { big: "C1–S650", label: "Generation hubs — Corvette & Mustang" },
+  { big: "2", label: "American marques — Chevrolet & Ford, all models" },
+];
+
+const RELIABILITY = [
+  {
+    icon: History,
+    title: "6+ years in business",
+    body: "A specialist supplier with a real track record — not a pop-up storefront that disappears after the sale.",
+  },
+  {
+    icon: Truck,
+    title: "Timely delivery",
+    body: "Orders ship fast and leave with tracking — flat-rate to all 50 states, arriving when we say they will.",
+  },
+  {
+    icon: Boxes,
+    title: "Constant supply",
+    body: "Deep, continually replenished stock. We list what we can actually ship — no dead listings, no back-order roulette.",
+  },
+  {
+    icon: MapPin,
+    title: "All 50 states",
+    body: "Coast to coast and everywhere in between, every order tracked from our door to yours.",
+  },
 ];
 
 const VALUES = [
@@ -120,8 +145,55 @@ export function AboutView({
         </div>
       </section>
 
-      {/* ── Who we build for ── */}
+      {/* ── Our story — company narrative + reliability pillars ── */}
       <section className="container py-14 md:py-20">
+        <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr] lg:items-start lg:gap-14">
+          <Reveal>
+            <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+              <span className="h-px w-6 bg-primary/60" /> Our story
+            </p>
+            <h2 className="max-w-xl font-display text-[clamp(1.75rem,4.5vw,3rem)] font-bold uppercase leading-[1.02] tracking-tight [text-wrap:balance]">
+              Six years of parts that <span className="text-primary">show up</span> — and fit.
+            </h2>
+            <div className="mt-5 max-w-xl space-y-4 text-sm leading-relaxed text-muted-foreground md:text-base">
+              <p>
+                {SITE.name} has spent{" "}
+                <strong className="font-semibold text-foreground">over six years</strong> doing one thing
+                well: getting road-tested Chevrolet and Ford parts to owners and builders across the
+                country, matched to the exact vehicle they drive. What began as a specialist&apos;s
+                obsession with fitment grew into a dependable supply line serving all fifty states.
+              </p>
+              <p>
+                We keep the catalog deep and{" "}
+                <strong className="font-semibold text-foreground">in stock</strong> — never padded with
+                listings we can&apos;t ship. Orders move quickly, leave with tracking, and arrive when we
+                say they will. No drop-ship roulette, no vanishing back-orders — just a steady, honest
+                supply of the parts people actually need to keep their muscle on the road.
+              </p>
+            </div>
+          </Reveal>
+
+          <Reveal delay={90}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {RELIABILITY.map((r) => (
+                <div
+                  key={r.title}
+                  className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-soft transition-colors duration-300 ease-smooth hover:border-primary/35"
+                >
+                  <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
+                    <r.icon className="h-5 w-5" />
+                  </span>
+                  <p className="font-display text-sm font-bold uppercase tracking-tight">{r.title}</p>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{r.body}</p>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── Who we build for ── */}
+      <section className="container border-t border-border py-14 md:py-20">
         <Reveal>
           <p className="mb-3 inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
             <span className="h-px w-6 bg-primary/60" /> The specialty
