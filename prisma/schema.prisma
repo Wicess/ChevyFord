@@ -503,6 +503,8 @@ model ChatThread {
   // Set when the owner mutes this person: their chat still works on their side,
   // but nothing reaches the owner (no alert, no unread, out of the inbox).
   mutedAt            DateTime?
+  // Pinned conversations stay at the top of the owner's inbox.
+  pinnedAt           DateTime?
   unreadForCustomer  Int      @default(0)
   unreadForAdmin     Int      @default(0)
   lastMessageAt      DateTime @default(now())

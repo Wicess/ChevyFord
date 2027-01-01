@@ -1,5 +1,4 @@
 import { requirePath } from "@/lib/admin-guard";
-import { PageHeader } from "@/components/admin/ui";
 import { ChatInbox } from "./chat-inbox";
 
 export const dynamic = "force-dynamic";
@@ -27,10 +26,12 @@ export default async function AdminChatPage() {
   const ntfySignalUrl = topic && !hasToken ? `https://ntfy.sh/${encodeURIComponent(topic)}/sse` : null;
 
   return (
-    <div>
-      <div className="mb-4 sm:hidden">
-        <PageHeader title="Chat" subtitle="Customer messages" />
-      </div>
+    <div className="sm:p-6 lg:p-0">
+      {/* Desktop: the inbox is a full-screen app beside the sidebar, so a page
+          title would only steal height. Tablet keeps it above the card. */}
+      <header className="hidden pb-4 text-center sm:block lg:hidden">
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Chat</h1>
+      </header>
       <ChatInbox ntfySignalUrl={ntfySignalUrl} />
     </div>
   );

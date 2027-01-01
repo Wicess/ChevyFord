@@ -626,6 +626,10 @@ export type AdminThreadRow = {
   unread: number;
   muted: boolean;
   customerOnline: boolean;
+  pinned: boolean;
+  /** Newest activity anywhere on the site (chat presence or any visitor
+   *  session tied to their email) — "last seen", not last message. */
+  lastOnSiteAt: string | null;
 };
 
 function inboxName(t: { name: string | null; email: string | null; publicId: string }): string {
@@ -634,8 +638,15 @@ function inboxName(t: { name: string | null; email: string | null; publicId: str
 
 /** Threads for the admin inbox list. Muted and hidden threads are excluded from
  *  the default view; pass `includeMuted` to see them. */
-export async function listAdminThreads(opts?: { query?: string; includeMuted?: boolean }): Promise<AdminThreadRow[]> {
+export async function listAdminThreads(opts?: {
+  query?: string;
+  includeMuted?: boolean;
+  /** Paging: the lastMessageAt of the oldest thread already on screen. */
+  before?: Date | null;
+}): Promise<{ threads: AdminThreadRow[]; hasMore: boolean }> {
   const q = opts?.query?.trim();
+  const paging = !!opts?.before && !Number.isNaN(opts.before.getTime());
+  const PAGE = 100;
   const threads = await db.chatThread.findMany({
     where: {
       hidden: false,
@@ -650,32 +661,80 @@ export async function listAdminThreads(opts?: { query?: string; includeMuted?: b
             ],
           }
         : {}),
+      // Pinned threads all arrive on the first page, so later pages skip them.
+      ...(paging ? { pinnedAt: null, lastMessageAt: { lt: opts!.before! } } : {}),
     },
-    orderBy: { lastMessageAt: "desc" },
-    take: 100,
+    // Pinned conversations stay on top (newest pin first), then by activity.
+    orderBy: [{ pinnedAt: { sort: "desc", nulls: "last" } }, { lastMessageAt: "desc" }],
+    take: PAGE,
     select: {
       publicId: true,
       name: true,
       email: true,
+      sessionId: true,
       lastMessageText: true,
       lastSender: true,
       lastMessageAt: true,
       unreadForAdmin: true,
       mutedAt: true,
+      pinnedAt: true,
       customerChatOpenAt: true,
+      customerLastSeenAt: true,
     },
   });
-  return threads.map((t) => ({
-    publicId: t.publicId,
-    name: inboxName(t),
-    email: t.email,
-    lastMessageText: t.lastMessageText,
-    lastSender: t.lastSender,
-    lastMessageAt: t.lastMessageAt.toISOString(),
-    unread: t.unreadForAdmin,
-    muted: !!t.mutedAt,
-    customerOnline: isOnline(t.customerChatOpenAt),
-  }));
+
+  // "Last seen" comes from Visitor rows: chat presence only ticks while the
+  // panel is open, and a person spreads across many sessions/devices. One
+  // batched, indexed lookup keyed by the emails/sessions already loaded.
+  const emails = [...new Set(threads.map((t) => t.email?.trim().toLowerCase()).filter((e): e is string => !!e))];
+  const sessions = threads.map((t) => t.sessionId).filter((s): s is string => !!s);
+  const visitors =
+    emails.length || sessions.length
+      ? await db.visitor
+          .findMany({
+            where: {
+              OR: [
+                ...(emails.length ? [{ email: { in: emails } }] : []),
+                ...(sessions.length ? [{ sessionId: { in: sessions } }] : []),
+              ],
+            },
+            select: { email: true, sessionId: true, lastSeenAt: true },
+          })
+          .catch(() => [])
+      : [];
+  const byEmail = new Map<string, number>();
+  const bySession = new Map<string, number>();
+  for (const v of visitors) {
+    const ms = v.lastSeenAt.getTime();
+    bySession.set(v.sessionId, ms);
+    const em = v.email?.trim().toLowerCase();
+    if (em && ms > (byEmail.get(em) ?? 0)) byEmail.set(em, ms);
+  }
+
+  return {
+    hasMore: threads.length === PAGE,
+    threads: threads.map((t) => {
+      const c: number[] = [];
+      if (t.customerLastSeenAt) c.push(t.customerLastSeenAt.getTime());
+      const em = t.email?.trim().toLowerCase();
+      if (em && byEmail.has(em)) c.push(byEmail.get(em)!);
+      else if (t.sessionId && bySession.has(t.sessionId)) c.push(bySession.get(t.sessionId)!);
+      const lastOnSiteAt = c.length ? new Date(Math.max(...c)).toISOString() : null;
+      return {
+        publicId: t.publicId,
+        name: inboxName(t),
+        email: t.email,
+        lastMessageText: t.lastMessageText,
+        lastSender: t.lastSender,
+        lastMessageAt: t.lastMessageAt.toISOString(),
+        unread: t.unreadForAdmin,
+        muted: !!t.mutedAt,
+        customerOnline: isOnline(t.customerChatOpenAt),
+        pinned: !!t.pinnedAt,
+        lastOnSiteAt,
+      };
+    }),
+  };
 }
 
 export type AdminMessage = PollMessage & { deletedAt: string | null };
@@ -807,6 +866,22 @@ export async function deleteChatMessage(messageId: string): Promise<{ ok: boolea
   });
   if (!msg || msg.deletedAt) return { ok: false, error: "Already removed" };
   await db.chatMessage.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
+  // If the deleted message was the latest, re-point the inbox preview at the
+  // one before it so the removed text doesn't linger in the list.
+  const latest = await db.chatMessage.findFirst({
+    where: { threadId: msg.threadId, deletedAt: null },
+    orderBy: { createdAt: "desc" },
+    select: { body: true, attachmentUrl: true, sender: true },
+  });
+  await db.chatThread
+    .update({
+      where: { id: msg.threadId },
+      data: {
+        lastMessageText: latest ? (latest.body.trim() || (latest.attachmentUrl ? "📎 Attachment" : "")).slice(0, 200) : null,
+        lastSender: latest?.sender ?? null,
+      },
+    })
+    .catch(() => {});
   signalCustomer(msg.threadId);
   signalAdmin();
   return { ok: true };

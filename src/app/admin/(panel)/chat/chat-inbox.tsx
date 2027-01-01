@@ -19,7 +19,10 @@ import {
   MoreVertical,
   Paperclip,
   Pencil,
+  PenSquare,
   Phone,
+  Pin,
+  PinOff,
   RotateCcw,
   Search,
   Send,
@@ -29,6 +32,8 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NewMessageDialog } from "./new-message-dialog";
+import { useViewportHeight } from "@/components/chat/use-viewport-height";
 
 const CHAT_IDLE_MS = 60 * 1000;
 
@@ -42,6 +47,8 @@ type Thread = {
   unread: number;
   muted: boolean;
   customerOnline: boolean;
+  pinned: boolean;
+  lastOnSiteAt: string | null;
 };
 
 type Message = {
@@ -90,6 +97,18 @@ function timeLabel(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/** "Seen 5m ago" from the newest site activity — online within 2 minutes. */
+function lastSeenLabel(iso: string | null): { text: string; online: boolean } | null {
+  if (!iso) return null;
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 2) return { text: "On site now", online: true };
+  if (mins < 60) return { text: `Seen ${mins}m ago`, online: false };
+  if (mins < 60 * 24) return { text: `Seen ${Math.floor(mins / 60)}h ago`, online: false };
+  const days = Math.floor(mins / (60 * 24));
+  if (days < 7) return { text: `Seen ${days}d ago`, online: false };
+  return { text: `Seen ${new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`, online: false };
+}
+
 /** Owner's receipt on their own bubbles: one tick sent, two delivered, and
  *  torch-red (the site accent) once the customer has read it. */
 function Receipt({ m }: { m: Message }) {
@@ -132,6 +151,9 @@ export function ChatInbox({
   ntfySignalUrl?: string | null;
   initialPublicId?: string | null;
 }) {
+  // Publishes --app-vh, which the phone shell is sized against so the keyboard
+  // shrinks the panel instead of shoving the composer off screen.
+  useViewportHeight();
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -155,6 +177,12 @@ export function ChatInbox({
   const [menuCoords, setMenuCoords] = useState<{ top: number; left: number } | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const [showNewMessage, setShowNewMessage] = useState(false);
 
   const activeRef = useRef<string | null>(null);
   activeRef.current = activeId;
@@ -187,13 +215,94 @@ export function ChatInbox({
       const res = await fetch(`/api/admin/chat/threads${qs ? `?${qs}` : ""}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      setThreads(data.threads ?? []);
+      // A refresh replaces the first page but keeps any older pages the owner
+      // already scrolled into, so a new message never collapses the list.
+      setThreads((prev) => {
+        const fresh: Thread[] = data.threads ?? [];
+        const ids = new Set(fresh.map((t) => t.publicId));
+        const oldest = fresh.length ? fresh[fresh.length - 1].lastMessageAt : null;
+        const older = oldest ? prev.filter((t) => !ids.has(t.publicId) && !t.pinned && t.lastMessageAt < oldest) : [];
+        return [...fresh, ...older];
+      });
+      if (!olderLoadedRef.current) setHasMore(!!data.hasMore);
     } catch {
       /* transient */
     } finally {
       setSearchBusy(false);
     }
   }, [showClosed, query]);
+
+  // A new search / closed filter is a different list: drop older pages.
+  const olderLoadedRef = useRef(false);
+  useEffect(() => {
+    olderLoadedRef.current = false;
+    setThreads([]);
+    setSelected(new Set());
+  }, [showClosed, query]);
+
+  // "Load older" — pages back by the oldest unpinned conversation on screen.
+  const loadOlder = useCallback(async () => {
+    const oldest = [...threads].filter((t) => !t.pinned).pop();
+    if (!oldest || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const params = new URLSearchParams({ before: oldest.lastMessageAt });
+      if (showClosed) params.set("closed", "1");
+      if (query.length >= 2) params.set("q", query);
+      const res = await fetch(`/api/admin/chat/threads?${params}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setThreads((prev) => {
+        const ids = new Set(prev.map((t) => t.publicId));
+        return [...prev, ...((data.threads ?? []) as Thread[]).filter((t) => !ids.has(t.publicId))];
+      });
+      olderLoadedRef.current = true;
+      setHasMore(!!data.hasMore);
+    } catch {
+      /* transient */
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [threads, loadingOlder, showClosed, query]);
+
+  function toggleSelected(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function bulkDelete() {
+    const ids = [...selected];
+    setConfirmBulk(false);
+    if (!ids.length) return;
+    const res = await fetch("/api/admin/chat/threads", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setFlash("Couldn't delete those conversations");
+      return;
+    }
+    setThreads((prev) => prev.filter((t) => !selected.has(t.publicId)));
+    if (activeId && selected.has(activeId)) setActiveId(null);
+    setSelected(new Set());
+    setSelectMode(false);
+  }
+
+  async function togglePin(t: Thread) {
+    const next = !t.pinned;
+    setThreads((prev) => prev.map((x) => (x.publicId === t.publicId ? { ...x, pinned: next } : x)));
+    await fetch(`/api/admin/chat/${t.publicId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: next ? "pin" : "unpin" }),
+    }).catch(() => null);
+    void loadThreads();
+  }
 
   const loadThread = useCallback(async (publicId: string) => {
     try {
@@ -525,7 +634,12 @@ export function ChatInbox({
   const canSend = (!!draft.trim() || !!pendingAttachment) && !sending && !uploading;
 
   return (
-    <div className="flex h-[calc(100dvh-7rem)] overflow-hidden rounded-xl border bg-card lg:h-[calc(100dvh-8rem)]">
+    /* Phone: pinned to the viewport under the h-14 topbar, so the shell never
+       scrolls and only the list / conversation panes move (the WhatsApp model),
+       sized from --app-vh so the keyboard can't push the composer away. Tablet:
+       a bordered card in the page flow. Desktop: a full-height app beside the
+       fixed sidebar. */
+    <div className="fixed inset-x-0 top-14 z-30 flex h-[calc(var(--app-vh,100svh)_-_3.5rem)] overflow-hidden bg-card sm:static sm:z-auto sm:h-[calc(100vh_-_8rem)] sm:rounded-xl sm:border lg:fixed lg:left-64 lg:right-0 lg:top-0 lg:z-20 lg:h-screen lg:rounded-none lg:border-0">
       {confirmDelete && active && (
         <div
           className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4"
@@ -559,20 +673,112 @@ export function ChatInbox({
         </div>
       )}
 
+      {confirmBulk && (
+        <div
+          className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => e.target === e.currentTarget && setConfirmBulk(false)}
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-card p-5 shadow-2xl">
+            <p className="text-sm font-bold">
+              Delete {selected.size} conversation{selected.size === 1 ? "" : "s"}?
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              Every message in them is removed for good, on your side and the customer&rsquo;s.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmBulk(false)}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void bulkDelete()}
+                className="rounded-lg bg-destructive px-3 py-2 text-sm font-bold text-white"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showNewMessage && (
+        <NewMessageDialog
+          onClose={() => setShowNewMessage(false)}
+          onSent={(publicId) => {
+            setShowNewMessage(false);
+            void loadThreads();
+            openThread(publicId);
+          }}
+        />
+      )}
+
       {/* Thread list */}
       <aside className={cn("flex w-full flex-col border-r sm:w-[300px] lg:w-[340px]", activeId ? "hidden sm:flex" : "flex")}>
         <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
           <p className="text-sm font-bold sm:text-xs sm:uppercase sm:tracking-wider sm:text-muted-foreground">
             Conversations{totalUnread > 0 ? ` · ${totalUnread}` : ""}
           </p>
-          <button
-            type="button"
-            onClick={() => setShowClosed((v) => !v)}
-            className="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-primary"
-          >
-            {showClosed ? "Hide closed" : "Show closed"}
-          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowClosed((v) => !v)}
+              className="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-primary"
+            >
+              {showClosed ? "Hide closed" : "Show closed"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectMode((v) => !v);
+                setSelected(new Set());
+              }}
+              className={cn(
+                "text-[11px] font-semibold transition-colors hover:text-primary",
+                selectMode ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              {selectMode ? "Done" : "Select"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNewMessage(true)}
+              aria-label="New message"
+              title="New message"
+              className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground transition-transform hover:opacity-90 active:scale-95"
+            >
+              <PenSquare className="size-4" />
+            </button>
+          </div>
         </div>
+
+        {selectMode && (
+          <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2 text-xs">
+            <button
+              type="button"
+              onClick={() =>
+                setSelected((prev) => (prev.size === threads.length ? new Set() : new Set(threads.map((t) => t.publicId))))
+              }
+              className="font-semibold text-muted-foreground hover:text-foreground"
+            >
+              {selected.size === threads.length && threads.length > 0 ? "Clear all" : "Select all"}
+            </button>
+            <span className="text-muted-foreground">{selected.size} selected</span>
+            <button
+              type="button"
+              disabled={selected.size === 0}
+              onClick={() => setConfirmBulk(true)}
+              className="inline-flex items-center gap-1 rounded-md bg-destructive px-2.5 py-1.5 font-bold text-white disabled:opacity-40"
+            >
+              <Trash2 className="size-3.5" /> Delete
+            </button>
+          </div>
+        )}
 
         <div className="border-b px-3 py-2">
           <div className="relative">
@@ -610,12 +816,24 @@ export function ChatInbox({
               <button
                 key={t.publicId}
                 type="button"
-                onClick={() => openThread(t.publicId)}
+                onClick={() => (selectMode ? toggleSelected(t.publicId) : openThread(t.publicId))}
                 className={cn(
                   "flex w-full items-start gap-3 px-3 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted",
-                  t.publicId === activeId && "bg-primary/5",
+                  t.publicId === activeId && !selectMode && "bg-primary/5",
+                  selectMode && selected.has(t.publicId) && "bg-primary/10",
                 )}
               >
+                {selectMode && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "mt-3 grid size-4 shrink-0 place-items-center rounded border",
+                      selected.has(t.publicId) ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
+                    )}
+                  >
+                    {selected.has(t.publicId) && <Check className="size-3" />}
+                  </span>
+                )}
                 <span className="relative mt-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
                   <User className="size-4" />
                   {t.customerOnline && (
@@ -625,6 +843,7 @@ export function ChatInbox({
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1">
+                      {t.pinned ? <Pin className="size-3 shrink-0 fill-current text-primary" aria-label="Pinned" /> : null}
                       {t.muted ? <BellOff className="size-3 shrink-0 text-muted-foreground" aria-label="Muted" /> : null}
                       <span className="truncate text-sm font-semibold">{t.name}</span>
                     </span>
@@ -641,13 +860,41 @@ export function ChatInbox({
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 block truncate font-mono text-[10px] text-muted-foreground/70">
-                    {t.publicId}
-                    {t.email ? ` · ${t.email}` : ""}
+                  <span className="mt-0.5 flex items-center gap-1.5">
+                    {(() => {
+                      const seen = lastSeenLabel(t.lastOnSiteAt);
+                      return seen ? (
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-1.5 py-px text-[9px] font-bold",
+                            seen.online ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {seen.text}
+                        </span>
+                      ) : null;
+                    })()}
+                    <span className="min-w-0 truncate font-mono text-[10px] text-muted-foreground/70">
+                      {t.publicId}
+                      {t.email ? ` · ${t.email}` : ""}
+                    </span>
                   </span>
                 </span>
               </button>
             ))
+          )}
+          {hasMore && threads.length > 0 && (
+            <div className="p-3">
+              <button
+                type="button"
+                onClick={() => void loadOlder()}
+                disabled={loadingOlder}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+              >
+                {loadingOlder ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                Load older conversations
+              </button>
+            </div>
           )}
         </div>
       </aside>
@@ -677,7 +924,7 @@ export function ChatInbox({
                   <span className="min-w-0 truncate">{active.name}</span>
                   <span className={cn("size-2 shrink-0 rounded-full", customerOnline ? "bg-emerald-500" : "bg-muted-foreground/30")} />
                   <span className="hidden text-[10px] font-medium text-muted-foreground sm:inline">
-                    {customerOnline ? "in chat now" : "away"}
+                    {customerOnline ? "in chat now" : (lastSeenLabel(active.lastOnSiteAt)?.text.toLowerCase() ?? "away")}
                   </span>
                 </p>
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
@@ -708,6 +955,19 @@ export function ChatInbox({
                   className="grid size-9 shrink-0 place-items-center rounded-lg text-emerald-600 transition-colors hover:bg-muted active:scale-95"
                 >
                   {status === "OPEN" ? <CircleCheck className="size-4" /> : <RotateCcw className="size-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void togglePin(active)}
+                  aria-label={active.pinned ? "Unpin conversation" : "Pin conversation"}
+                  aria-pressed={active.pinned}
+                  title={active.pinned ? "Pinned — tap to unpin" : "Pin to the top of the inbox"}
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-lg transition-colors active:scale-95",
+                    active.pinned ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {active.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
                 </button>
                 <button
                   type="button"

@@ -50,6 +50,8 @@ const ActionSchema = z.object({
     "unblock",
     "close",
     "open",
+    "pin",
+    "unpin",
   ]),
   body: z.string().optional(),
   messageId: z.string().optional(),
@@ -70,6 +72,14 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ publicId: 
   const { action, body, messageId, attachment } = parsed.data;
 
   switch (action) {
+    case "pin":
+    case "unpin": {
+      await db.chatThread.update({
+        where: { publicId },
+        data: { pinnedAt: action === "pin" ? new Date() : null },
+      }).catch(() => null);
+      return NextResponse.json({ ok: true });
+    }
     case "read": {
       const thread = await db.chatThread.findUnique({ where: { publicId }, select: { id: true } });
       if (thread) {

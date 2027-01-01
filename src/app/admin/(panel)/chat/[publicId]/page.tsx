@@ -25,7 +25,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ pub
   const ntfySignalUrl = topic && !hasToken ? `https://ntfy.sh/${encodeURIComponent(topic)}/sse` : null;
 
   return (
-    <div>
+    <div className="sm:p-6 lg:p-0">
       <ChatInbox ntfySignalUrl={ntfySignalUrl} initialPublicId={publicId} />
     </div>
   );
