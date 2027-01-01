@@ -530,6 +530,20 @@ model NewsletterSubscriber {
   active    Boolean  @default(true)
   source    String?
   createdAt DateTime @default(now())
+
+  unsubscribedAt    DateTime?
+  // Signup location from Vercel edge headers (or typed by the admin on a
+  // manual add). Shown in /admin/newsletter and the CSV export.
+  ipCountry         String?
+  ipRegion          String?
+  ipCity            String?
+  // Latest delivery outcome pulled from Brevo by the "Sync delivery status"
+  // button: received | opened | clicked | bounced | suppressed | complained |
+  // sent. Null = never emailed (or never synced).
+  deliveryStatus    String?
+  deliveryCheckedAt DateTime?
+
+  @@index([deliveryStatus])
 }
 
 // ─────────────────────────────────────────

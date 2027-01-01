@@ -47,11 +47,25 @@ export async function POST(req: NextRequest) {
   const email = parsed.data.email.toLowerCase();
   const source = parsed.data.source ?? "popup-15";
 
+  // Signup location from Vercel's edge geo headers — free, no lookup call.
+  const geo = (k: string) => {
+    const v = req.headers.get(k);
+    if (!v) return null;
+    try {
+      return decodeURIComponent(v);
+    } catch {
+      return v;
+    }
+  };
+  const ipCountry = geo("x-vercel-ip-country");
+  const ipRegion = geo("x-vercel-ip-country-region");
+  const ipCity = geo("x-vercel-ip-city");
+
   try {
     await db.newsletterSubscriber.upsert({
       where: { email },
-      create: { email, source, active: true },
-      update: { active: true },
+      create: { email, source, active: true, ipCountry, ipRegion, ipCity },
+      update: { active: true, unsubscribedAt: null },
     });
   } catch {
     // Non-fatal: still hand the shopper their code so the UX never breaks.

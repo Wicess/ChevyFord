@@ -11,7 +11,7 @@ async function unsubscribeAction(formData: FormData) {
   "use server";
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (email) {
-    await db.newsletterSubscriber.updateMany({ where: { email }, data: { active: false } });
+    await db.newsletterSubscriber.updateMany({ where: { email }, data: { active: false, unsubscribedAt: new Date() } });
     revalidatePath("/admin/newsletter");
   }
   redirect("/unsubscribe?done=1");
