@@ -512,3 +512,39 @@ ${input.message}`;
     }),
   ]);
 }
+
+// ── Order recovery (placed but never paid) ────────────────────────────────────
+
+/** Pure builder for the one-time "complete your payment" nudge. */
+export function buildOrderRecoveryEmail(input: {
+  number: string;
+  customer: string | null;
+  totalCents: number;
+}): Built {
+  const orderUrl = `${SITE_URL}/orders/${input.number}`;
+  const hi = input.customer ? `Hi ${escapeHtml(input.customer.split(" ")[0])},` : "Hi there,";
+  const body = `
+${eyebrow("Your order is on hold")}
+${h1(`Finish your payment for ${escapeHtml(input.number)}`)}
+${lead(
+    `${hi} your order for <strong>${formatPrice(input.totalCents)}</strong> is reserved, but we haven't received payment yet. We're holding your parts for the next 24 hours — open your order to see the payment details and complete it in a minute.`,
+  )}
+${button(orderUrl, "Complete my payment")}
+<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:${MUTED};">Already paid? Upload your payment screenshot on the order page and we'll confirm it right away. Questions? Just reply to this email.</p>`;
+  const text = `${input.customer ? `Hi ${input.customer.split(" ")[0]},` : "Hi there,"}
+
+Your order ${input.number} for ${formatPrice(input.totalCents)} is reserved, but we haven't received payment yet. We're holding your parts for 24 hours.
+
+Complete your payment: ${orderUrl}
+
+Already paid? Upload your payment screenshot on the order page.`;
+  return {
+    subject: `Complete your payment — order ${input.number}`,
+    html: layout({
+      title: "Complete your payment",
+      preheader: `Your ${SITE.shortName} order is reserved for 24 hours.`,
+      body,
+    }),
+    text,
+  };
+}

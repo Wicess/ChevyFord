@@ -32,7 +32,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   );
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-zinc-50 font-sans text-zinc-900">
+    <div className="admin-light relative min-h-screen overflow-hidden bg-zinc-50 font-sans text-zinc-900 [color-scheme:light]">
       <AdminWatermark />
 
       {/* Desktop fixed sidebar */}

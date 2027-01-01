@@ -311,6 +311,55 @@ model Order {
   campaignId   String?
   campaign     Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
+  // ── WHAM back-office parity (all optional / defaulted — additive) ──────
+  /// Free-form owner + checkout notes shown on the order card.
+  notes              String?   @db.Text
+  /// "Deleted" from the admin: hidden from the list and every total, while the
+  /// customer still sees why it was cancelled in their account.
+  hiddenFromStats    Boolean   @default(false)
+  canceledAt         DateTime?
+  cancellationReason String?   @db.Text
+  deliveredAt        DateTime?
+  refundedAt         DateTime?
+  reviewRequestSentAt DateTime?
+  recoveryEmailSentAt DateTime?
+  paymentDetailsSentAt DateTime?
+  paymentProofUrls   String[]  @default([])
+  paymentTxRef       String?
+  // Tracking artefacts (label / QR / barcode) when a shipment is generated.
+  trackingUrl           String?
+  trackingQrUrl         String?
+  trackingBarcodeUrl    String?
+  trackingLabelUrl      String?
+  trackingLabelImageUrl String?
+  trackingCreatedAt     DateTime?
+  // Buyer's real location from the IP they checked out on (Vercel edge
+  // headers) — shown beside the typed ship-to so a mismatch stands out.
+  ipAddress    String?
+  userAgent    String?  @db.Text
+  ipCity       String?
+  ipRegion     String?
+  ipCountry    String?
+  ipPostalCode String?
+  ipLatitude   String?
+  ipLongitude  String?
+  ipTimezone   String?
+  // Source attribution, stamped at checkout (lib/order-attribution).
+  channel              String?
+  source               String?
+  utmSource            String?
+  utmMedium            String?
+  utmCampaign          String?
+  utmContent           String?
+  utmTerm              String?
+  campaignSnapshotName String?
+  promoterSnapshotName String?
+  entryPage            String?
+  refererDomain        String?
+  pageViewCount        Int      @default(0)
+  timeOnSiteSeconds    Int?
+  attributionVerdict   String?
+
   items    OrderItem[]
   payments PaymentRecord[]
 
@@ -321,6 +370,9 @@ model Order {
   @@index([email])
   @@index([sessionId])
   @@index([createdAt])
+  @@index([channel])
+  @@index([campaignId])
+  @@index([hiddenFromStats])
 }
 
 model OrderItem {
@@ -334,6 +386,9 @@ model OrderItem {
   sku       String?
   priceCents Int
   quantity  Int    @default(1)
+  /// Part photo snapshotted at checkout so the order keeps its picture even if
+  /// the part is later edited or removed.
+  imageUrl  String?
 
   @@index([orderId])
   @@index([partId])

@@ -180,4 +180,10 @@ export type InstructionSnapshot = {
   network: string | null;
   instructions: string; // already template-filled
   sentAt: string; // ISO
+  /** Optional QR / pay-screen image the owner attached (shown to the buyer). */
+  qrUrl?: string | null;
+  /** Account-holder name, kept separately for the admin edit form. */
+  accountName?: string | null;
+  /** The bare handle / address, without the "(account name)" suffix. */
+  handle?: string | null;
 };

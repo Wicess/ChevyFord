@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveAttribution } from "@/lib/order-attribution";
 import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -93,6 +94,24 @@ export async function POST(req: NextRequest) {
 
   const sessionId = req.cookies.get("amp_sid")?.value ?? null;
 
+  // Where the buyer actually is (Vercel edge geo) + where the order came from.
+  // Best-effort: attribution failing must never fail the order.
+  const h = req.headers;
+  const geo = (k: string) => {
+    const v = h.get(k);
+    if (!v) return null;
+    try {
+      return decodeURIComponent(v);
+    } catch {
+      return v;
+    }
+  };
+  const attribution = await resolveAttribution({
+    sessionId,
+    attrCookieRaw: req.cookies.get("amp_attr")?.value ?? null,
+    ownHost: h.get("host"),
+  }).catch(() => null);
+
   const order = await createOrder({
     email,
     phone: phone || undefined,
@@ -104,6 +123,18 @@ export async function POST(req: NextRequest) {
     priced,
     sessionId,
     coupon: appliedCoupon,
+    meta: {
+      ipAddress: h.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+      userAgent: h.get("user-agent")?.slice(0, 500) ?? null,
+      ipCity: geo("x-vercel-ip-city"),
+      ipRegion: geo("x-vercel-ip-country-region"),
+      ipCountry: geo("x-vercel-ip-country"),
+      ipPostalCode: geo("x-vercel-ip-postal-code"),
+      ipLatitude: geo("x-vercel-ip-latitude"),
+      ipLongitude: geo("x-vercel-ip-longitude"),
+      ipTimezone: geo("x-vercel-ip-timezone"),
+      ...(attribution ?? {}),
+    },
   });
 
   // Non-blocking post-checkout work (runs after the response is sent):

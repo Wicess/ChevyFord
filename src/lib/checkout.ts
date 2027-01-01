@@ -105,6 +105,35 @@ export function generateOrderNumber(): string {
   return `AMP-${t}-${r}`;
 }
 
+/** Order columns captured at checkout for the back-office (IP geo + source). */
+export type OrderMeta = {
+  ipAddress: string | null;
+  userAgent: string | null;
+  ipCity: string | null;
+  ipRegion: string | null;
+  ipCountry: string | null;
+  ipPostalCode: string | null;
+  ipLatitude: string | null;
+  ipLongitude: string | null;
+  ipTimezone: string | null;
+  channel: string | null;
+  source: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  utmContent: string | null;
+  utmTerm: string | null;
+  campaignId: string | null;
+  campaignSnapshotName: string | null;
+  promoterId: string | null;
+  promoterSnapshotName: string | null;
+  entryPage: string | null;
+  refererDomain: string | null;
+  pageViewCount: number;
+  timeOnSiteSeconds: number | null;
+  attributionVerdict: string | null;
+};
+
 export type ShippingInput = {
   fullName: string;
   line1: string;
@@ -122,8 +151,11 @@ export async function createOrder(input: {
   sessionId?: string | null;
   /** Applied coupon (already validated server-side via applyCoupon). */
   coupon?: { id: string; code: string; discountCents: number } | null;
+  /** IP geolocation + source attribution stamped onto the order for the admin
+   *  (see api/checkout → orderMeta). Every field optional. */
+  meta?: Partial<OrderMeta>;
 }) {
-  const { email, phone, shipping, priced, sessionId, coupon } = input;
+  const { email, phone, shipping, priced, sessionId, coupon, meta } = input;
   const number = generateOrderNumber();
   const discountCents = Math.min(coupon?.discountCents ?? 0, priced.subtotalCents);
   const totalCents = Math.max(0, priced.totalCents - discountCents);
@@ -153,6 +185,7 @@ export async function createOrder(input: {
         shipState: shipping.state,
         shipPostal: shipping.postalCode,
         shipCountry: "US",
+        ...(meta ?? {}),
         items: {
           create: priced.lines.map((l) => ({
             partId: l.partId,
@@ -160,6 +193,7 @@ export async function createOrder(input: {
             sku: l.sku,
             priceCents: l.priceCents,
             quantity: l.quantity,
+            imageUrl: l.image,
           })),
         },
       },

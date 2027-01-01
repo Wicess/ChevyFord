@@ -219,6 +219,14 @@ export function PaymentPanel(props: PaymentPanelProps) {
               <p className="mt-1 text-xs text-muted-foreground">{snapshot.network}</p>
             )}
           </div>
+          {snapshot.qrUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={snapshot.qrUrl}
+              alt={`${snapshot.label} QR code to pay`}
+              className="mx-auto mt-3 size-44 rounded-md border border-border bg-white object-contain p-2"
+            />
+          ) : null}
 
           {canExpire && (
             <div

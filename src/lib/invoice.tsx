@@ -43,6 +43,9 @@ export type InvoiceOrder = {
   totalCents: number;
   paymentDetailsState: string;
   items: { id: string; name: string; sku: string | null; quantity: number; priceCents: number }[];
+  /** Optional, from the admin invoice editor: how the buyer pays, and a short note. */
+  paymentLabel?: string | null;
+  note?: string | null;
 };
 
 const PAYMENT_LABEL: Record<string, { text: string; color: string }> = {
@@ -95,7 +98,8 @@ export function renderInvoice(order: InvoiceOrder): ImageResponse {
   // header + rows + totals block + footer. Kept tight so short invoices don't
   // leave a large empty gap, but always ≥ natural content height so nothing is
   // clipped (the footer uses margin-top:auto to anchor to the bottom).
-  const height = 130 + 150 + 60 + order.items.length * rowH + 190 + 110;
+  const extra = (order.paymentLabel ? 24 : 0) + (order.note ? 24 : 0);
+  const height = 130 + 150 + 60 + order.items.length * rowH + 190 + 110 + extra;
 
   const pay = PAYMENT_LABEL[order.paymentDetailsState] ?? PAYMENT_LABEL.AWAITING_DETAILS;
   const shipLines = [
@@ -290,6 +294,16 @@ export function renderInvoice(order: InvoiceOrder): ImageResponse {
             borderTop: `1px solid ${LINE}`,
           }}
         >
+          {order.paymentLabel ? (
+            <div style={{ display: "flex", fontSize: 13, color: TEXT, marginBottom: 6 }}>
+              Payment method: {order.paymentLabel}
+            </div>
+          ) : null}
+          {order.note ? (
+            <div style={{ display: "flex", fontSize: 13, color: TEXT, marginBottom: 6 }}>
+              Note: {order.note}
+            </div>
+          ) : null}
           <div style={{ display: "flex", fontSize: 13, color: TEXT }}>
             Thank you for your order. Questions? {SITE.email}
           </div>

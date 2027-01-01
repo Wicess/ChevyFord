@@ -10,7 +10,11 @@
  * cool (blue). Brand colours stay accents — never full page backgrounds.
  */
 @layer base {
-  :root {
+  /* .admin-light: the back office is always the light theme (WHAM parity),
+     even when the storefront is in dark mode — the vars set on the admin shell
+     win over the ones inherited from html.dark. */
+  :root,
+  .admin-light {
     /* Classic "showroom" light theme — a cool graphite-neutral canvas (brushed
        steel, not blue, not cream) so white cards read as chrome panels floating
        on it. Chroma is kept low on every neutral; the ONLY saturated colour is
