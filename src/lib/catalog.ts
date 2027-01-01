@@ -4,7 +4,7 @@ import { Prisma, PartCondition } from "@prisma/client";
 import { db } from "@/lib/db";
 import { featureFlags } from "@/lib/env";
 import { slugify } from "@/lib/utils";
-import { MAKES, PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
+import { MAKES, MAKE_URL_SLUG, PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
 
 /**
  * Public catalog queries. Visibility is gated: only `active` (owner-approved)
@@ -22,7 +22,9 @@ export const PARTS_TAG = "parts";
 export const partTag = (slug: string) => `part:${slug}`;
 const CATALOG_TTL = 300;
 export function visibilityWhere(): Prisma.PartWhereInput {
-  return featureFlags.catalogPreview ? {} : { active: true };
+  // A part with no price can't be bought — it showed as "$0.00 · Buy now" — so
+  // it stays off the storefront even when marked active, until it's priced.
+  return featureFlags.catalogPreview ? {} : { active: true, priceCents: { gt: 0 } };
 }
 
 export type SortKey = "newest" | "price-asc" | "price-desc" | "name";
@@ -343,7 +345,7 @@ export async function getCategoriesWithCounts() {
 
 /* ---- segment resolution for /parts/[seg] ---- */
 
-const MAKE_SLUGS = new Set(MAKES.map((m) => slugify(m)));
+const MAKE_SLUGS = new Set(MAKES.map((m) => MAKE_URL_SLUG[m] ?? slugify(m)));
 const CATEGORY_SLUGS = new Set([...PART_CATEGORIES, ...PART_COLLECTIONS].map((c) => slugify(c)));
 
 export type Segment =
@@ -355,7 +357,7 @@ export type Segment =
 export function classifySegment(seg: string): Segment {
   const s = seg.toLowerCase();
   if (MAKE_SLUGS.has(s)) {
-    const make = MAKES.find((m) => slugify(m) === s)!;
+    const make = MAKES.find((m) => (MAKE_URL_SLUG[m] ?? slugify(m)) === s)!;
     return { type: "make", make, makeSlug: s };
   }
   if (CATEGORY_SLUGS.has(s)) return { type: "category", slug: s };
@@ -363,7 +365,7 @@ export function classifySegment(seg: string): Segment {
 }
 
 export function makeFromSlug(slug: string): string | null {
-  return MAKES.find((m) => slugify(m) === slug.toLowerCase()) ?? null;
+  return MAKES.find((m) => (MAKE_URL_SLUG[m] ?? slugify(m)) === slug.toLowerCase()) ?? null;
 }
 
 /** Build ListOpts from raw URL search params (query-string facets). */

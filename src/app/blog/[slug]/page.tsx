@@ -155,7 +155,7 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
             <div className="rounded-2xl border border-border bg-card p-5">
               <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">Find your parts</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Match parts to your exact Chevrolet or Ford by year, make and model.
+                Match parts to your exact Corvette or Ford by year, make and model.
               </p>
               <div className="mt-4 space-y-2">
                 <Link

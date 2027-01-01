@@ -46,8 +46,9 @@ export default async function HomePage() {
   });
 
   const marque = [
-    "Corvette", "Camaro", "Silverado", "Mustang", "F-150", "Bronco",
-    "Stingray", "Z/28", "Raptor", "Shelby", "Blazer", "Sierra",
+    // Only marques and trims we actually stock.
+    "Corvette", "Stingray", "Z06", "Grand Sport", "ZR1", "Mustang",
+    "Shelby", "GT350", "GT500", "Dark Horse", "F-150", "Mach-E",
   ];
 
   const partWords = [
@@ -96,7 +97,7 @@ export default async function HomePage() {
 
           {/* Subtext — larger & more readable on mobile now the finder is hidden */}
           <p className="rise mt-3.5 max-w-sm text-pretty text-[16.5px] leading-relaxed text-[var(--c-ink-2)] [animation-delay:220ms] md:mt-4 md:max-w-md md:text-base md:leading-relaxed">
-            Road-tested Chevrolet &amp; Ford parts, matched to your exact vehicle — shipped across all 50 states and worldwide.
+            Road-tested Corvette &amp; Ford parts, matched to your exact vehicle — shipped across all 50 states and worldwide.
           </p>
 
           {/* Go-to-action buttons.
@@ -104,7 +105,7 @@ export default async function HomePage() {
               Desktop: keep the finder-led CTAs. */}
           <div className="rise mt-5 flex w-full max-w-[320px] flex-col gap-2.5 [animation-delay:320ms] md:hidden">
             <Cta href="/parts/ford" label="Shop Ford parts" filled className="w-full justify-center" />
-            <Cta href="/parts/chevrolet" label="Shop Chevrolet parts" className="w-full justify-center" />
+            <Cta href="/parts/corvette" label="Shop Corvette parts" className="w-full justify-center" />
           </div>
           <div className="rise mt-5 hidden w-full flex-col gap-2.5 [animation-delay:320ms] sm:max-w-none sm:flex-row sm:justify-center md:mt-6 md:flex md:gap-3">
             <Cta href="#find" label="Find my vehicle" filled className="w-full justify-center sm:w-auto" />
@@ -143,7 +144,7 @@ export default async function HomePage() {
                   Built for
                 </span>
                 <span className="chrome-text animate-sheen mt-2 block text-[clamp(2.75rem,8vw,5.5rem)]">
-                  Chevrolet <span className="text-primary">&amp;</span> Ford
+                  Corvette <span className="text-primary">&amp;</span> Ford
                 </span>
               </h2>
               <span
@@ -151,8 +152,8 @@ export default async function HomePage() {
                 aria-hidden
               />
               <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-[var(--c-ink-3)]">
-                {SITE.shortName} is an independent specialist for Chevrolet and Ford parts — from
-                C1–C8 Corvette to the S650 Mustang. Road-tested, verified to the trim, and shipped
+                {SITE.shortName} is an independent specialist for Corvette and Ford parts — from
+                C3–C8 Corvette to the S650 Mustang. Road-tested, verified to the trim, and shipped
                 to all 50 states.
               </p>
             </div>
@@ -161,12 +162,12 @@ export default async function HomePage() {
           <div className="mt-8 grid gap-4 md:mt-10 md:grid-cols-2 md:gap-6">
             <Reveal variant="left">
               <Lane
-                name="Chevrolet"
+                name="Corvette"
                 logo="/brand/marques/chevy-bowtie.png"
-                logoAlt="Chevrolet"
-                line="Corvette · Camaro · Silverado"
-                desc="C1 through C8 Corvette, plus Camaro and Silverado — restoration and performance parts, verified to the trim."
-                href="/parts/chevrolet"
+                logoAlt="Chevrolet Corvette"
+                line="C3 · C5 · C6 · C7 · C8"
+                desc="Corvette restoration and performance parts, C3 through the mid-engine C8 — verified to the trim."
+                href="/parts/corvette"
                 gens={CORVETTE_GENERATIONS.slice(-5).map((g) => `${g.code} Corvette`)}
               />
             </Reveal>

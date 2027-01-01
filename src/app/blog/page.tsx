@@ -9,10 +9,10 @@ import { BlogHero } from "@/components/blog/blog-hero";
 export const revalidate = 3600;
 
 const INTRO =
-  "Buyer's guides, fitment help and upgrade walkthroughs for Chevrolet and Ford — Corvette, Camaro, Silverado, Mustang and F-150. Written for US owners doing real work on real cars.";
+  "Buyer's guides, fitment help and upgrade walkthroughs for Corvette and Ford — Corvette, Mustang and F-150. Written for US owners doing real work on real cars.";
 
 export const metadata: Metadata = pageMeta({
-  title: "Guides & Resources — Chevy & Ford Parts",
+  title: "Guides & Resources — Corvette & Ford Parts",
   description: INTRO,
   path: "/blog",
 });

@@ -18,7 +18,7 @@ export type NavItem = {
 
 /** Safe, DB-free fallback (no sub-menus) if the live nav can't be built. */
 export const FALLBACK_NAV: NavItem[] = [
-  { label: "Chevrolet", href: "/parts/chevrolet" },
+  { label: "Corvette", href: "/parts/corvette" },
   { label: "Ford", href: "/parts/ford" },
   { label: "Performance", href: "/parts/performance" },
   { label: "Accessories", href: "/parts/accessories" },

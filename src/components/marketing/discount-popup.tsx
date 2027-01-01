@@ -213,7 +213,7 @@ export function DiscountPopup() {
               </h2>
               <p className="mt-1.5 text-center text-sm leading-relaxed text-[var(--c-ink-2)] dark:text-white/60">
                 Join the list for 15% off your first order, plus new arrivals and fitment guides
-                for your Chevy or Ford.
+                for your Corvette or Ford.
               </p>
               <form onSubmit={submit} className="mt-4 space-y-2.5">
                 <input

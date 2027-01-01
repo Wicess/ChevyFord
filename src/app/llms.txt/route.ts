@@ -85,14 +85,14 @@ export async function GET() {
 > ${SITE.description}
 
 American Muscle Parts Direct sells road-tested replacement, performance and
-restoration parts for Chevrolet (including Corvette and Camaro) and Ford
+restoration parts for the Chevrolet Corvette (C3 through C8) and Ford
 (including Mustang and F-150). Every part lists the exact years, makes and
 models it fits. Ships to all 50 US states. Independent aftermarket retailer —
 not affiliated with, sponsored by, or endorsed by General Motors or Ford.
 
 ## Browse
 - [All parts](${SITE_URL}/parts): the full catalog, filterable by category, condition and price
-- [Corvette parts by generation](${SITE_URL}/corvette): C1 through the mid-engine C8
+- [Corvette parts by generation](${SITE_URL}/corvette): C3 through the mid-engine C8
 - [Mustang parts by generation](${SITE_URL}/mustang): classic through S650
 - [Guides & resources](${SITE_URL}/guides): buyer's guides, fitment help and upgrade walkthroughs
 ${dynamicPart}

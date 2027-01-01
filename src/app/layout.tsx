@@ -48,7 +48,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
+    default: `${SITE.name} — Corvette & Ford Performance & Restoration Parts`,
     template: `%s · ${SITE.shortName}`,
   },
   description: SITE.description,
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE.name,
     url: SITE_URL,
-    title: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
+    title: `${SITE.name} — Corvette & Ford Performance & Restoration Parts`,
     description: SITE.description,
     images: [
       {
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE.name} — Chevy & Ford Performance & Restoration Parts`,
+    title: `${SITE.name} — Corvette & Ford Performance & Restoration Parts`,
     description: SITE.description,
     images: [`${SITE_URL}/brand/og-default.jpg`],
   },

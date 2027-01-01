@@ -14,7 +14,7 @@ export default function ShippingPolicyPage() {
   return (
     <TrustPage
       title="Shipping Policy"
-      intro="We ship road-tested Chevrolet and Ford parts to all 50 states with tracking on every order — and internationally on request."
+      intro="We ship road-tested Corvette and Ford parts to all 50 states with tracking on every order — and internationally on request."
       updated="December 2026"
     >
       <h2>Where we ship</h2>

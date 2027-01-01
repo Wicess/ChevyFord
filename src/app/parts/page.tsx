@@ -4,9 +4,9 @@ import { optsFromSearchParams } from "@/lib/catalog";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "All Parts — Chevrolet & Ford Performance & Restoration",
+  title: "All Parts — Corvette & Ford Performance & Restoration",
   description:
-    "Browse road-tested Chevrolet and Ford parts — Corvette, Camaro, Silverado, Mustang, F-150 and more. Filter by category, condition and price. Verified fitment, ships to all 50 states.",
+    "Browse road-tested Corvette and Ford parts — Corvette C3 to C8, Mustang, F-150 and more. Filter by category, condition and price. Verified fitment, ships to all 50 states.",
   path: "/parts",
 });
 
@@ -18,7 +18,7 @@ export default async function PartsPage({ searchParams }: { searchParams: Promis
     <CatalogBrowse
       eyebrow="Shop"
       heading="All Parts"
-      description="Every Chevrolet and Ford part in stock. Filter by category, condition or price, or search by name or OEM part number."
+      description="Every Corvette and Ford part in stock. Filter by category, condition or price, or search by name or OEM part number."
       crumbs={[{ label: "Home", href: "/" }, { label: "Parts" }]}
       opts={optsFromSearchParams(sp)}
       // Mobile-only: a centered animated torch "wave" that closes the masthead

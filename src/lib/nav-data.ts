@@ -55,9 +55,10 @@ export async function buildPrimaryNav(): Promise<NavItem[]> {
       ]);
 
       const catSlugs = new Set(cats.map((c) => c.slug));
-      const chevyModelLinks: NavLink[] = CHEVY_MODELS.filter((m) => chevyModels.has(m)).map((m) => ({
+      // Corvette is the marque itself (/parts/corvette), so it is not repeated as a model link.
+      const chevyModelLinks: NavLink[] = CHEVY_MODELS.filter((m) => m !== "Corvette" && chevyModels.has(m)).map((m) => ({
         label: m,
-        href: `/parts/chevrolet/${slugify(m)}`,
+        href: `/parts/corvette/${slugify(m)}`,
       }));
       const fordModelLinks: NavLink[] = FORD_MODELS.filter((m) => fordModels.has(m)).map((m) => ({
         label: m,
@@ -69,8 +70,8 @@ export async function buildPrimaryNav(): Promise<NavItem[]> {
       // Chevrolet — Corvette generations + Chevy models, all under one roof.
       const chevyGroups: NavGroup[] = [];
       if (corvetteGens.length) chevyGroups.push({ heading: "Corvette by Generation", links: genLinks(corvetteGens) });
-      if (chevyModelLinks.length) chevyGroups.push({ heading: "Chevrolet Models", links: chevyModelLinks });
-      nav.push({ label: "Chevrolet", href: "/parts/chevrolet", groups: chevyGroups.length ? chevyGroups : undefined });
+      if (chevyModelLinks.length) chevyGroups.push({ heading: "More Chevrolet", links: chevyModelLinks });
+      nav.push({ label: "Corvette", href: "/parts/corvette", groups: chevyGroups.length ? chevyGroups : undefined });
 
       // Ford — Mustang generations + Ford models.
       const fordGroups: NavGroup[] = [];

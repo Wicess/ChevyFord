@@ -35,7 +35,8 @@ function buildRules(): LinkRule[] {
   rules.push({ term: "Fox body", href: "/mustang/fox-body" });
 
   // Models → model hubs.
-  for (const m of CHEVY_MODELS) rules.push({ term: m, href: `/parts/chevrolet/${slugify(m)}` });
+  // Corvette is the marque page itself; other Chevy models keep a model hub.
+  for (const m of CHEVY_MODELS) rules.push({ term: m, href: m === "Corvette" ? "/parts/corvette" : `/parts/corvette/${slugify(m)}` });
   for (const m of FORD_MODELS) rules.push({ term: m, href: `/parts/ford/${slugify(m)}` });
 
   // Marque landings.

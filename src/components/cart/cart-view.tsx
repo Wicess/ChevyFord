@@ -41,7 +41,7 @@ export function CartView() {
         <ShoppingCart className="mb-4 h-12 w-12 text-muted-foreground" />
         <h1 className="font-display text-2xl font-bold uppercase">Your cart is empty</h1>
         <p className="mt-2 max-w-sm text-muted-foreground">
-          Find parts for your Chevy or Ford and they&apos;ll show up here.
+          Find parts for your Corvette or Ford and they&apos;ll show up here.
         </p>
         <div className="mt-6 flex gap-3">
           <Button asChild><Link href="/#find">Shop by vehicle</Link></Button>

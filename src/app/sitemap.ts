@@ -7,6 +7,7 @@ import {
   SITE_URL,
   CHEVY_MODELS,
   FORD_MODELS,
+  MAKE_URL_SLUG,
 } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url("/mustang"),
     url("/guides"),
     url("/blog"),
-    url("/parts/chevrolet"),
+    url("/parts/corvette"),
     url("/parts/ford"),
     url("/about"),
     url("/contact"),
@@ -58,7 +59,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Model hubs, same >= MIN_HUB_PARTS gate as generation hubs (no thin pages in the sitemap).
   const modelDefs: { make: string; slug: string; model: string }[] = [
-    ...CHEVY_MODELS.map((m) => ({ make: "Chevrolet", slug: slugify(m), model: m })),
+    // Corvette is the marque page (/parts/corvette, listed above), not a model hub.
+    ...CHEVY_MODELS.filter((m) => m !== "Corvette").map((m) => ({ make: "Chevrolet", slug: slugify(m), model: m })),
     ...FORD_MODELS.map((m) => ({ make: "Ford", slug: slugify(m), model: m })),
   ];
   await Promise.all(
@@ -70,7 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         },
       });
       if (count >= MIN_HUB_PARTS) {
-        entries.push(url(`/parts/${md.make.toLowerCase()}/${md.slug}`));
+        entries.push(url(`/parts/${MAKE_URL_SLUG[md.make] ?? md.make.toLowerCase()}/${md.slug}`));
       }
     }),
   );

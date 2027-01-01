@@ -31,6 +31,16 @@ const nextConfig: NextConfig = {
       "date-fns",
     ],
   },
+  // Every Chevrolet part we stock is a Corvette part, so the marque lives at
+  // /parts/corvette. Permanent redirects keep old links and rankings.
+  async redirects() {
+    return [
+      { source: "/parts/chevrolet", destination: "/parts/corvette", permanent: true },
+      { source: "/parts/chevrolet/corvette", destination: "/parts/corvette", permanent: true },
+      { source: "/parts/chevrolet/:model", destination: "/parts/corvette/:model", permanent: true },
+      { source: "/parts/chevy", destination: "/parts/corvette", permanent: true },
+    ];
+  },
   async headers() {
     // Pragmatic CSP locking down the origins the app actually loads from.
     // 'unsafe-inline' on scripts/styles stays because Next's runtime bootstrap

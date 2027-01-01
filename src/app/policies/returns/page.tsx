@@ -4,7 +4,7 @@ import { SITE, CONTACT_EMAIL } from "@/lib/constants";
 import { TrustPage } from "@/components/legal/trust-page";
 
 export const metadata: Metadata = pageMeta({
-  title: "Returns & Warranty — 30-Day Returns on Chevy & Ford Parts",
+  title: "Returns & Warranty — 30-Day Returns on Corvette & Ford Parts",
   description:
     "Returns and warranty at American Muscle Parts Direct: 30-day returns on unused parts, how to start a return, warranty coverage, and fitment guarantees.",
   path: "/policies/returns",

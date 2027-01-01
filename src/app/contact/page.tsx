@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = pageMeta({
-  title: "Contact — Chevy & Ford Parts Help, Fitment & Orders",
+  title: "Contact — Corvette & Ford Parts Help, Fitment & Orders",
   description:
     "Get in touch with American Muscle Parts Direct for fitment help, availability, order status, or anything else. We reply fast.",
   path: "/contact",

@@ -55,7 +55,7 @@ ${b.urgency ? `<p style="margin:14px 0 0;font-size:13px;font-weight:600;color:${
 </td></tr></table>
 </td></tr>
 <tr><td style="padding:18px 28px;border-top:1px solid ${LINE};font-size:12px;color:${MUTED}">
-${esc(SITE.name)} · Chevrolet &amp; Ford parts · Ships to all 50 states
+${esc(SITE.name)} · Corvette &amp; Ford parts · Ships to all 50 states
 ${b.showUnsubscribe ? `<br/><a href="${unsub}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a>` : ""}
 </td></tr>
 </table></td></tr></table></body></html>`;

@@ -44,7 +44,7 @@ export const SITE = {
   name: "American Muscle Parts Direct",
   shortName: "AMP Direct",
   description:
-    "Premium, road-tested spare parts for Chevrolet and Ford — Corvette, Camaro, Silverado, Mustang, F-150 and more. Verified fitment by year, make and model. Fast, tracked shipping to all 50 states.",
+    "Premium, road-tested spare parts for Corvette and Ford — Corvette C3 to C8, Mustang, F-150 and more. Verified fitment by year, make and model. Fast, tracked shipping to all 50 states.",
   url: SITE_URL,
   domain: SITE_DOMAIN,
   twitter: "",
@@ -62,7 +62,7 @@ export const SITE = {
  * Rendered in the footer and on product/vehicle pages.
  */
 export const TRADEMARK_DISCLAIMER =
-  "Chevrolet, Corvette, Camaro, Silverado, Ford, Mustang, F-150 and all related names, marks and model designations are trademarks of their respective automakers (General Motors and Ford Motor Company). " +
+  "Chevrolet, Corvette, Ford, Mustang, F-150 and all related names, marks and model designations are trademarks of their respective automakers (General Motors and Ford Motor Company). " +
   `${SITE.name} is an independent parts retailer and is not affiliated with, sponsored by, or endorsed by General Motors or Ford. ` +
   "Vehicle names are used only to indicate part compatibility.";
 
@@ -75,6 +75,18 @@ export const ANNOUNCEMENT_MESSAGES = [
 
 /** The two makes the business sells. Drives fitment + SEO surfaces. */
 export const MAKES = ["Chevrolet", "Ford"] as const;
+
+/**
+ * What shoppers see for each make. Every Chevrolet part we stock is a Corvette
+ * part, so the marque is presented — and routed (/parts/corvette) — as Corvette.
+ * The make stays "Chevrolet" in the data, because fitment must name the real
+ * automaker. Old /parts/chevrolet URLs 301 here (next.config.ts).
+ */
+export const MAKE_LABEL: Record<string, string> = { Chevrolet: "Corvette", Ford: "Ford" };
+export const MAKE_URL_SLUG: Record<string, string> = { Chevrolet: "corvette", Ford: "ford" };
+export function makeLabel(make: string): string {
+  return MAKE_LABEL[make] ?? make;
+}
 
 /**
  * Corvette generations (C1–C8) — a first-class Corvette SEO surface; buyers
@@ -177,9 +189,7 @@ export const SHIPPING_RATES = {
 export const FOOTER_LINKS = {
   shop: [
     { label: "Shop All Parts", href: "/parts" },
-    { label: "Corvette Parts", href: "/parts/chevrolet/corvette" },
-    { label: "Camaro Parts", href: "/parts/chevrolet/camaro" },
-    { label: "Silverado Parts", href: "/parts/chevrolet/silverado-1500" },
+    { label: "Corvette Parts", href: "/parts/corvette" },
     { label: "Mustang Parts", href: "/parts/ford/mustang" },
     { label: "F-150 Parts", href: "/parts/ford/f-150" },
     { label: "Performance", href: "/parts/performance" },

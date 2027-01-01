@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { makeFromSlug, optsFromSearchParams } from "@/lib/catalog";
-import { CHEVY_MODELS, FORD_MODELS } from "@/lib/constants";
+import { CHEVY_MODELS, FORD_MODELS, makeLabel } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { pageMeta } from "@/lib/seo";
 import { RelatedLinks } from "@/components/links/related-links";
@@ -9,6 +9,11 @@ import { CatalogBrowse } from "@/components/catalog/catalog-browse";
 
 type SP = Record<string, string | string[] | undefined>;
 type Params = { seg: string; model: string };
+
+/** "Corvette" rather than "Corvette Corvette" when the marque is the model. */
+function fullName(make: string, model: string): string {
+  return makeLabel(make) === model ? model : `${make} ${model}`;
+}
 
 /** Resolve the display model name from a make + model slug. */
 function resolveModel(make: string, modelSlug: string): string | null {
@@ -22,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const modelName = make ? resolveModel(make, model) : null;
   if (!make || !modelName) return { title: "Vehicle not found", robots: { index: false, follow: false } };
   return pageMeta({
-    title: `${make} ${modelName} Parts — Verified Fitment`,
+    title: `${fullName(make, modelName)} Parts — Verified Fitment`,
     description: `Road-tested ${make} ${modelName} parts matched to your exact year. Performance, restoration and OEM replacement. Ships to all 50 states.`,
     path: `/parts/${seg}/${model}`,
   });
@@ -48,13 +53,13 @@ export default async function ModelHub({
   return (
     <>
     <CatalogBrowse
-      eyebrow={`${make} ${modelName}`}
-      heading={`${make} ${modelName} Parts`}
-      description={`Every ${make} ${modelName} part in stock, matched to your exact year. Verified fitment, ships to all 50 states.`}
+      eyebrow={fullName(make, modelName)}
+      heading={`${fullName(make, modelName)} Parts`}
+      description={`Every ${fullName(make, modelName)} part in stock, matched to your exact year. Verified fitment, ships to all 50 states.`}
       crumbs={[
         { label: "Home", href: "/" },
         { label: "Parts", href: "/parts" },
-        { label: make, href: `/parts/${seg}` },
+        { label: makeLabel(make), href: `/parts/${seg}` },
         { label: modelName },
       ]}
       opts={{

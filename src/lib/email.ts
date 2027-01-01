@@ -192,7 +192,7 @@ function layout(opts: { title: string; preheader: string; body: string }): strin
 <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:${INK_2};letter-spacing:0.2px;">${escapeHtml(
     SITE.name,
   )}</p>
-<p style="margin:0 0 12px;font-size:12px;color:${MUTED};">Road-tested Chevrolet &amp; Ford parts · Ships to all 50 states</p>
+<p style="margin:0 0 12px;font-size:12px;color:${MUTED};">Road-tested Corvette &amp; Ford parts · Ships to all 50 states</p>
 <p style="margin:0 0 10px;font-size:12px;color:${MUTED};">
 <a href="${SITE_URL}" style="color:${MUTED};text-decoration:none;">${SITE_DOMAIN}</a>
 &nbsp;·&nbsp;<a href="mailto:${SITE.email}" style="color:${MUTED};text-decoration:none;">${SITE.email}</a>

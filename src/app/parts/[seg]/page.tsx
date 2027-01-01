@@ -7,7 +7,7 @@ import {
   getRelatedParts,
   getCategoriesWithCounts,
 } from "@/lib/catalog";
-import { PART_CATEGORIES, PART_COLLECTIONS } from "@/lib/constants";
+import { PART_CATEGORIES, PART_COLLECTIONS, makeLabel } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { pageMeta, productSeoTitle } from "@/lib/seo";
 import { getPartReviews } from "@/lib/reviews";
@@ -31,16 +31,16 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
   if (cls.type === "make") {
     return pageMeta({
-      title: `${cls.make} Parts — Performance & Restoration`,
-      description: `Road-tested ${cls.make} parts matched to your exact vehicle. Verified fitment, ships to all 50 states.`,
+      title: `${makeLabel(cls.make)} Parts — Performance & Restoration`,
+      description: `Road-tested ${makeLabel(cls.make)} parts matched to your exact vehicle. Verified fitment, ships to all 50 states.`,
       path: `/parts/${cls.makeSlug}`,
     });
   }
   if (cls.type === "category") {
     const name = categoryName(cls.slug) ?? cls.slug;
     return pageMeta({
-      title: `${name} — Chevrolet & Ford Parts`,
-      description: `Shop ${name} for Chevrolet and Ford. Verified fitment by year, make and model. Ships to all 50 states.`,
+      title: `${name} — Corvette & Ford Parts`,
+      description: `Shop ${name} for Corvette and Ford. Verified fitment by year, make and model. Ships to all 50 states.`,
       path: `/parts/${cls.slug}`,
     });
   }
@@ -74,9 +74,9 @@ export default async function SegPage({
     return (
       <CatalogBrowse
         eyebrow="Shop by Make"
-        heading={`${cls.make} Parts`}
-        description={`Every ${cls.make} part in stock, matched to your exact vehicle. Filter by category, condition or price.`}
-        crumbs={[{ label: "Home", href: "/" }, { label: "Parts", href: "/parts" }, { label: cls.make }]}
+        heading={`${makeLabel(cls.make)} Parts`}
+        description={`Every ${makeLabel(cls.make)} part in stock, matched to your exact vehicle. Filter by category, condition or price.`}
+        crumbs={[{ label: "Home", href: "/" }, { label: "Parts", href: "/parts" }, { label: makeLabel(cls.make) }]}
         opts={{ ...optsFromSearchParams(sp), make: cls.make }}
       />
     );
@@ -94,7 +94,7 @@ export default async function SegPage({
         <CatalogBrowse
           eyebrow="Category"
           heading={name}
-          description={`Shop ${name.toLowerCase()} for Chevrolet and Ford, with verified fitment by year, make and model.`}
+          description={`Shop ${name.toLowerCase()} for Corvette and Ford, with verified fitment by year, make and model.`}
           crumbs={[{ label: "Home", href: "/" }, { label: "Parts", href: "/parts" }, { label: name }]}
           opts={{ ...optsFromSearchParams(sp), categorySlug: cls.slug }}
           hideCategory

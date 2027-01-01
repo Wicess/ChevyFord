@@ -14,17 +14,20 @@ import {
   History,
   Boxes,
 } from "lucide-react";
-import { SITE, CHEVY_MODELS, FORD_MODELS, TRADEMARK_DISCLAIMER } from "@/lib/constants";
+import { SITE, FORD_MODELS, TRADEMARK_DISCLAIMER } from "@/lib/constants";
+
+/** Corvette is the whole Chevrolet side of the catalog, so its card lists trims, not models. */
+const CORVETTE_TRIMS = ["Stingray", "Z51", "Grand Sport", "Z06", "ZR1"] as const;
 import type { GenerationSummary } from "@/lib/fitment-pages";
 import { SectionHeading } from "@/components/layout/page-header";
 import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
 
 const STATS = [
-  { big: "6+", label: "Years supplying road-tested Chevrolet & Ford parts" },
+  { big: "6+", label: "Years supplying road-tested Corvette & Ford parts" },
   { big: "50", label: "States we ship to — every order tracked" },
   { big: "100%", label: "Verified fitment — every part, by year · make · model" },
-  { big: "2", label: "American marques — Chevrolet & Ford, all models" },
+  { big: "2", label: "American marques — Corvette & Ford" },
 ];
 
 const RELIABILITY = [
@@ -104,7 +107,7 @@ export function AboutView({
               <span className="block text-primary">Nail the fit.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70 max-md:mx-auto max-md:text-justify md:text-lg">
-              {SITE.name} is an independent specialist in road-tested Chevrolet and Ford parts —
+              {SITE.name} is an independent specialist in road-tested Corvette and Ford parts —
               built around getting the fitment right the first time.
             </p>
             <div className="mt-8 flex flex-wrap gap-3 max-md:justify-center">
@@ -161,7 +164,7 @@ export function AboutView({
               <p>
                 {SITE.name} has spent{" "}
                 <strong className="font-semibold text-foreground">over six years</strong> doing one thing
-                well: getting road-tested Chevrolet and Ford parts to owners and builders across the
+                well: getting road-tested Corvette and Ford parts to owners and builders across the
                 country, matched to the exact vehicle they drive. What began as a specialist&apos;s
                 obsession with fitment grew into a dependable supply line serving all fifty states.
               </p>
@@ -214,13 +217,13 @@ export function AboutView({
         <div className="mt-9 grid gap-4 lg:grid-cols-2">
           <MarqueCard
             lane="chevy"
-            name="Chevrolet"
-            blurb="Corvette, Camaro, Silverado and the full Chevy lineup."
-            models={CHEVY_MODELS}
+            name="Corvette"
+            blurb="Stingray, Grand Sport, Z06 and ZR1 — restoration and performance parts by generation."
+            models={CORVETTE_TRIMS}
             genHref="/corvette"
             genLabel="Corvette by generation"
             gens={corvetteGens}
-            allHref="/parts/chevrolet"
+            allHref="/parts/corvette"
           />
           <MarqueCard
             lane="ford"

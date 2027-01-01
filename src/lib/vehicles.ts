@@ -12,6 +12,7 @@
  */
 import {
   MAKES,
+  MAKE_URL_SLUG,
   CHEVY_MODELS,
   FORD_MODELS,
   CORVETTE_GENERATIONS,
@@ -102,14 +103,14 @@ export function vehicleHref(v: SavedVehicle): string {
   if (v.make === "Chevrolet" && v.model === "Corvette") {
     const gen = corvetteGenerationForYear(v.year);
     if (gen) return `/corvette/${gen.toLowerCase()}`;
-    return "/parts/chevrolet/corvette";
+    return "/parts/corvette";
   }
   if (v.make === "Ford" && v.model === "Mustang") {
     const gen = mustangGenerationForYear(v.year);
     if (gen) return `/mustang/${slugify(gen)}`;
     return "/parts/ford/mustang";
   }
-  return `/parts/${slugify(v.make)}/${slugify(v.model)}`;
+  return `/parts/${MAKE_URL_SLUG[v.make] ?? slugify(v.make)}/${slugify(v.model)}`;
 }
 
 export function vehicleLabel(v: SavedVehicle): string {

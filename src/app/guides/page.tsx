@@ -10,9 +10,9 @@ import { PageHeader, SectionHeading } from "@/components/layout/page-header";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
-  title: "Parts Guides — Chevrolet & Ford Buying & Fitment Guides by Generation",
+  title: "Parts Guides — Corvette & Ford Buying & Fitment Guides by Generation",
   description:
-    "Fitment and buying guides for Chevrolet and Ford parts — Corvette C1–C8, Mustang Fox-body to S650, and more. Find the right part for your exact year, make and model.",
+    "Fitment and buying guides for Corvette and Ford parts — Corvette C1–C8, Mustang Fox-body to S650, and more. Find the right part for your exact year, make and model.",
   path: "/guides",
 });
 
