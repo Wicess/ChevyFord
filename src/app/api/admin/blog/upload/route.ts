@@ -14,7 +14,6 @@ export const maxDuration = 60;
  * new image is always a new URL (no stale CDN caches).
  */
 export async function POST(req: Request) {
-  await requirePath("/admin/blog");
   let form: FormData;
   try {
     form = await req.formData();
@@ -22,7 +21,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Expected a file upload." }, { status: 400 });
   }
   const file = form.get("file");
-  const folder = form.get("folder") === "authors" ? "authors" : "blog";
+  const rawFolder = form.get("folder");
+  const folder = rawFolder === "authors" ? "authors" : rawFolder === "announcements" ? "announcements" : "blog";
+  // Announcement heroes are uploaded by whoever runs Announcements, which a
+  // staff login can have without the blog area.
+  await requirePath(folder === "announcements" ? "/admin/announcements" : "/admin/blog");
   if (!(file instanceof Blob)) return NextResponse.json({ ok: false, error: "No file in the request." }, { status: 400 });
   if (!(file.type || "").startsWith("image/")) {
     return NextResponse.json({ ok: false, error: `Not an image (type: ${file.type || "unknown"}).` }, { status: 422 });

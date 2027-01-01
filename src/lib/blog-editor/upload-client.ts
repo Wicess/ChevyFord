@@ -7,7 +7,7 @@
  * Phone photos are routinely 5–12 MB, over the ~4.5 MB function body limit,
  * so anything over 3.5 MB is first shrunk in the browser to a 2400px JPEG.
  */
-export async function uploadBlogImage(file: File, opts?: { folder?: "blog" | "authors" }): Promise<string> {
+export async function uploadBlogImage(file: File, opts?: { folder?: "blog" | "authors" | "announcements" }): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error(`That file isn't recognised as an image (type: ${file.type || "unknown"}).`);
   }
