@@ -176,15 +176,30 @@ export async function getOrCreateThread(
   return thread;
 }
 
+/** The public id of this identity's existing thread, if any (no creation). Used
+ *  to scope an attachment upload to a conversation before the message is sent. */
+export async function findThreadPublicId(identity: ChatIdentity): Promise<string | null> {
+  const { userId, email, sessionId } = identity;
+  const t =
+    (userId ? await db.chatThread.findFirst({ where: { userId }, select: { publicId: true } }) : null) ??
+    (email ? await db.chatThread.findFirst({ where: { email }, select: { publicId: true } }) : null) ??
+    (sessionId ? await db.chatThread.findFirst({ where: { sessionId }, select: { publicId: true } }) : null);
+  return t?.publicId ?? null;
+}
+
 /** A customer sends a message. Resolves/creates their thread, appends it, bumps
  *  the owner's unread counter and fires an owner alert. */
 export async function sendCustomerMessage(input: {
   body: string;
   email?: string | null;
   name?: string | null;
+  attachmentUrl?: string | null;
+  attachmentType?: string | null;
+  attachmentName?: string | null;
 }): Promise<{ publicId: string }> {
   const body = input.body.trim().slice(0, 4000);
-  if (!body) throw new Error("Empty message");
+  const hasAttachment = !!input.attachmentUrl;
+  if (!body && !hasAttachment) throw new Error("Empty message");
 
   const identity = await resolveIdentity();
 
@@ -205,13 +220,24 @@ export async function sendCustomerMessage(input: {
     .then((t) => !!t?.mutedAt)
     .catch(() => false);
 
+  const preview = body ? body.slice(0, 200) : "📎 Attachment";
+
   await db.$transaction(async (tx) => {
-    await tx.chatMessage.create({ data: { threadId: thread.id, sender: "CUSTOMER", body } });
+    await tx.chatMessage.create({
+      data: {
+        threadId: thread.id,
+        sender: "CUSTOMER",
+        body: body || " ",
+        attachmentUrl: input.attachmentUrl ?? null,
+        attachmentType: input.attachmentType ?? null,
+        attachmentName: input.attachmentName ?? null,
+      },
+    });
     await tx.chatThread.update({
       where: { id: thread.id },
       data: {
         lastMessageAt: new Date(),
-        lastMessageText: body.slice(0, 200),
+        lastMessageText: preview,
         lastSender: "CUSTOMER",
         ...(ip ? { lastIp: ip } : {}),
         // A muted thread still works on the customer's side, but never bumps
@@ -225,7 +251,7 @@ export async function sendCustomerMessage(input: {
   if (!muted) {
     await alertOwner({
       title: `New chat · ${thread.name ?? thread.publicId}`,
-      message: body.slice(0, 160),
+      message: preview.slice(0, 160),
       tags: ["speech_balloon"],
       channel: "chat",
       path: `/admin/chat/${thread.publicId}`,

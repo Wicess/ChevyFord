@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send, Paperclip, Check, FileText, Loader2, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChatUiStore } from "@/stores/chat-ui-store";
 
@@ -13,17 +13,28 @@ export type ChatMsg = {
   attachmentUrl?: string | null;
   attachmentType?: string | null;
   attachmentName?: string | null;
+  deliveredAt?: string | null;
+  readAt?: string | null;
+  editedAt?: string | null;
+  deleted?: boolean;
+  pending?: boolean;
 };
 
-const POLL_MS = 6000;
+const NTFY_ORIGIN = "https://ntfy.sh";
+// With the ntfy EventSource wired, the DB is only hit on a real change; these
+// are safety nets for a dropped stream / a browser without EventSource.
+const SAFETY_POLL_MS = 30_000;
+const DISCOVER_POLL_MS = 6_000; // faster until a thread (and its topic) exists
 const ENGAGED_KEY = "amp-chat-engaged";
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 /**
- * The conversation itself — transcript + composer + the poll/send plumbing.
- * Shared VERBATIM by the floating widget (compact) and the full-page
- * /account/messages view (full) so the two can never drift apart; only the
- * frame around them differs. Polls only while `active` AND the tab is visible,
- * so a closed widget or a hidden tab never holds Neon awake (cost discipline).
+ * The conversation itself — transcript + composer + the realtime/send plumbing.
+ * Shared VERBATIM by the floating widget and the full-page /account/messages
+ * view. Realtime: the poll response hands out an ntfy topic; we hold ONE
+ * EventSource to it and only ask the server for messages when a ping lands, so
+ * an idle tab never wakes Neon (cost discipline). A slow safety poll covers a
+ * dropped stream.
  */
 export function ChatConversation({
   active = true,
@@ -31,9 +42,6 @@ export function ChatConversation({
   className,
 }: {
   active?: boolean;
-  /** When true (the full-page /account/messages view), mark the shared chat
-   *  panel as open while mounted so the bottom-anchored PWA prompts step aside
-   *  and never cover the composer. The floating widget manages this flag itself. */
   claimPanelOpen?: boolean;
   className?: string;
 }) {
@@ -42,17 +50,29 @@ export function ChatConversation({
   const [draft, setDraft] = useState("");
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [hasThread, setHasThread] = useState(false);
+  const signalTopic = useRef<string | null>(null);
+  const [topicReady, setTopicReady] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const poll = useCallback(async () => {
     try {
       const res = await fetch("/api/chat/poll", { cache: "no-store" });
       if (res.ok) {
-        const data = (await res.json()) as { publicId: string; messages: ChatMsg[] };
+        const data = (await res.json()) as {
+          publicId: string;
+          messages: ChatMsg[];
+          signalTopic: string | null;
+        };
         setMessages(data.messages);
         setHasThread(Boolean(data.publicId));
+        if (data.signalTopic && data.signalTopic !== signalTopic.current) {
+          signalTopic.current = data.signalTopic;
+          setTopicReady(data.signalTopic);
+        }
         if (data.publicId) {
           try {
             localStorage.setItem(ENGAGED_KEY, "1");
@@ -66,36 +86,51 @@ export function ChatConversation({
     }
   }, []);
 
+  // Realtime: one EventSource to the thread's ntfy topic (once known) + a slow
+  // safety poll + re-poll on focus. Until a topic exists we poll a bit faster so
+  // a first reply is caught.
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    const tick = async () => {
-      if (cancelled) return;
-      if (document.visibilityState === "visible") await poll();
-      if (!cancelled) timer.current = setTimeout(tick, POLL_MS);
-    };
-    void tick();
+    void poll();
+
+    const hasEventSource = typeof EventSource !== "undefined";
+    let es: EventSource | null = null;
+    if (topicReady && hasEventSource) {
+      try {
+        es = new EventSource(`${NTFY_ORIGIN}/${encodeURIComponent(topicReady)}/sse`);
+        es.onmessage = () => {
+          if (!cancelled && document.visibilityState === "visible") void poll();
+        };
+      } catch {
+        es = null;
+      }
+    }
+
+    const intervalMs = topicReady && es ? SAFETY_POLL_MS : DISCOVER_POLL_MS;
+    const interval = setInterval(() => {
+      if (!cancelled && document.visibilityState === "visible") void poll();
+    }, intervalMs);
+
     const onVisible = () => {
       if (document.visibilityState === "visible") void poll();
     };
     document.addEventListener("visibilitychange", onVisible);
+
     return () => {
       cancelled = true;
-      if (timer.current) clearTimeout(timer.current);
+      es?.close();
+      clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [active, poll]);
+  }, [active, poll, topicReady]);
 
-  // Full-page view: hold the shared panel-open flag so the bottom PWA prompts
-  // get out of the way of the composer. Release it on unmount.
   useEffect(() => {
     if (!claimPanelOpen) return;
     setPanelOpen(true);
     return () => setPanelOpen(false);
   }, [claimPanelOpen, setPanelOpen]);
 
-  // Smooth-scroll the transcript (the ONLY scroll surface) to the newest
-  // message. Falls back to an instant jump under reduced-motion.
   const scrollToBottom = useCallback((smooth = true) => {
     const el = scrollRef.current;
     if (!el) return;
@@ -105,48 +140,95 @@ export function ChatConversation({
     el.scrollTo({ top: el.scrollHeight, behavior: smooth && !reduce ? "smooth" : "auto" });
   }, []);
 
-  // Pin to newest on every transcript change (new message, poll reconcile).
   useEffect(() => {
     scrollToBottom(true);
   }, [messages, scrollToBottom]);
 
-  // Jump to the latest when the conversation (re)opens.
   useEffect(() => {
     if (active) scrollToBottom(false);
   }, [active, scrollToBottom]);
 
-  async function send() {
+  const sendMessage = useCallback(
+    async (payload: { body?: string; attachmentUrl?: string; attachmentType?: string; attachmentName?: string }) => {
+      const body = (payload.body ?? "").trim();
+      if (!body && !payload.attachmentUrl) return;
+      setSending(true);
+      const optimistic: ChatMsg = {
+        id: `tmp-${Date.now()}`,
+        sender: "CUSTOMER",
+        body,
+        createdAt: new Date().toISOString(),
+        attachmentUrl: payload.attachmentUrl ?? null,
+        attachmentType: payload.attachmentType ?? null,
+        attachmentName: payload.attachmentName ?? null,
+        pending: true,
+      };
+      setMessages((m) => [...m, optimistic]);
+      try {
+        await fetch("/api/chat/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            body: body || undefined,
+            email: email.trim() || undefined,
+            attachmentUrl: payload.attachmentUrl,
+            attachmentType: payload.attachmentType,
+            attachmentName: payload.attachmentName,
+          }),
+        });
+        await poll();
+      } catch {
+        /* leave the optimistic message; next poll reconciles */
+      } finally {
+        setSending(false);
+      }
+    },
+    [email, poll],
+  );
+
+  function send() {
     const body = draft.trim();
     if (!body || sending) return;
-    setSending(true);
-    const optimistic: ChatMsg = {
-      id: `tmp-${Date.now()}`,
-      sender: "CUSTOMER",
-      body,
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((m) => [...m, optimistic]);
     setDraft("");
+    void sendMessage({ body });
+  }
+
+  async function onPickFile(file: File) {
+    setUploadError(null);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setUploadError("File is larger than 8MB");
+      return;
+    }
+    setUploading(true);
     try {
-      await fetch("/api/chat/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body, email: email.trim() || undefined }),
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/chat/upload", { method: "POST", body: fd });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; type?: string; name?: string; error?: string };
+      if (!res.ok || !data.ok || !data.url) {
+        setUploadError(data.error ?? "Upload failed");
+        return;
+      }
+      await sendMessage({
+        body: draft.trim() || undefined,
+        attachmentUrl: data.url,
+        attachmentType: data.type,
+        attachmentName: data.name,
       });
-      await poll();
+      setDraft("");
     } catch {
-      /* leave the optimistic message; next poll reconciles */
+      setUploadError("Upload failed — try again");
     } finally {
-      setSending(false);
+      setUploading(false);
     }
   }
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
-      {/* Transcript */}
+      {/* Transcript — scrollbar hidden (still scrolls) for a clean app feel. */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] bg-[radial-gradient(120%_80%_at_50%_0%,rgba(12,15,20,0.03),transparent_60%)] p-3.5 dark:bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)]"
+        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[radial-gradient(120%_80%_at_50%_0%,rgba(12,15,20,0.03),transparent_60%)] p-3.5 dark:bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)]"
       >
         {messages.length === 0 ? (
           <div className="flex flex-col items-center px-3 py-8 text-center">
@@ -159,32 +241,73 @@ export function ChatConversation({
             </p>
           </div>
         ) : (
-          messages.map((m) => (
-            <div
-              key={m.id}
-              className={cn(
-                "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed",
-                m.sender === "CUSTOMER"
-                  ? "ml-auto rounded-br-md bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-primary-foreground shadow-[0_8px_20px_-10px_hsl(var(--primary))]"
-                  : m.sender === "SYSTEM"
-                    ? "mx-auto bg-[var(--c-fill)] text-xs text-[var(--c-ink-3)] dark:bg-white/5 dark:text-white/50"
-                    : "mr-auto rounded-bl-md bg-[var(--c-fill)] text-[var(--c-ink)] ring-1 ring-inset ring-[color:var(--c-line)] dark:bg-white/[0.06] dark:text-white dark:ring-white/10",
-              )}
-            >
-              {m.attachmentUrl ? (
-                <a href={m.attachmentUrl} target="_blank" rel="noopener noreferrer" className="block">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={m.attachmentUrl}
-                    alt={m.attachmentName ?? "Attachment"}
-                    className="mb-1 max-h-72 w-full rounded-lg border border-[color:var(--c-line)] object-contain"
-                    loading="lazy"
-                  />
-                </a>
-              ) : null}
-              {m.body?.trim() ? <span className="whitespace-pre-wrap">{m.body}</span> : null}
-            </div>
-          ))
+          messages.map((m) => {
+            const mine = m.sender === "CUSTOMER";
+            const isImage = (m.attachmentType ?? "").startsWith("image/") && m.attachmentUrl;
+            return (
+              <div
+                key={m.id}
+                className={cn(
+                  "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed",
+                  mine
+                    ? "ml-auto rounded-br-md bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-primary-foreground shadow-[0_8px_20px_-10px_hsl(var(--primary))]"
+                    : m.sender === "SYSTEM"
+                      ? "mx-auto bg-[var(--c-fill)] text-xs text-[var(--c-ink-3)] dark:bg-white/5 dark:text-white/50"
+                      : "mr-auto rounded-bl-md bg-[var(--c-fill)] text-[var(--c-ink)] ring-1 ring-inset ring-[color:var(--c-line)] dark:bg-white/[0.06] dark:text-white dark:ring-white/10",
+                )}
+              >
+                {m.deleted ? (
+                  <span className="flex items-center gap-1.5 italic opacity-70">
+                    <Ban className="size-3.5" /> message removed
+                  </span>
+                ) : (
+                  <>
+                    {isImage ? (
+                      <a href={m.attachmentUrl!} target="_blank" rel="noopener noreferrer" className="block">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={m.attachmentUrl!}
+                          alt={m.attachmentName ?? "Attachment"}
+                          className="mb-1 max-h-72 w-full rounded-lg border border-[color:var(--c-line)] object-contain"
+                          loading="lazy"
+                        />
+                      </a>
+                    ) : m.attachmentUrl ? (
+                      <a
+                        href={m.attachmentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          "mb-1 flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium underline-offset-2 hover:underline",
+                          mine ? "bg-white/15" : "bg-black/5 dark:bg-white/10",
+                        )}
+                      >
+                        <FileText className="size-4 shrink-0" />
+                        <span className="truncate">{m.attachmentName ?? "Attachment"}</span>
+                      </a>
+                    ) : null}
+                    {m.body?.trim() ? <span className="whitespace-pre-wrap">{m.body}</span> : null}
+                    <span
+                      className={cn(
+                        "mt-0.5 flex items-center justify-end gap-1 text-[10px]",
+                        mine ? "text-primary-foreground/70" : "text-[var(--c-ink-3)]",
+                      )}
+                    >
+                      {m.editedAt ? <span className="italic">edited</span> : null}
+                      {/* Customer sees a single tick = "we have it" (matches WHAM). */}
+                      {mine ? (
+                        m.pending ? (
+                          <Loader2 className="size-3 animate-spin" />
+                        ) : (
+                          <Check className="size-3" />
+                        )
+                      ) : null}
+                    </span>
+                  </>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
 
@@ -200,19 +323,40 @@ export function ChatConversation({
             className="mb-2 w-full rounded-xl border border-[color:var(--c-line)] bg-[var(--c-fill)] px-3 py-2 text-sm text-[var(--c-ink)] placeholder:text-[var(--c-ink-3)] outline-none transition-colors focus:border-primary/60 dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-white/35"
           />
         ) : null}
+        {uploadError ? (
+          <p className="mb-2 text-xs font-medium text-destructive">{uploadError}</p>
+        ) : null}
         <div className="flex items-end gap-2">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*,application/pdf"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onPickFile(f);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading || sending}
+            aria-label="Attach an image or file"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--c-line)] text-[var(--c-ink-2)] transition-colors hover:bg-[var(--c-fill)] disabled:opacity-50 dark:border-white/12 dark:text-white/70"
+          >
+            {uploading ? <Loader2 className="size-4 animate-spin" /> : <Paperclip className="size-4" />}
+          </button>
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onFocus={() => {
-              // When the mobile keyboard opens the panel resizes; keep the
-              // latest message in view. Delay a frame so the viewport settles.
               setTimeout(() => scrollToBottom(true), 250);
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                void send();
+                send();
               }
             }}
             rows={1}
@@ -221,7 +365,7 @@ export function ChatConversation({
           />
           <button
             type="button"
-            onClick={() => void send()}
+            onClick={() => send()}
             disabled={sending || !draft.trim()}
             aria-label="Send message"
             className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-primary-foreground shadow-[0_10px_24px_-14px_hsl(var(--primary))] transition-transform duration-150 ease-smooth hover:-translate-y-px active:scale-95 disabled:opacity-50"
