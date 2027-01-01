@@ -1,9 +1,12 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { createHmac } from "node:crypto";
+import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
 import { alertOwner } from "@/lib/alerts";
 import { ensureCustomerUser } from "@/lib/customer";
+import { publishNtfySignal } from "@/lib/ntfy-signal";
 
 /**
  * Customer ↔ owner chat. One thread per person.
@@ -184,6 +187,11 @@ export async function sendCustomerMessage(input: {
   if (!body) throw new Error("Empty message");
 
   const identity = await resolveIdentity();
+
+  // Block enforcement: a blocked IP's sends are rejected before any write.
+  const ip = await clientIp();
+  if (ip && (await isIpBlocked(ip))) throw new Error("BLOCKED");
+
   const thread = await getOrCreateThread(identity, { email: input.email, name: input.name });
 
   // Once we know the customer's email, auto-create their account (best-effort,
@@ -192,21 +200,37 @@ export async function sendCustomerMessage(input: {
   const knownEmail = thread.email ?? input.email ?? null;
   if (knownEmail) void ensureCustomerUser(knownEmail, input.name ?? thread.name);
 
+  const muted = await db.chatThread
+    .findUnique({ where: { id: thread.id }, select: { mutedAt: true } })
+    .then((t) => !!t?.mutedAt)
+    .catch(() => false);
+
   await db.$transaction(async (tx) => {
     await tx.chatMessage.create({ data: { threadId: thread.id, sender: "CUSTOMER", body } });
     await tx.chatThread.update({
       where: { id: thread.id },
-      data: { lastMessageAt: new Date(), unreadForAdmin: { increment: 1 } },
+      data: {
+        lastMessageAt: new Date(),
+        lastMessageText: body.slice(0, 200),
+        lastSender: "CUSTOMER",
+        ...(ip ? { lastIp: ip } : {}),
+        // A muted thread still works on the customer's side, but never bumps
+        // the owner's unread counter or surfaces in the inbox.
+        ...(muted ? {} : { unreadForAdmin: { increment: 1 } }),
+      },
     });
   });
 
-  await alertOwner({
-    title: `New chat · ${thread.name ?? thread.publicId}`,
-    message: body.slice(0, 160),
-    tags: ["speech_balloon"],
-    channel: "chat",
-    path: `/admin/chat/${thread.publicId}`,
-  });
+  // Muted → nothing reaches the owner: no alert, no admin refresh ping.
+  if (!muted) {
+    await alertOwner({
+      title: `New chat · ${thread.name ?? thread.publicId}`,
+      message: body.slice(0, 160),
+      tags: ["speech_balloon"],
+      channel: "chat",
+      path: `/admin/chat/${thread.publicId}`,
+    });
+  }
 
   return { publicId: thread.publicId };
 }
@@ -237,12 +261,14 @@ export async function postShopMessage(input: {
   };
   const thread = await getOrCreateThread(identity, { email: input.email, name: input.name });
 
+  const sender = input.sender ?? "ADMIN";
+  const body = input.body.trim().slice(0, 4000) || " ";
   await db.$transaction(async (tx) => {
     await tx.chatMessage.create({
       data: {
         threadId: thread.id,
-        sender: input.sender ?? "ADMIN",
-        body: input.body.trim().slice(0, 4000) || " ",
+        sender,
+        body,
         attachmentUrl: input.attachmentUrl ?? null,
         attachmentType: input.attachmentType ?? null,
         attachmentName: input.attachmentName ?? null,
@@ -250,9 +276,17 @@ export async function postShopMessage(input: {
     });
     await tx.chatThread.update({
       where: { id: thread.id },
-      data: { lastMessageAt: new Date(), unreadForCustomer: { increment: 1 } },
+      data: {
+        lastMessageAt: new Date(),
+        lastMessageText: input.attachmentUrl && body.trim() === "" ? "📎 Attachment" : body.slice(0, 200),
+        lastSender: sender,
+        unreadForCustomer: { increment: 1 },
+      },
     });
   });
+
+  // Wake the customer's widget instantly (they're the recipient here).
+  signalCustomer(thread.id);
 
   return { publicId: thread.publicId };
 }
@@ -282,11 +316,20 @@ export type PollMessage = {
   attachmentUrl: string | null;
   attachmentType: string | null;
   attachmentName: string | null;
+  deliveredAt: string | null;
+  readAt: string | null;
+  editedAt: string | null;
+  deleted: boolean;
 };
 
 export type PollResult = {
   publicId: string;
   messages: PollMessage[];
+  /** The ntfy topic the widget subscribes to for instant updates (null without
+   *  AUTH_SECRET). Handed out only to the owner of this thread. */
+  signalTopic: string | null;
+  /** Whether the shop is online (admin seen recently). */
+  shopOnline: boolean;
 };
 
 /** The customer's view of their own thread. Marks the admin's messages as read
@@ -301,10 +344,10 @@ export async function pollCustomerThread(): Promise<PollResult> {
     (email ? await db.chatThread.findFirst({ where: { email }, select: THREAD_SELECT }) : null) ??
     (sessionId ? await db.chatThread.findFirst({ where: { sessionId }, select: THREAD_SELECT }) : null);
 
-  if (!thread) return { publicId: "", messages: [] };
+  if (!thread) return { publicId: "", messages: [], signalTopic: null, shopOnline: false };
 
   const messages = await db.chatMessage.findMany({
-    where: { threadId: thread.id, deletedAt: null },
+    where: { threadId: thread.id },
     orderBy: { createdAt: "asc" },
     take: 200,
     select: {
@@ -315,24 +358,468 @@ export async function pollCustomerThread(): Promise<PollResult> {
       attachmentUrl: true,
       attachmentType: true,
       attachmentName: true,
+      deliveredAt: true,
+      readAt: true,
+      editedAt: true,
+      deletedAt: true,
     },
   });
 
+  // Opening the thread marks the ADMIN's messages delivered + read, and clears
+  // the customer's unread. This is what turns the owner's ticks red.
+  const hadUnread = await markRead(thread.id, "CUSTOMER");
   await db.chatThread.update({
     where: { id: thread.id },
-    data: { unreadForCustomer: 0, customerLastSeenAt: new Date() },
+    data: { customerLastSeenAt: new Date(), customerChatOpenAt: new Date() },
   });
+  // Tell the admin inbox the customer just read (ticks go red) — only if there
+  // was something to mark, so an idle poll never pings.
+  if (hadUnread) signalAdmin();
+
+  const shopOnline = isOnline(
+    (await db.chatThread.findUnique({ where: { id: thread.id }, select: { adminLastSeenAt: true } }))
+      ?.adminLastSeenAt ?? null,
+  );
 
   return {
     publicId: thread.publicId,
+    signalTopic: customerSignalTopic(thread.id),
+    shopOnline,
     messages: messages.map((m) => ({
       id: m.id,
       sender: m.sender,
-      body: m.body,
+      // A soft-deleted message becomes a tombstone for the customer, never vanishes.
+      body: m.deletedAt ? "" : m.body,
       createdAt: m.createdAt.toISOString(),
-      attachmentUrl: m.attachmentUrl,
-      attachmentType: m.attachmentType,
-      attachmentName: m.attachmentName,
+      attachmentUrl: m.deletedAt ? null : m.attachmentUrl,
+      attachmentType: m.deletedAt ? null : m.attachmentType,
+      attachmentName: m.deletedAt ? null : m.attachmentName,
+      deliveredAt: m.deliveredAt?.toISOString() ?? null,
+      readAt: m.readAt?.toISOString() ?? null,
+      editedAt: m.deletedAt ? null : m.editedAt?.toISOString() ?? null,
+      deleted: !!m.deletedAt,
     })),
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Realtime backbone (ntfy pings) + presence
+//
+// A change in a thread fires a content-free ntfy ping; each side holds one
+// EventSource and only then asks the server for messages — so an idle tab costs
+// neither Vercel nor Neon. The customer topic is an HMAC of the thread id (can't
+// be guessed, needs no column); the admin inbox rides the shared NTFY_TOPIC_CHAT.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const SIGNAL_PREFIX = "ampc-";
+
+/** The ntfy topic that wakes this thread's customer widget, or null w/o secret. */
+export function customerSignalTopic(threadId: string): string | null {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) return null;
+  const mac = createHmac("sha256", secret).update(`chat-customer-signal:v1:${threadId}`).digest("hex");
+  return SIGNAL_PREFIX + mac.slice(0, 48);
+}
+
+/** The admin inbox SSE topic (the shared chat topic), or null if unusable. */
+export function adminChatTopic(): string | null {
+  return process.env.NTFY_TOPIC_CHAT?.trim() || null;
+}
+
+function firePing(topic: string | null): void {
+  if (!topic) return;
+  const ping = () => publishNtfySignal(topic);
+  try {
+    after(ping);
+  } catch {
+    // Outside a request (scripts) `after` throws → send directly.
+    void ping();
+  }
+}
+
+/** Wake the customer's widget (owner replied, edited, deleted, or read). */
+export function signalCustomer(threadId: string): void {
+  firePing(customerSignalTopic(threadId));
+}
+
+/** Wake the admin inbox (customer read, or another admin acted). */
+export function signalAdmin(): void {
+  firePing(adminChatTopic());
+}
+
+/** Whether a timestamp is recent enough to count as "online now". */
+export const ONLINE_WINDOW_MS = 45_000;
+export function isOnline(at: Date | string | null | undefined): boolean {
+  if (!at) return false;
+  const t = typeof at === "string" ? Date.parse(at) : at.getTime();
+  return Number.isFinite(t) && Date.now() - t < ONLINE_WINDOW_MS;
+}
+
+/** The sending client's IP (first x-forwarded-for hop), or null. */
+async function clientIp(): Promise<string | null> {
+  try {
+    const h = await headers();
+    const xff = h.get("x-forwarded-for");
+    if (xff) return xff.split(",")[0]!.trim() || null;
+    return h.get("x-real-ip");
+  } catch {
+    return null;
+  }
+}
+
+// ── Block / mute ─────────────────────────────────────────────────────────────
+
+export async function isIpBlocked(ip: string): Promise<boolean> {
+  if (!ip) return false;
+  const row = await db.blockedIp.findUnique({ where: { ip }, select: { id: true } }).catch(() => null);
+  return !!row;
+}
+
+// ── Delivery / read receipts ─────────────────────────────────────────────────
+
+/** Stamp the OTHER side's messages as delivered (they reached the recipient). */
+export async function markDelivered(threadId: string, recipient: "CUSTOMER" | "ADMIN"): Promise<void> {
+  const from = recipient === "ADMIN" ? "CUSTOMER" : "ADMIN";
+  await db.chatMessage.updateMany({
+    where: { threadId, sender: from, deliveredAt: null },
+    data: { deliveredAt: new Date() },
+  });
+}
+
+/** Mark the OTHER side's messages read (and, implicitly, delivered) and clear
+ *  the reader's unread counter. Returns true if anything changed. */
+export async function markRead(threadId: string, reader: "CUSTOMER" | "ADMIN"): Promise<boolean> {
+  const other = reader === "ADMIN" ? "CUSTOMER" : "ADMIN";
+  return db.$transaction(async (tx) => {
+    const now = new Date();
+    const { count } = await tx.chatMessage.updateMany({
+      where: { threadId, sender: other, readAt: null },
+      data: { readAt: now },
+    });
+    await tx.chatMessage.updateMany({
+      where: { threadId, sender: other, deliveredAt: null },
+      data: { deliveredAt: now },
+    });
+    await tx.chatThread.update({
+      where: { id: threadId },
+      data: reader === "ADMIN" ? { unreadForAdmin: 0 } : { unreadForCustomer: 0 },
+    });
+    return count > 0;
+  });
+}
+
+// ── Client profile (admin-side) ──────────────────────────────────────────────
+
+export type ChatCustomerDetails = {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  appInstalled: boolean | null;
+  appUninstalledAt: string | null;
+  device: string | null;
+  firstSeenAt: string | null;
+  publicId: string;
+};
+
+function deviceLabel(p: { device: string | null; os: string | null; browser: string | null }): string | null {
+  const parts = [p.device, p.os, p.browser].map((x) => x?.trim()).filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** Everything the owner can learn about the person behind a thread: name, email,
+ *  contact, location (from visitor geo / order), and whether they installed the
+ *  app (from PwaInstall). Adapted to AMP's schema (no Customer model). */
+export async function getChatCustomerDetails(thread: {
+  publicId: string;
+  email: string | null;
+  sessionId: string | null;
+  name: string | null;
+}): Promise<ChatCustomerDetails> {
+  const email = thread.email?.trim().toLowerCase() || null;
+
+  const [order, visitor, pwa] = await Promise.all([
+    email || thread.sessionId
+      ? db.order
+          .findFirst({
+            where: email ? { email: { equals: email, mode: "insensitive" } } : { sessionId: thread.sessionId! },
+            orderBy: { createdAt: "desc" },
+            select: { phone: true, shipFullName: true, shipCity: true, shipState: true, shipCountry: true },
+          })
+          .catch(() => null)
+      : null,
+    thread.sessionId || email
+      ? db.visitor
+          .findFirst({
+            where: thread.sessionId ? { sessionId: thread.sessionId } : { email: { equals: email!, mode: "insensitive" } },
+            orderBy: { lastSeenAt: "desc" },
+            select: { ipCity: true, ipRegion: true, ipCountry: true, firstSeenAt: true },
+          })
+          .catch(() => null)
+      : null,
+    thread.sessionId
+      ? db.pwaInstall
+          .findUnique({
+            where: { sessionId: thread.sessionId },
+            select: { device: true, os: true, browser: true, country: true, uninstalledAt: true, createdAt: true },
+          })
+          .catch(() => null)
+      : null,
+  ]);
+
+  const appInstalled = pwa ? !pwa.uninstalledAt : null;
+
+  return {
+    publicId: thread.publicId,
+    name: thread.name?.trim() || order?.shipFullName?.trim() || null,
+    email,
+    phone: order?.phone?.trim() || null,
+    city: visitor?.ipCity?.trim() || order?.shipCity?.trim() || null,
+    state: visitor?.ipRegion?.trim() || order?.shipState?.trim() || null,
+    country: visitor?.ipCountry?.trim() || order?.shipCountry?.trim() || null,
+    appInstalled,
+    appUninstalledAt: pwa?.uninstalledAt ? pwa.uninstalledAt.toISOString() : null,
+    device: pwa ? deviceLabel(pwa) : null,
+    firstSeenAt: visitor?.firstSeenAt ? visitor.firstSeenAt.toISOString() : null,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin inbox data (all callers must be requireAdmin-gated at the route layer)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type AdminThreadRow = {
+  publicId: string;
+  name: string;
+  email: string | null;
+  lastMessageText: string | null;
+  lastSender: string | null;
+  lastMessageAt: string;
+  unread: number;
+  muted: boolean;
+  customerOnline: boolean;
+};
+
+function inboxName(t: { name: string | null; email: string | null; publicId: string }): string {
+  return t.name?.trim() || t.email?.trim() || t.publicId;
+}
+
+/** Threads for the admin inbox list. Muted and hidden threads are excluded from
+ *  the default view; pass `includeMuted` to see them. */
+export async function listAdminThreads(opts?: { query?: string; includeMuted?: boolean }): Promise<AdminThreadRow[]> {
+  const q = opts?.query?.trim();
+  const threads = await db.chatThread.findMany({
+    where: {
+      hidden: false,
+      ...(opts?.includeMuted ? {} : { mutedAt: null }),
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { email: { contains: q, mode: "insensitive" } },
+              { publicId: { contains: q, mode: "insensitive" } },
+              { lastMessageText: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
+    orderBy: { lastMessageAt: "desc" },
+    take: 100,
+    select: {
+      publicId: true,
+      name: true,
+      email: true,
+      lastMessageText: true,
+      lastSender: true,
+      lastMessageAt: true,
+      unreadForAdmin: true,
+      mutedAt: true,
+      customerChatOpenAt: true,
+    },
+  });
+  return threads.map((t) => ({
+    publicId: t.publicId,
+    name: inboxName(t),
+    email: t.email,
+    lastMessageText: t.lastMessageText,
+    lastSender: t.lastSender,
+    lastMessageAt: t.lastMessageAt.toISOString(),
+    unread: t.unreadForAdmin,
+    muted: !!t.mutedAt,
+    customerOnline: isOnline(t.customerChatOpenAt),
+  }));
+}
+
+export type AdminMessage = PollMessage & { deletedAt: string | null };
+
+export type AdminThreadView = {
+  publicId: string;
+  name: string;
+  email: string | null;
+  muted: boolean;
+  customerOnline: boolean;
+  details: ChatCustomerDetails;
+  messages: AdminMessage[];
+};
+
+/** Full admin view of one thread. Opening it stamps admin presence, marks the
+ *  customer's messages read (the customer's single tick), clears admin unread,
+ *  and pings the customer so their widget reflects the read. */
+export async function getAdminThreadView(publicId: string): Promise<AdminThreadView | null> {
+  const thread = await db.chatThread.findUnique({
+    where: { publicId },
+    select: { id: true, publicId: true, name: true, email: true, sessionId: true, mutedAt: true, customerChatOpenAt: true },
+  });
+  if (!thread) return null;
+
+  const rows = await db.chatMessage.findMany({
+    where: { threadId: thread.id },
+    orderBy: { createdAt: "asc" },
+    take: 300,
+    select: {
+      id: true, sender: true, body: true, createdAt: true,
+      attachmentUrl: true, attachmentType: true, attachmentName: true,
+      deliveredAt: true, readAt: true, editedAt: true, deletedAt: true,
+    },
+  });
+
+  const hadUnread = await markRead(thread.id, "ADMIN");
+  await db.chatThread.update({ where: { id: thread.id }, data: { adminLastSeenAt: new Date() } });
+  // The customer's messages are now read by the shop; the customer never sees a
+  // read state, but pinging keeps their transcript/ticks fresh.
+  if (hadUnread) signalCustomer(thread.id);
+
+  const details = await getChatCustomerDetails(thread);
+
+  return {
+    publicId: thread.publicId,
+    name: inboxName(thread),
+    email: thread.email,
+    muted: !!thread.mutedAt,
+    customerOnline: isOnline(thread.customerChatOpenAt),
+    details,
+    messages: rows.map((m) => ({
+      id: m.id,
+      sender: m.sender,
+      body: m.deletedAt ? "" : m.body,
+      createdAt: m.createdAt.toISOString(),
+      attachmentUrl: m.deletedAt ? null : m.attachmentUrl,
+      attachmentType: m.deletedAt ? null : m.attachmentType,
+      attachmentName: m.deletedAt ? null : m.attachmentName,
+      deliveredAt: m.deliveredAt?.toISOString() ?? null,
+      readAt: m.readAt?.toISOString() ?? null,
+      editedAt: m.deletedAt ? null : m.editedAt?.toISOString() ?? null,
+      deleted: !!m.deletedAt,
+      deletedAt: m.deletedAt?.toISOString() ?? null,
+    })),
+  };
+}
+
+/** Owner posts a reply into a specific thread (by publicId). */
+export async function adminPostToThread(
+  publicId: string,
+  input: { body?: string | null; attachmentUrl?: string | null; attachmentType?: string | null; attachmentName?: string | null },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const thread = await db.chatThread.findUnique({ where: { publicId }, select: { id: true } });
+  if (!thread) return { ok: false, error: "Thread not found" };
+  const body = (input.body ?? "").trim().slice(0, 4000);
+  if (!body && !input.attachmentUrl) return { ok: false, error: "Empty message" };
+
+  await db.$transaction(async (tx) => {
+    await tx.chatMessage.create({
+      data: {
+        threadId: thread.id,
+        sender: "ADMIN",
+        body: body || " ",
+        attachmentUrl: input.attachmentUrl ?? null,
+        attachmentType: input.attachmentType ?? null,
+        attachmentName: input.attachmentName ?? null,
+      },
+    });
+    await tx.chatThread.update({
+      where: { id: thread.id },
+      data: {
+        lastMessageAt: new Date(),
+        lastMessageText: body ? body.slice(0, 200) : "📎 Attachment",
+        lastSender: "ADMIN",
+        adminLastSeenAt: new Date(),
+        unreadForCustomer: { increment: 1 },
+      },
+    });
+  });
+  signalCustomer(thread.id);
+  return { ok: true };
+}
+
+/** Edit an ADMIN message (owner correction). Flags it edited, never silent. */
+export async function editChatMessage(messageId: string, body: string): Promise<{ ok: boolean; error?: string }> {
+  const clean = body.trim().slice(0, 4000);
+  if (!clean) return { ok: false, error: "Empty message" };
+  const msg = await db.chatMessage.findUnique({
+    where: { id: messageId },
+    select: { id: true, sender: true, threadId: true, deletedAt: true },
+  });
+  if (!msg || msg.sender !== "ADMIN" || msg.deletedAt) return { ok: false, error: "Can't edit that message" };
+  await db.chatMessage.update({ where: { id: messageId }, data: { body: clean, editedAt: new Date() } });
+  // Keep the thread preview in sync if this was the latest message.
+  await db.chatThread.updateMany({
+    where: { id: msg.threadId, lastSender: "ADMIN" },
+    data: { lastMessageText: clean.slice(0, 200) },
+  });
+  signalCustomer(msg.threadId);
+  signalAdmin();
+  return { ok: true };
+}
+
+/** Soft-delete a message → "message removed" tombstone on both sides. */
+export async function deleteChatMessage(messageId: string): Promise<{ ok: boolean; error?: string }> {
+  const msg = await db.chatMessage.findUnique({
+    where: { id: messageId },
+    select: { id: true, threadId: true, deletedAt: true },
+  });
+  if (!msg || msg.deletedAt) return { ok: false, error: "Already removed" };
+  await db.chatMessage.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
+  signalCustomer(msg.threadId);
+  signalAdmin();
+  return { ok: true };
+}
+
+/** Mute or unmute a thread. */
+export async function setThreadMuted(publicId: string, muted: boolean): Promise<{ ok: boolean }> {
+  const res = await db.chatThread.updateMany({
+    where: { publicId },
+    data: { mutedAt: muted ? new Date() : null },
+  });
+  return { ok: res.count > 0 };
+}
+
+/** Block (or unblock) the visitor behind a thread, by their last seen IP. */
+export async function setThreadBlocked(
+  publicId: string,
+  blocked: boolean,
+  reason?: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const thread = await db.chatThread.findUnique({ where: { publicId }, select: { lastIp: true } });
+  const ip = thread?.lastIp?.trim();
+  if (!ip) return { ok: false, error: "No IP on record for this visitor yet" };
+  if (blocked) {
+    await db.blockedIp.upsert({
+      where: { ip },
+      create: { ip, reason: reason?.slice(0, 200) ?? null },
+      update: { reason: reason?.slice(0, 200) ?? null },
+    });
+  } else {
+    await db.blockedIp.deleteMany({ where: { ip } });
+  }
+  return { ok: true };
+}
+
+/** Is the visitor behind a thread currently blocked? (for the admin UI toggle). */
+export async function isThreadBlocked(publicId: string): Promise<boolean> {
+  const thread = await db.chatThread.findUnique({ where: { publicId }, select: { lastIp: true } });
+  const ip = thread?.lastIp?.trim();
+  if (!ip) return false;
+  return isIpBlocked(ip);
 }

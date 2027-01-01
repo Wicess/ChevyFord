@@ -434,11 +434,26 @@ model ChatThread {
   email              String?
   sessionId          String?
   name               String?
+  // What the owner sees in the inbox. Derived: given name > email local-part >
+  // publicId. Recomputed as identity is learned.
+  displayName        String?
+  // Denormalised so the admin inbox lists threads without loading messages.
+  lastMessageText    String?
+  lastSender         String? // CUSTOMER | ADMIN | SYSTEM
+  // Last client IP seen sending from this thread (x-forwarded-for). Captured on
+  // customer send so the owner can "Block visitor" → BlockedIp.
+  lastIp             String?
+  // OPEN | CLOSED — closing only hides it from the default inbox view.
+  status             String   @default("OPEN")
+  // Set when the owner mutes this person: their chat still works on their side,
+  // but nothing reaches the owner (no alert, no unread, out of the inbox).
+  mutedAt            DateTime?
   unreadForCustomer  Int      @default(0)
   unreadForAdmin     Int      @default(0)
   lastMessageAt      DateTime @default(now())
   customerLastSeenAt DateTime?
   customerChatOpenAt DateTime?
+  adminLastSeenAt    DateTime?
   hidden             Boolean  @default(false)
   createdAt          DateTime @default(now())
 
@@ -448,6 +463,18 @@ model ChatThread {
   @@index([userId])
   @@index([sessionId])
   @@index([lastMessageAt])
+  @@index([status, lastMessageAt])
+}
+
+// A blocked visitor IP — fed by the admin "Block visitor" action from a thread's
+// lastIp. A blocked IP's chat sends are rejected server-side.
+model BlockedIp {
+  id        String   @id @default(cuid())
+  ip        String   @unique
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([ip])
 }
 
 enum ChatSender {
