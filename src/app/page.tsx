@@ -71,7 +71,7 @@ export default async function HomePage() {
             layer). Loads after LCP, fades in, and self-disables on desktop,
             reduced-motion, Save-Data or slow connections. */}
         <HeroVideo
-          sources={["/brand/hero/cars-studio-1.mp4", "/brand/hero/cars-studio-2.mp4"]}
+          sources={["/brand/hero/cars-race.mp4"]}
           className="absolute inset-0 -z-10 size-full object-cover object-[58%_center] md:hidden"
         />
         {/* Centered vignette wash — darkens the edges so the centered stack stays
