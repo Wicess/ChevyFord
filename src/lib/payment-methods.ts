@@ -160,10 +160,14 @@ export type OfferedRail = {
 };
 
 /**
- * The rails actually offered to a buyer: configured + enabled + has a
- * destination. No order minimums — every enabled, configured rail is offered
- * at any subtotal. Stripe is appended when enabled. `subtotalCents` is kept in
- * the signature for callers/compat but no longer gates which rails show.
+ * The rails offered to a buyer: every ENABLED rail, regardless of whether a
+ * destination is pre-configured. The buyer picks a method at checkout; the
+ * owner then sends the actual payment details manually from the order page
+ * (admin → order → "Send payment details"), which fills the buyer's chat +
+ * email with the real handle/address. So a rail needs no saved destination to
+ * be selectable — an empty handle is never shown to the buyer. No order
+ * minimums. Stripe is appended when enabled. `subtotalCents` is kept in the
+ * signature for callers/compat but doesn't gate which rails show.
  */
 export async function offeredRailsForSubtotal(
   _subtotalCents: number,
@@ -171,13 +175,19 @@ export async function offeredRailsForSubtotal(
   const rails = await getManualRails();
 
   const offered: OfferedRail[] = rails
-    .filter((r) => r.enabled && r.destination.trim().length > 0)
+    .filter((r) => r.enabled)
     .map((r) => ({ key: r.key, label: railLabel(r.key), isCrypto: isCryptoRail(r.key) }));
 
   if (stripeEnabled()) {
     offered.push({ key: "stripe-card", label: railLabel("stripe-card"), isCrypto: false });
   }
   return offered;
+}
+
+/** A rail's saved config, for prefilling the admin "send details" composer. */
+export async function railConfig(railKey: ManualRailKey): Promise<ManualRailConfig | null> {
+  const rails = await getManualRails();
+  return rails.find((r) => r.key === railKey) ?? null;
 }
 
 /**

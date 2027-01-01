@@ -5,7 +5,7 @@ import { CheckCircle2, Package } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
 import { offeredRailsForSubtotal } from "@/lib/payment-methods";
-import type { InstructionSnapshot } from "@/lib/payment-rails";
+import { type InstructionSnapshot, RAIL_FROM_ENUM, railLabel, isManualRail } from "@/lib/payment-rails";
 import { createOrderLoginToken } from "@/lib/order-login";
 import { PaymentPanel } from "@/components/checkout/payment-panel";
 
@@ -40,6 +40,10 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
     order.paymentDetailsState === "REJECTED";
   const offeredRails = needsRail ? await offeredRailsForSubtotal(order.subtotalCents) : [];
   const snapshot = (order.paymentInstructions as unknown as InstructionSnapshot | null) ?? null;
+  // The method the buyer already chose (waiting on the owner to send details).
+  const chosenRailKey = order.rail ? RAIL_FROM_ENUM[order.rail] ?? null : null;
+  const chosenRailLabel =
+    chosenRailKey && isManualRail(chosenRailKey) ? railLabel(chosenRailKey) : null;
   // One-click, passwordless access to the full account for this buyer's email.
   const accountLoginUrl = `/account/login?token=${encodeURIComponent(createOrderLoginToken(order.email))}`;
 
@@ -63,6 +67,7 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
           offeredRails={offeredRails}
           snapshot={snapshot}
           proofImageUrl={order.proofImageUrl}
+          chosenRailLabel={chosenRailLabel}
         />
       </div>
 

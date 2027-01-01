@@ -25,6 +25,9 @@ export type PaymentPanelProps = {
   offeredRails: OfferedRail[];
   snapshot: InstructionSnapshot | null;
   proofImageUrl: string | null;
+  /** The method the buyer already chose, while waiting on the owner to send the
+   *  actual details. Null until they pick. */
+  chosenRailLabel?: string | null;
 };
 
 function RailIcon({ rail }: { rail: OfferedRail }) {
@@ -34,7 +37,7 @@ function RailIcon({ rail }: { rail: OfferedRail }) {
 }
 
 export function PaymentPanel(props: PaymentPanelProps) {
-  const { orderNumber, state, offeredRails, snapshot, proofImageUrl } = props;
+  const { orderNumber, state, offeredRails, snapshot, proofImageUrl, chosenRailLabel } = props;
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -103,6 +106,50 @@ export function PaymentPanel(props: PaymentPanelProps) {
     );
   }
 
+  // ── Chosen a method, waiting on the owner to send the details ───────────────
+  if (state === "AWAITING_DETAILS" && chosenRailLabel && !snapshot) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-lg border border-emerald-600/30 bg-emerald-50 p-5 dark:bg-emerald-950/30">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+            <div>
+              <h2 className="font-semibold text-emerald-900 dark:text-emerald-200">
+                {chosenRailLabel} selected
+              </h2>
+              <p className="mt-1 text-sm text-emerald-800/90 dark:text-emerald-200/80">
+                We&apos;re sending your {chosenRailLabel} payment details to your chat and email right
+                now. Once you have them, pay and upload your screenshot here — then we ship.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-5">
+          <p className="text-sm text-muted-foreground">Prefer a different method?</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {offeredRails.map((rail) => (
+              <button
+                key={rail.key}
+                type="button"
+                disabled={!!busy}
+                onClick={() => selectRail(rail.key)}
+                className={cn(
+                  "flex items-center gap-3 rounded-md border border-border bg-background p-3 text-left transition",
+                  "hover:border-primary hover:bg-accent disabled:opacity-60",
+                )}
+              >
+                <span className="text-primary">
+                  {busy === rail.key ? <Loader2 className="h-5 w-5 animate-spin" /> : <RailIcon rail={rail} />}
+                </span>
+                <span className="font-medium">{rail.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // ── Rail picker (AWAITING_DETAILS or REJECTED) ──────────────────────────────
   if (state === "AWAITING_DETAILS" || state === "REJECTED") {
     return (
@@ -117,7 +164,7 @@ export function PaymentPanel(props: PaymentPanelProps) {
           Choose how to pay
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Select a method and we&apos;ll show you exactly where to send it.
+          Select a method and we&apos;ll send you the payment details in chat and by email.
         </p>
         {offeredRails.length === 0 ? (
           <p className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">

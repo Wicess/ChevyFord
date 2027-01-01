@@ -10,10 +10,7 @@ import {
   railLabel,
   type RailKey,
 } from "@/lib/payment-rails";
-import {
-  resolveManualRailSnapshot,
-  stripeEnabled,
-} from "@/lib/payment-methods";
+import { stripeEnabled } from "@/lib/payment-methods";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -86,31 +83,24 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
   }
 
   // ── Manual rails (default path) ─────────────────────────────────────────────
-  // No order minimums — any enabled, configured rail is selectable at any
-  // subtotal.
-  const snapshot = await resolveManualRailSnapshot(railKey, order);
-  if (!snapshot) {
-    return NextResponse.json(
-      { error: `${railLabel(railKey)} isn't set up yet — pick another method.` },
-      { status: 400 },
-    );
-  }
-
+  // The buyer only CHOOSES a method here — no destination is shown to them yet.
+  // We record the rail and leave the order AWAITING_DETAILS; the owner then
+  // sends the real payment details from the admin order page ("Send payment
+  // details"), which fills the buyer's chat + email. No order minimums.
   await db.order.update({
     where: { id: order.id },
     data: {
       rail: RAIL_ENUM[railKey] as never,
-      paymentInstructions: snapshot as never,
-      paymentDetailsState: "DETAILS_SENT",
+      paymentDetailsState: "AWAITING_DETAILS",
     },
   });
 
   await alertOwner({
     title: `Payment method chosen · ${order.number}`,
-    message: `${railLabel(railKey)} selected for ${formatPrice(order.totalCents)}. Awaiting proof of payment.`,
+    message: `${railLabel(railKey)} chosen for ${formatPrice(order.totalCents)}. Open the order and send the payment details.`,
     tags: ["credit_card"],
     path: `/admin/orders/${order.number}`,
   });
 
-  return NextResponse.json({ snapshot });
+  return NextResponse.json({ ok: true, chosen: railLabel(railKey) });
 }

@@ -7,13 +7,21 @@ import { PageHeader, StatusPill } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { InstructionSnapshot } from "@/lib/payment-rails";
+import {
+  type InstructionSnapshot,
+  RAIL_FROM_ENUM,
+  railLabel,
+  isManualRail,
+  isCryptoRail,
+} from "@/lib/payment-rails";
+import { railConfig } from "@/lib/payment-methods";
 import {
   confirmPaymentAction,
   updateStatusAction,
   setTrackingAction,
   messageInvoiceAction,
 } from "../actions";
+import { PaymentDetailsComposer } from "./payment-details-composer";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +60,13 @@ export default async function OrderDetailPage({
 
   const snap = order.paymentInstructions as InstructionSnapshot | null;
   const canConfirm = ["DETAILS_SENT", "PROOF_SUBMITTED"].includes(order.paymentDetailsState);
+
+  // The manual rail the buyer chose (if any) + its saved config, used to
+  // prefill the "send payment details" composer.
+  const chosenRailKey = order.rail ? RAIL_FROM_ENUM[order.rail] ?? null : null;
+  const chosenManualRail = chosenRailKey && isManualRail(chosenRailKey) ? chosenRailKey : null;
+  const chosenCfg = chosenManualRail ? await railConfig(chosenManualRail) : null;
+  const showComposer = !!chosenManualRail && order.paymentDetailsState !== "PAID";
 
   return (
     <div>
@@ -166,12 +181,32 @@ export default async function OrderDetailPage({
                 <Field label="Method" value={snap.label} />
                 <Field label="Destination" value={snap.destination} />
                 {snap.network ? <Field label="Network" value={snap.network} /> : null}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Details sent {new Date(snap.sentAt).toLocaleString("en-US")}.
+                </p>
               </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No payment method selected yet.
+            ) : chosenManualRail ? (
+              <p className="text-sm">
+                Customer chose{" "}
+                <span className="font-semibold text-foreground">{railLabel(chosenManualRail)}</span>
+                {" — "}send them the details below.
               </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">No payment method selected yet.</p>
             )}
+
+            {showComposer && chosenManualRail ? (
+              <PaymentDetailsComposer
+                orderNumber={order.number}
+                railLabel={railLabel(chosenManualRail)}
+                isCrypto={isCryptoRail(chosenManualRail)}
+                defaultDestination={chosenCfg?.destination ?? ""}
+                defaultAccountName={chosenCfg?.accountName ?? ""}
+                defaultNetwork={chosenCfg?.network ?? ""}
+                defaultInstructions={chosenCfg?.instructions ?? ""}
+                alreadySent={!!snap}
+              />
+            ) : null}
 
             {order.proofImageUrl ? (
               <div className="mt-3">
