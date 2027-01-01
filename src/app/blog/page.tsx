@@ -29,7 +29,10 @@ function tagLabel(tag?: string): string {
 
 export default async function BlogIndex() {
   const posts = await listPublishedPosts();
-  const [featured, ...rest] = posts;
+  // The cover slot goes to the post marked "Featured" in the admin; with none
+  // marked, the newest guide leads as before.
+  const featured = posts.find((p) => p.isFeatured) ?? posts[0];
+  const rest = posts.filter((p) => p !== featured);
 
   return (
     <div className="container py-8 md:py-12">

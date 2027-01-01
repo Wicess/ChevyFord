@@ -289,7 +289,24 @@ type ArticleInput = {
   image?: string | null;
   datePublished?: Date | string | null;
   dateModified?: Date | string | null;
+  /** Named byline. Without one the store Organization is the author. */
+  author?: { name: string; slug: string; role?: string | null; image?: string | null; sameAs?: string[] } | null;
+  wordCount?: number | null;
 };
+
+/** Person node for a blog author (linked from BlogPosting.author). */
+export function personSchema(a: NonNullable<ArticleInput["author"]>) {
+  return {
+    "@type": "Person",
+    "@id": `${SITE_URL}/blog/author/${a.slug}/#person`,
+    name: a.name,
+    url: abs(`/blog/author/${a.slug}`),
+    ...(a.role ? { jobTitle: a.role } : {}),
+    ...(a.image ? { image: abs(a.image) } : {}),
+    ...(a.sameAs?.length ? { sameAs: a.sameAs } : {}),
+    worksFor: { "@id": `${SITE_URL}/#organization` },
+  };
+}
 
 /** BlogPosting for a guide/article. Publisher = the store Organization. */
 export function articleSchema(a: ArticleInput) {
@@ -302,9 +319,12 @@ export function articleSchema(a: ArticleInput) {
     url: abs(`/blog/${a.slug}`),
     mainEntityOfPage: abs(`/blog/${a.slug}`),
     publisher: { "@id": `${SITE_URL}/#organization` },
-    author: { "@type": "Organization", name: SITE.name, url: SITE_URL },
+    author: a.author
+      ? { "@id": `${SITE_URL}/blog/author/${a.author.slug}/#person` }
+      : { "@type": "Organization", name: SITE.name, url: SITE_URL },
   };
   if (a.description) schema.description = a.description;
+  if (a.wordCount) schema.wordCount = a.wordCount;
   if (a.image) schema.image = abs(a.image);
   if (iso(a.datePublished)) schema.datePublished = iso(a.datePublished);
   if (iso(a.dateModified ?? a.datePublished)) schema.dateModified = iso(a.dateModified ?? a.datePublished);

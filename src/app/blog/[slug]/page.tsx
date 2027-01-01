@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, ArrowRight, ArrowUpRight, Car, PackageSearch } from "lucide-react";
-import { getPublishedPost, getRelatedPosts, listPublishedSlugs } from "@/lib/blog";
-import { getGuideParts } from "@/lib/catalog";
+import { authorProfiles, getPublishedPost, getRelatedPosts, listPublishedSlugs } from "@/lib/blog";
+import { getGuideParts, getPartsBySlugs } from "@/lib/catalog";
 import { linkEntities } from "@/lib/internal-links";
 import { pageMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
-import { graph, articleSchema, breadcrumbSchema } from "@/lib/schema";
+import { graph, articleSchema, breadcrumbSchema, faqPageSchema, personSchema, type FaqItem } from "@/lib/schema";
 import { GuideShopLinks } from "@/components/links/related-links";
 import { BlogHero } from "@/components/blog/blog-hero";
 import { PartCard } from "@/components/catalog/part-card";
-import { TRADEMARK_DISCLAIMER } from "@/lib/constants";
+import { SITE_URL, TRADEMARK_DISCLAIMER } from "@/lib/constants";
 
 export const revalidate = 3600;
 
@@ -59,13 +59,23 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
 
   const [related, guideParts] = await Promise.all([
     getRelatedPosts(post.slug, post.tags, 4),
-    getGuideParts(post.tags, 6),
+    // Author-picked parts win; otherwise pick from the tags as before.
+    post.partSlugs.length ? getPartsBySlugs(post.partSlugs) : getGuideParts(post.tags, 6),
   ]);
+  const faqs: FaqItem[] = Array.isArray(post.faqs) ? (post.faqs as FaqItem[]) : [];
+  const resources: { label: string; url: string }[] = Array.isArray(post.resources)
+    ? (post.resources as { label: string; url: string }[])
+    : [];
+  const author = post.author;
+  const profiles = author ? authorProfiles(author) : [];
+  const authorNode = author
+    ? { name: author.name, slug: author.slug, role: author.role, image: author.avatarUrl, sameAs: profiles.map((p) => p.url) }
+    : null;
 
   // Layer the internal-link mesh onto the stored HTML at render time so links
   // always point at live hubs.
   const html = linkEntities(post.contentHtml ?? "");
-  const mins = readingTime(post.contentHtml);
+  const mins = post.readingMinutes || readingTime(post.contentHtml);
 
   const crumbs = [
     { name: "Home", path: "/" },
@@ -86,8 +96,12 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
             image: post.heroImageUrl,
             datePublished: post.publishedAt,
             dateModified: post.updatedAt,
+            author: authorNode,
+            wordCount: post.wordCount,
           }),
           breadcrumbSchema(crumbs),
+          ...(authorNode ? [personSchema(authorNode)] : []),
+          ...(faqs.length ? [faqPageSchema(faqs, { id: `${SITE_URL}/blog/${post.slug}/#faq` })!] : []),
         )}
       />
 
@@ -109,6 +123,17 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
               </span>
             )}
             <span aria-hidden className="h-3 w-px bg-border" />
+            {author && (
+              <>
+                <span className="font-medium text-muted-foreground">
+                  By{" "}
+                  <Link href={`/blog/author/${author.slug}`} className="font-semibold text-foreground hover:text-primary">
+                    {author.name}
+                  </Link>
+                </span>
+                <span aria-hidden className="h-3 w-px bg-border" />
+              </>
+            )}
             <time className="font-medium text-muted-foreground">{formatDate(post.publishedAt)}</time>
             {mins > 0 && (
               <>
@@ -120,6 +145,11 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
           <h1 className="mt-4 font-display text-display-md font-bold uppercase leading-[0.95] tracking-tight [text-wrap:balance] md:text-display-lg">
             {post.title}
           </h1>
+          {post.subtitle && (
+            <p className="mt-4 max-w-3xl text-xl font-medium leading-snug text-foreground/80 [text-wrap:balance]">
+              {post.subtitle}
+            </p>
+          )}
           {post.excerpt && (
             <p className="mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground [text-wrap:pretty]">
               {post.excerpt}
@@ -145,6 +175,68 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
               className="prose prose-neutral prose-lg max-w-none dark:prose-invert prose-headings:font-display prose-headings:uppercase prose-headings:tracking-tight prose-a:text-primary prose-a:underline-offset-4"
               dangerouslySetInnerHTML={{ __html: html }}
             />
+
+            {faqs.length > 0 && (
+              <section id="faq" aria-labelledby="faq-title" className="mt-12 scroll-mt-24">
+                <h2 id="faq-title" className="font-display text-2xl font-bold uppercase tracking-tight">
+                  Frequently asked questions
+                </h2>
+                <div className="mt-5 divide-y divide-border rounded-2xl border border-border bg-card">
+                  {faqs.map((f) => (
+                    <details key={f.question} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
+                      <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold">
+                        {f.question}
+                        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-90" />
+                      </summary>
+                      <p className="mt-3 whitespace-pre-line text-muted-foreground">{f.answer}</p>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {resources.length > 0 && (
+              <section aria-labelledby="refs-title" className="mt-10">
+                <h2 id="refs-title" className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
+                  Resources &amp; references
+                </h2>
+                <ul className="mt-3 space-y-2">
+                  {resources.map((r) => (
+                    <li key={r.url}>
+                      <a
+                        href={r.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+                      >
+                        {r.label}
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {author && (
+              <section aria-label="About the author" className="mt-12 flex gap-4 rounded-2xl border border-border bg-card p-5">
+                {author.avatarUrl ? (
+                  <img src={author.avatarUrl} alt="" className="size-14 shrink-0 rounded-full object-cover" loading="lazy" />
+                ) : (
+                  <span className="grid size-14 shrink-0 place-items-center rounded-full bg-muted font-display text-xl font-bold">
+                    {author.name.charAt(0)}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Written by</p>
+                  <Link href={`/blog/author/${author.slug}`} className="mt-0.5 block font-semibold hover:text-primary">
+                    {author.name}
+                  </Link>
+                  {author.role && <p className="text-sm text-muted-foreground">{author.role}</p>}
+                  {author.bio && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{author.bio}</p>}
+                </div>
+              </section>
+            )}
 
             <GuideShopLinks text={`${post.title} ${post.tags.join(" ")} ${post.excerpt ?? ""}`} />
 

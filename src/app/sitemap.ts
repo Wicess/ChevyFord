@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { visibilityWhere, getCategoriesWithCounts } from "@/lib/catalog";
 import { listGenerationSummaries, MIN_HUB_PARTS } from "@/lib/fitment-pages";
-import { listPublishedSlugs } from "@/lib/blog";
+import { listPublicAuthors, listPublishedSlugs } from "@/lib/blog";
 import {
   SITE_URL,
   CHEVY_MODELS,
@@ -42,6 +42,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Published guides.
   const posts = await listPublishedSlugs();
   for (const p of posts) entries.push(url(`/blog/${p.slug}`, p.updatedAt));
+
+  // Author profiles — only authors with at least one live guide.
+  for (const a of await listPublicAuthors()) entries.push(url(`/blog/author/${a.slug}`, a.updatedAt));
 
   // Category hubs that actually hold visible parts (empty categories are thin pages).
   for (const c of await getCategoriesWithCounts()) {

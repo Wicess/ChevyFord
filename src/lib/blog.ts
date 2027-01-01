@@ -15,6 +15,7 @@ export type BlogCard = {
   heroImageAlt: string | null;
   publishedAt: Date | null;
   tags: string[];
+  isFeatured?: boolean;
 };
 
 export async function listPublishedPosts(): Promise<BlogCard[]> {
@@ -29,12 +30,79 @@ export async function listPublishedPosts(): Promise<BlogCard[]> {
       heroImageAlt: true,
       publishedAt: true,
       tags: true,
+      isFeatured: true,
     },
   });
 }
 
 export async function getPublishedPost(slug: string) {
-  return db.blogPost.findFirst({ where: { slug, published: true } });
+  return db.blogPost.findFirst({
+    where: { slug, published: true },
+    include: {
+      author: {
+        select: {
+          slug: true,
+          name: true,
+          role: true,
+          bio: true,
+          avatarUrl: true,
+          twitter: true,
+          instagram: true,
+          linkedin: true,
+          website: true,
+        },
+      },
+    },
+  });
+}
+
+/** Author profile + their published guides (public /blog/author/[slug]). */
+export async function getAuthorWithPosts(slug: string) {
+  return db.blogAuthor.findUnique({
+    where: { slug },
+    include: {
+      posts: {
+        where: { published: true },
+        orderBy: { publishedAt: "desc" },
+        select: {
+          slug: true,
+          title: true,
+          excerpt: true,
+          heroImageUrl: true,
+          heroImageAlt: true,
+          publishedAt: true,
+          tags: true,
+        },
+      },
+    },
+  });
+}
+
+/** Authors with at least one live guide (for the sitemap). */
+export async function listPublicAuthors(): Promise<{ slug: string; updatedAt: Date }[]> {
+  return db.blogAuthor.findMany({
+    where: { posts: { some: { published: true } } },
+    select: { slug: true, updatedAt: true },
+  });
+}
+
+/** Profile links for an author, as absolute URLs (schema sameAs + byline). */
+export function authorProfiles(a: {
+  twitter?: string | null;
+  instagram?: string | null;
+  linkedin?: string | null;
+  website?: string | null;
+}): { label: string; url: string }[] {
+  const handle = (s: string) => s.replace(/^@/, "").trim();
+  const out: { label: string; url: string }[] = [];
+  if (a.website) out.push({ label: "Website", url: a.website });
+  if (a.instagram) out.push({ label: "Instagram", url: `https://instagram.com/${handle(a.instagram)}` });
+  if (a.twitter) out.push({ label: "X", url: `https://x.com/${handle(a.twitter)}` });
+  if (a.linkedin) {
+    const l = a.linkedin.trim();
+    out.push({ label: "LinkedIn", url: /^https?:\/\//.test(l) ? l : `https://${l.replace(/^\/+/, "")}` });
+  }
+  return out;
 }
 
 export async function listPublishedSlugs(): Promise<{ slug: string; updatedAt: Date }[]> {

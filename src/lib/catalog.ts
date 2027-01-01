@@ -323,6 +323,19 @@ export async function getGuideParts(tags: string[], limit = 6): Promise<PartCard
   return best.slice(0, limit);
 }
 
+/** Hand-picked parts for a guide, in the author's order. Only parts that are
+ *  visible on the store come back, so an unpublished or unpriced pick simply
+ *  drops out instead of showing a dead card. */
+export async function getPartsBySlugs(slugs: string[]): Promise<PartCard[]> {
+  if (!slugs.length) return [];
+  const rows = await db.part.findMany({
+    where: { ...visibilityWhere(), slug: { in: slugs } },
+    select: PART_CARD_SELECT,
+  });
+  const bySlug = new Map(rows.map((r) => [r.slug, toPartCard(r)]));
+  return slugs.map((s) => bySlug.get(s)).filter((p): p is PartCard => Boolean(p));
+}
+
 /** Categories that actually have visible parts, with counts (for filter UI). */
 export async function getCategoriesWithCounts() {
   return unstable_cache(

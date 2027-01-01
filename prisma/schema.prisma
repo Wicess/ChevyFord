@@ -666,7 +666,40 @@ model BlogPost {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
+  subtitle       String? // optional dek under the title
+  // [{question, answer}] — rendered under the article + FAQPage JSON-LD.
+  faqs           Json?
+  // [{label, url}] — "Resources & references" at the end of the article.
+  resources      Json?
+  // Hand-picked related parts (slugs, in order). Empty = the page picks parts
+  // from the tags automatically, as before.
+  partSlugs      String[]  @default([])
+  wordCount      Int       @default(0)
+  readingMinutes Int       @default(0)
+  isFeatured     Boolean   @default(false)
+  authorId       String?
+  author         BlogAuthor? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
   @@index([published, publishedAt])
+  @@index([authorId])
+}
+
+// Byline for blog posts (E-E-A-T: a named person with a bio and profiles).
+model BlogAuthor {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  name      String
+  role      String? // e.g. "Founder", "Parts specialist"
+  bio       String?
+  avatarUrl String?
+  email     String?
+  twitter   String?
+  instagram String?
+  linkedin  String?
+  website   String?
+  posts     BlogPost[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 }
 
 // ─────────────────────────────────────────
