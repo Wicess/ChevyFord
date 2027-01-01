@@ -170,7 +170,7 @@ export default async function AdminOrdersPage({
   const deletedCents = deleted.cents;
 
   return (
-    <div className="space-y-5 p-4 sm:p-8">
+    <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       {/* force-dynamic only re-renders on the SERVER; the client keeps its own
           RSC cache, so these figures could sit stale until a hard reload. This
           keeps them current on their own. */}

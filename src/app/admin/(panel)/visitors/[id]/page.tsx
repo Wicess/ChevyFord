@@ -165,7 +165,7 @@ export default async function VisitorDetailPage({
   timeline.sort((a, b) => b.at.getTime() - a.at.getTime());
 
   return (
-    <div className="space-y-6 p-6 sm:p-8">
+    <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <Link
         href="/admin/visitors"
         className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"

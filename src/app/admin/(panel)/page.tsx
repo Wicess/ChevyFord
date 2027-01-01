@@ -104,7 +104,7 @@ export default async function AdminOverview() {
   const archivedPct = inventoryTotal === 0 ? 0 : (archivedCount / inventoryTotal) * 100;
 
   return (
-    <div className="space-y-6 p-6 sm:space-y-8 sm:p-10">
+    <div className="space-y-6 p-4 sm:space-y-8 sm:p-6 lg:p-10">
       {/* Header */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

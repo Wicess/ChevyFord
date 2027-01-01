@@ -90,7 +90,7 @@ export default async function InvoicesPage() {
     }));
 
   return (
-    <div className="space-y-6 p-4 sm:p-8">
+    <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           <Receipt className="size-6 text-brand-torch" /> Invoices

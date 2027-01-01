@@ -9,13 +9,6 @@ import { loadAnnouncementFormData } from "../../form-data";
 
 export const dynamic = "force-dynamic";
 
-/** datetime-local wants "YYYY-MM-DDTHH:mm" in local time. */
-function toLocalInput(d: Date | null): string {
-  if (!d) return "";
-  const off = d.getTimezoneOffset() * 60000;
-  return new Date(d.getTime() - off).toISOString().slice(0, 16);
-}
-
 export default async function EditAnnouncementPage({
   params,
   searchParams,
@@ -62,7 +55,7 @@ export default async function EditAnnouncementPage({
           heroImageUrl: a.heroImageUrl ?? a.imageUrl,
           link: a.link,
           published: a.published,
-          scheduledAt: toLocalInput(a.scheduledAt),
+          scheduledAt: a.scheduledAt?.toISOString() ?? null,
         }}
         {...data}
       />

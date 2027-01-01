@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { format } from "date-fns";
 import { requirePath } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { pushConfigured } from "@/lib/webpush";
 import { Megaphone, Pencil, Plus, Send, MousePointerClick, CheckCircle2, XCircle, Trash2 } from "lucide-react";
+import { LocalTime } from "@/components/admin/local-time";
 import { AnnouncementDeleteButton, AnnouncementPushButton } from "@/components/admin/announcement-actions";
 
 export const dynamic = "force-dynamic";
@@ -100,7 +100,7 @@ export default async function AnnouncementsPage({
                         </Link>
                         {a.published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Draft</Badge>}
                         {scheduled ? (
-                          <Badge variant="outline">Scheduled · {format(a.scheduledAt!, "MMM d, h:mm a")}</Badge>
+                          <Badge variant="outline">Scheduled · <LocalTime iso={a.scheduledAt!.toISOString()} /></Badge>
                         ) : null}
                         {a.pushed ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-brand-torch/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-torch">
@@ -138,13 +138,13 @@ export default async function AnnouncementsPage({
                             </span>
                           ) : null}
                           {a.pushSentAt ? (
-                            <span className="text-muted-foreground">Sent {format(a.pushSentAt, "MMM d, h:mm a")}</span>
+                            <span className="text-muted-foreground">Sent <LocalTime iso={a.pushSentAt.toISOString()} /></span>
                           ) : null}
                         </div>
                       ) : null}
 
                       <p className="mt-2 text-[11px] text-muted-foreground/70">
-                        Created {format(a.createdAt, "MMM d, yyyy · h:mm a")}
+                        Created <LocalTime iso={a.createdAt.toISOString()} style="full" />
                       </p>
                     </div>
                   </div>

@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { formatPrice, cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants";
 import { PageHeader } from "@/components/admin/ui";
+import { LocalDateTimeInput } from "@/components/admin/local-datetime-input";
+import { LocalTime } from "@/components/admin/local-time";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CopyField } from "@/components/admin/copy-field";
@@ -112,11 +114,11 @@ export default async function PromotionsPage({
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-muted-foreground">Starts</span>
-                <input type="datetime-local" name="startsAt" className={inputCls} />
+                <LocalDateTimeInput name="startsAt" />
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-muted-foreground">Ends</span>
-                <input type="datetime-local" name="endsAt" className={inputCls} />
+                <LocalDateTimeInput name="endsAt" />
               </label>
               <label className="flex flex-col gap-1 text-sm lg:col-span-1">
                 <span className="text-muted-foreground">Applies to (optional)</span>
@@ -159,7 +161,7 @@ export default async function PromotionsPage({
                       </td>
                       <td className="px-4 py-2.5 tabular-nums">{c.redemptionCount}</td>
                       <td className="px-4 py-2.5 text-xs text-muted-foreground">
-                        {c.startsAt ? c.startsAt.toLocaleDateString() : "—"} → {c.endsAt ? c.endsAt.toLocaleDateString() : "—"}
+                        {c.startsAt ? <LocalTime iso={c.startsAt.toISOString()} style="date" /> : "—"} → {c.endsAt ? <LocalTime iso={c.endsAt.toISOString()} style="date" /> : "—"}
                       </td>
                       <td className="px-4 py-2.5">
                         {c.isActive ? <Badge variant="success">Active</Badge> : <Badge variant="muted">Off</Badge>}

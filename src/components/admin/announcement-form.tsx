@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { uploadBlogImage } from "@/lib/blog-editor/upload-client";
+import { LocalDateTimeInput } from "@/components/admin/local-datetime-input";
 import { LinkTargetPicker, type LinkCategory, type LinkProduct } from "@/components/admin/link-target-picker";
 
 export type AnnouncementInitial = {
@@ -19,7 +20,7 @@ export type AnnouncementInitial = {
   heroImageUrl?: string | null;
   link?: string | null;
   published?: boolean;
-  scheduledAt?: string | null; // "YYYY-MM-DDTHH:mm" local
+  scheduledAt?: string | null; // ISO instant; shown in the browser's local time
 };
 
 /**
@@ -172,13 +173,9 @@ export function AnnouncementForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="ann-schedule">Schedule (optional)</Label>
-          <Input
-            id="ann-schedule"
-            type="datetime-local"
-            name="scheduledAt"
-            defaultValue={initial?.scheduledAt ?? ""}
-            className="mt-1.5"
-          />
+          <div className="mt-1.5">
+            <LocalDateTimeInput id="ann-schedule" name="scheduledAt" defaultValue={initial?.scheduledAt} />
+          </div>
         </div>
         <label className="flex items-center gap-2 text-sm sm:items-end sm:pb-2">
           <input

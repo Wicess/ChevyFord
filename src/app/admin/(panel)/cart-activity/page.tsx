@@ -111,7 +111,7 @@ export default async function CartActivitiesPage({
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="space-y-6 p-6 sm:p-8">
+    <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Cart Activities</h1>
         <p className="mt-1 text-sm text-muted-foreground">
