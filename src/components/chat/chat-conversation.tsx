@@ -228,7 +228,7 @@ export function ChatConversation({
       {/* Transcript — scrollbar hidden (still scrolls) for a clean app feel. */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[radial-gradient(120%_80%_at_50%_0%,rgba(12,15,20,0.03),transparent_60%)] p-3.5 dark:bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)]"
+        className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] bg-[radial-gradient(120%_80%_at_50%_0%,rgba(12,15,20,0.03),transparent_60%)] p-3.5 dark:bg-[radial-gradient(120%_80%_at_50%_0%,rgba(255,255,255,0.025),transparent_60%)]"
       >
         {messages.length === 0 ? (
           <div className="flex flex-col items-center px-3 py-8 text-center">
@@ -361,7 +361,7 @@ export function ChatConversation({
             }}
             rows={1}
             placeholder="Type a message…"
-            className="max-h-24 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-[color:var(--c-line)] bg-[var(--c-fill)] px-3 py-2 text-sm text-[var(--c-ink)] placeholder:text-[var(--c-ink-3)] outline-none transition-colors focus:border-primary/60 dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-white/35"
+            className="scrollbar-none max-h-24 min-h-[2.5rem] flex-1 resize-none overflow-y-auto rounded-xl border border-[color:var(--c-line)] bg-[var(--c-fill)] px-3 py-2 text-sm text-[var(--c-ink)] placeholder:text-[var(--c-ink-3)] outline-none transition-colors focus:border-primary/60 dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-white/35"
           />
           <button
             type="button"
