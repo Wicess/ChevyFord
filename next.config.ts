@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The "Paid" receipt image (lib/order-paid-image.tsx) reads these fonts from
+  // disk at render time; list them so every function that can confirm a
+  // payment bundles them on Vercel.
+  outputFileTracingIncludes: {
+    "/api/**/*": ["./public/receipt/*.ttf"],
+    "/admin/**/*": ["./public/receipt/*.ttf"],
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,

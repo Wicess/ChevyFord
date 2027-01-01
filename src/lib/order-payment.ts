@@ -7,7 +7,7 @@ import { renderInvoicePngBuffer } from "@/lib/invoice";
 import { postShopMessage } from "@/lib/chat";
 import { railConfig } from "@/lib/payment-methods";
 import { alertOwner } from "@/lib/alerts";
-import { sendReviewCard } from "@/lib/review-order";
+import { sendPaidReceipt } from "@/lib/order-paid-image";
 import { bitcoinQrUrl } from "@/lib/crypto-qr";
 import { formatPrice } from "@/lib/utils";
 import { SITE, SITE_URL } from "@/lib/constants";
@@ -155,7 +155,7 @@ export async function postPaymentDetails(
       body: chatBody,
       // Crypto: the receive QR rides along so the buyer can scan it from chat.
       ...(snapshot.qrUrl
-        ? { attachmentUrl: snapshot.qrUrl, attachmentType: "image", attachmentName: `${label} QR code.png` }
+        ? { attachmentUrl: snapshot.qrUrl, attachmentType: "image/png", attachmentName: `${label} QR code.png` }
         : {}),
       sender: "SYSTEM",
     }).catch(() => {});
@@ -232,9 +232,11 @@ export async function markOrderPaid(number: string, note = "Manually confirmed b
     tags: ["white_check_mark"],
     path: `/admin/orders/${order.number}`,
   }).catch(() => {});
-  // The rating card goes into the buyer's chat once the money is confirmed —
-  // after the response, and never able to fail the confirmation itself.
-  after(() => sendReviewCard(order.id).catch((err) => console.error("[order paid] review card", err)));
+  // The "Paid" receipt (chat + email), then the rating card under it, once
+  // the money is confirmed. After the response, so rendering never slows the
+  // admin, and never able to fail the confirmation itself. markOrderPaid
+  // returns early for an already-paid order, so this fires once.
+  after(() => sendPaidReceipt(order.id).catch((err) => console.error("[order paid] receipt", err)));
   revalidatePath(`/admin/orders/${order.number}`);
   revalidatePath("/admin/orders");
   revalidatePath(`/orders/${order.number}`);
