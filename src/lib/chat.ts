@@ -849,3 +849,59 @@ export async function isThreadBlocked(publicId: string): Promise<boolean> {
   if (!ip) return false;
   return isIpBlocked(ip);
 }
+
+/** Open or close a thread (close hides it from the default inbox view). */
+export async function setThreadStatus(publicId: string, status: "OPEN" | "CLOSED"): Promise<{ ok: boolean }> {
+  const res = await db.chatThread.updateMany({ where: { publicId }, data: { status } });
+  return { ok: res.count > 0 };
+}
+
+/** Permanently delete a thread and every message in it (messages cascade). The
+ *  UI gates this behind an explicit confirm — it mirrors WHAM's behaviour. */
+export async function deleteThread(publicId: string): Promise<{ ok: boolean }> {
+  const thread = await db.chatThread.findUnique({ where: { publicId }, select: { id: true } });
+  if (!thread) return { ok: false };
+  await db.chatThread.delete({ where: { id: thread.id } });
+  return { ok: true };
+}
+
+/** Email one of the owner's own chat messages to the customer's inbox, for when
+ *  they haven't seen it on the site. Returns where it went (no-op without a key
+ *  or a known email). */
+export async function emailAdminMessage(
+  publicId: string,
+  messageId: string,
+): Promise<{ ok: boolean; error?: string; emailedTo?: string }> {
+  const { sendEmail } = await import("@/lib/email");
+  const { SITE, SITE_URL } = await import("@/lib/constants");
+
+  const thread = await db.chatThread.findUnique({
+    where: { publicId },
+    select: { id: true, publicId: true, name: true, email: true, sessionId: true },
+  });
+  if (!thread) return { ok: false, error: "Thread not found" };
+
+  const details = await getChatCustomerDetails(thread);
+  const to = (thread.email ?? details.email)?.trim();
+  if (!to) return { ok: false, error: "No email on file for this customer yet" };
+
+  const msg = await db.chatMessage.findFirst({
+    where: { id: messageId, threadId: thread.id, sender: "ADMIN", deletedAt: null },
+    select: { body: true },
+  });
+  const body = msg?.body?.trim();
+  if (!body) return { ok: false, error: "Can't email that message" };
+
+  const safe = body.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c] ?? c);
+  const res = await sendEmail({
+    to,
+    subject: `A message from ${SITE.shortName}`,
+    text: `${body}\n\n— ${SITE.name}\n${SITE_URL}`,
+    html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.6;color:#111">
+      <p style="white-space:pre-wrap;margin:0 0 16px">${safe}</p>
+      <p style="margin:0;color:#666;font-size:13px">— ${SITE.name}<br><a href="${SITE_URL}" style="color:#c2182b">${SITE.domain}</a></p>
+    </div>`,
+  });
+  if (!res.sent) return { ok: false, error: "Email isn't configured" };
+  return { ok: true, emailedTo: to };
+}
