@@ -51,7 +51,7 @@ export function splitName(full: string | null | undefined): { firstName: string;
 }
 
 /**
- * Carry a corrected buyer name to the chat inbox (every thread under the
+ * Carry a corrected buyer name to the chat inbox and the CRM row (every thread under the
  * order's email or its device session). Best-effort: a failure here must not
  * undo the order edit.
  */
@@ -64,15 +64,18 @@ export async function syncBuyerName(number: string): Promise<void> {
     const name = (order?.shipFullName ?? "").trim().slice(0, 80);
     if (!order || !name) return;
     const email = order.email.trim().toLowerCase();
-    await db.chatThread.updateMany({
-      where: {
-        OR: [
-          { email: { equals: email, mode: "insensitive" } },
-          ...(order.sessionId ? [{ sessionId: order.sessionId }] : []),
-        ],
-      },
-      data: { name, displayName: name },
-    });
+    await Promise.all([
+      db.chatThread.updateMany({
+        where: {
+          OR: [
+            { email: { equals: email, mode: "insensitive" } },
+            ...(order.sessionId ? [{ sessionId: order.sessionId }] : []),
+          ],
+        },
+        data: { name, displayName: name },
+      }),
+      db.customer.updateMany({ where: { email }, data: { name } }),
+    ]);
   } catch (error) {
     console.error("[order-contact] name sync failed", error);
   }

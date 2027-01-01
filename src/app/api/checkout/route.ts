@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { repriceCart, createOrder } from "@/lib/checkout";
+import { upsertCustomerFromOrder } from "@/lib/customers";
 import { applyCoupon } from "@/lib/coupons";
 import { US_STATE_CODES } from "@/lib/us-states";
 import { alertOwner } from "@/lib/alerts";
@@ -167,6 +168,16 @@ export async function POST(req: NextRequest) {
         path: `/admin/orders/${order.number}`,
       }),
       linkVisitorEmail(sessionId, email),
+      // CRM: one contact per email, counts + "ordered from" location.
+      upsertCustomerFromOrder({
+        email,
+        name: shipping.fullName,
+        phone: phone || null,
+        city: geo("x-vercel-ip-city"),
+        region: geo("x-vercel-ip-country-region"),
+        country: geo("x-vercel-ip-country"),
+        totalCents: finalTotalCents,
+      }),
       // Auto-create the customer's account from their order email and attach the
       // order to it, so they have a real profile (orders + messages) to sign
       // into with a magic link. Best-effort; never blocks the order.

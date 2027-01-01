@@ -912,3 +912,28 @@ model SavedInvoice {
 
   @@index([createdAt])
 }
+
+/// CRM contact — one row per email, built from orders and contact-form leads.
+model Customer {
+  id              String    @id @default(cuid())
+  email           String    @unique // dedupe key — one contact per email
+  name            String?
+  phone           String?
+  // Where the buyer PLACED ORDERS FROM (IP geo at order time, refreshed to the
+  // latest order so it reflects where they actually order from).
+  city            String?
+  region          String?
+  country         String? // ISO 2-letter
+  orderCount      Int       @default(0)
+  totalSpentCents Int       @default(0)
+  firstOrderAt    DateTime?
+  lastOrderAt     DateTime?
+  smsConsent      Boolean   @default(false)
+  notes           String?   @db.Text
+  source          String? // order | contact | manual
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([lastOrderAt])
+  @@index([smsConsent])
+}

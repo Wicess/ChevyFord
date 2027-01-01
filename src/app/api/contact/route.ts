@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { sendCustomerMessage } from "@/lib/chat";
 import { sendContactEmails } from "@/lib/email";
+import { upsertCustomerFromContact } from "@/lib/customers";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -46,6 +47,8 @@ export async function POST(req: NextRequest) {
 
   const body = subject ? `[${subject}]\n${message}` : message;
   await sendCustomerMessage({ body, email, name });
+  // Someone who writes in is a lead worth keeping in the CRM (never touches order counts).
+  await upsertCustomerFromContact({ email, name }).catch(() => {});
 
   // Also email the sender an acknowledgement and notify the owner. Non-blocking;
   // no-ops until Resend is configured. The chat/admin-inbox path above always
