@@ -548,3 +548,34 @@ Already paid? Upload your payment screenshot on the order page.`;
     text,
   };
 }
+
+/** A standalone invoice from /admin/invoices — shown inline and attached (some
+ *  mail apps block remote images; the attachment always shows). */
+export function buildManualInvoiceEmail(input: {
+  number: string;
+  customer: string;
+  totalCents: number;
+  imageUrl: string;
+  dueDate?: string;
+}): Built {
+  const hi = input.customer ? `Hi ${escapeHtml(input.customer.split(" ")[0])},` : "Hi there,";
+  const due = input.dueDate ? ` It's due by <strong>${escapeHtml(input.dueDate)}</strong>.` : "";
+  const body = `
+${eyebrow("Your invoice")}
+${h1(`Invoice ${escapeHtml(input.number)} — ${formatPrice(input.totalCents)}`)}
+${lead(`${hi} here's your invoice from ${escapeHtml(SITE.name)}.${due} Reply to this email with any questions or to confirm.`)}
+<p style="margin:18px 0 0;"><img src="${input.imageUrl}" alt="Invoice ${escapeHtml(input.number)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /></p>
+<p style="margin:14px 0 0;font-size:12px;line-height:1.6;color:${MUTED};">The invoice is also attached to this email.</p>`;
+  const text = `${input.customer ? `Hi ${input.customer.split(" ")[0]},` : "Hi there,"}
+
+Here's your invoice ${input.number} for ${formatPrice(input.totalCents)} from ${SITE.name}.${input.dueDate ? ` Due by ${input.dueDate}.` : ""}
+
+View it: ${input.imageUrl}
+
+Reply to this email with any questions.`;
+  return {
+    subject: `Invoice ${input.number} — ${formatPrice(input.totalCents)} · ${SITE.shortName}`,
+    html: layout({ title: `Invoice ${input.number}`, preheader: `Your invoice for ${formatPrice(input.totalCents)}.`, body }),
+    text,
+  };
+}
