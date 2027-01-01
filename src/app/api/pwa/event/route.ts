@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { markVisitorMilestone } from "@/lib/analytics";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,8 @@ export async function POST(req: NextRequest) {
           update: { os: d.os ?? null, country, uninstalledAt: null, lastOpenedAt: new Date() },
         });
       }
+      if (d.type === "installed" || d.type === "reinstalled") await markVisitorMilestone(sessionId, "pwa-install");
+      if (d.type === "uninstalled") await markVisitorMilestone(sessionId, "pwa-uninstall");
       if (sessionId && d.type === "uninstalled") {
         await db.pwaInstall.updateMany({ where: { sessionId }, data: { uninstalledAt: new Date(), uninstallReason: d.detail ?? null } });
       }

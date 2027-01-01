@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { linkVisitorEmail, markVisitorMilestone } from "@/lib/analytics";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -55,6 +56,9 @@ export async function POST(req: NextRequest) {
   } catch {
     // Non-fatal: still hand the shopper their code so the UX never breaks.
   }
+  const sid = req.cookies.get("amp_sid")?.value ?? null;
+  await markVisitorMilestone(sid, "newsletter");
+  await linkVisitorEmail(sid, email);
 
   return NextResponse.json({ ok: true, code: WELCOME_CODE });
 }

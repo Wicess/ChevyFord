@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { markVisitorMilestone } from "@/lib/analytics";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     update: { p256dh: keys.p256dh, auth: keys.auth, active: true, ...(sessionId ? { sessionId } : {}) },
   });
 
+  await markVisitorMilestone(sessionId, "push-subscribe");
   if (sessionId) {
     await db.pwaInstall.updateMany({
       where: { sessionId },

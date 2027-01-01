@@ -32,6 +32,8 @@ export async function POST(req: NextRequest) {
     city: req.headers.get("x-vercel-ip-city"),
     region: req.headers.get("x-vercel-ip-country-region"),
     country: req.headers.get("x-vercel-ip-country"),
+    latitude: req.headers.get("x-vercel-ip-latitude"),
+    longitude: req.headers.get("x-vercel-ip-longitude"),
   };
 
   after(async () => {
@@ -43,6 +45,8 @@ export async function POST(req: NextRequest) {
         city: geo.city ? decodeURIComponent(geo.city) : null,
         region: geo.region,
         country: geo.country,
+        latitude: geo.latitude,
+        longitude: geo.longitude,
       },
     });
   });

@@ -451,10 +451,51 @@ model Visitor {
   isBot       Boolean  @default(false)
   isVpn       Boolean  @default(false)
 
+  // Milestones — each stamped once, by the endpoint that represents it.
+  newsletterSubAt  DateTime?
+  pwaInstalledAt   DateTime?
+  pwaUninstalledAt DateTime?
+  pushSubscribedAt DateTime?
+  firstOrderAt     DateTime?
+  orderCount       Int       @default(0)
+
+  ipLatitude  String?
+  ipLongitude String?
+
+  // Parsed from the user agent.
+  device  String?
+  browser String?
+  os      String?
+
+  // First-touch attribution — captured once, on the very first hit.
+  firstReferer       String? @db.Text
+  firstRefererDomain String?
+  firstUtmSource     String?
+  firstUtmMedium     String?
+  firstUtmCampaign   String?
+  firstUtmTerm       String?
+  firstUtmContent    String?
+  firstLandingPage   String?
+
+  // Last-touch attribution — refreshed whenever a new external source shows up.
+  lastReferer       String? @db.Text
+  lastRefererDomain String?
+  lastUtmSource     String?
+  lastUtmMedium     String?
+  lastUtmCampaign   String?
+  lastPage          String?
+
+  // A new session starts after 30 minutes idle.
+  sessionCount Int @default(1)
+  pageviews    Int @default(0)
+  cartEvents   Int @default(0)
+
   pageViews PageView[]
 
   @@index([email])
   @@index([lastSeenAt])
+  @@index([firstSeenAt])
+  @@index([isBot])
 }
 
 model PageView {

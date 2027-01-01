@@ -8,7 +8,7 @@ import { upsertCustomerFromOrder } from "@/lib/customers";
 import { applyCoupon } from "@/lib/coupons";
 import { US_STATE_CODES } from "@/lib/us-states";
 import { alertOwner } from "@/lib/alerts";
-import { linkVisitorEmail } from "@/lib/analytics";
+import { linkVisitorEmail, markVisitorMilestone } from "@/lib/analytics";
 import { ensureCustomerUser } from "@/lib/customer";
 import { postShopMessage } from "@/lib/chat";
 import { sendOrderEmails } from "@/lib/email";
@@ -168,6 +168,7 @@ export async function POST(req: NextRequest) {
         path: `/admin/orders/${order.number}`,
       }),
       linkVisitorEmail(sessionId, email),
+      markVisitorMilestone(sessionId, "order"),
       // CRM: one contact per email, counts + "ordered from" location.
       upsertCustomerFromOrder({
         email,

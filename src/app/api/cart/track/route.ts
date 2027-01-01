@@ -67,6 +67,10 @@ export async function POST(req: NextRequest) {
           referer: d.referer ?? null,
         },
       });
+      // Touching the cart is a human signal; count it on the visitor too.
+      if (sessionId) {
+        await db.visitor.updateMany({ where: { sessionId }, data: { cartEvents: { increment: 1 }, isBot: false } });
+      }
     } catch {
       /* best-effort analytics */
     }

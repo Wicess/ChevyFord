@@ -37,7 +37,55 @@ export async function readSessionId(): Promise<string | null> {
   return c.get(SESSION_COOKIE)?.value ?? null;
 }
 
-export type GeoInfo = { city?: string | null; region?: string | null; country?: string | null };
+export type GeoInfo = {
+  city?: string | null;
+  region?: string | null;
+  country?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+};
+
+const SESSION_GAP_MS = 30 * 60 * 1000; // 30 min idle → new session
+/** Pages viewed before a flagged visitor is treated as a person. */
+const HUMAN_PAGEVIEWS = 4;
+
+/** Device / browser / OS from a user agent — coarse on purpose (WHAM parity). */
+export function parseUserAgent(ua: string | null | undefined): { device: string; browser: string; os: string } {
+  const s = (ua ?? "").toLowerCase();
+  let device = "desktop";
+  if (/ipad|tablet/.test(s)) device = "tablet";
+  else if (/mobile|android|iphone|ipod/.test(s)) device = "mobile";
+  let browser = "Other";
+  if (/edg\//.test(s)) browser = "Edge";
+  else if (/opr\/|opera/.test(s)) browser = "Opera";
+  else if (/chrome|crios/.test(s)) browser = "Chrome";
+  else if (/firefox|fxios/.test(s)) browser = "Firefox";
+  else if (/safari/.test(s)) browser = "Safari";
+  let os = "Other";
+  if (/windows/.test(s)) os = "Windows";
+  else if (/iphone|ipad|ipod/.test(s)) os = "iOS";
+  else if (/android/.test(s)) os = "Android";
+  else if (/mac os x|macintosh/.test(s)) os = "macOS";
+  else if (/linux/.test(s)) os = "Linux";
+  return { device, browser, os };
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
+function pickUtm(path: string, name: string): string | undefined {
+  try {
+    const v = new URL(path, "https://placeholder.invalid").searchParams.get(name);
+    return v ? v.slice(0, 80) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Record a page view for the current session. No-ops for bots and missing
  *  sessions. Safe to call from `after()` — it swallows its own errors so a
@@ -62,33 +110,92 @@ export async function recordPageView(input: {
       isOffMarketDirectHit({ country: input.geo?.country, externalReferer });
 
     const now = new Date();
-    const visitor = await db.visitor.upsert({
+    const ua = parseUserAgent(input.userAgent);
+    const refDomain = externalReferer ? hostOf(externalReferer) : null;
+    const utm = (name: string) => pickUtm(input.path, name);
+    const utmSource = utm("utm_source");
+    const utmMedium = utm("utm_medium");
+    const utmCampaign = utm("utm_campaign");
+    const page = input.path.slice(0, 512);
+
+    const existing = await db.visitor.findUnique({
       where: { sessionId },
-      create: {
-        sessionId,
-        userAgent: input.userAgent ?? null,
-        ipCity: input.geo?.city ?? null,
-        ipRegion: input.geo?.region ?? null,
-        ipCountry: input.geo?.country ?? null,
-        isBot: suspicious,
-        firstSeenAt: now,
-        lastSeenAt: now,
-      },
-      update: {
-        lastSeenAt: now,
-        // Backfill geo once we learn it (edge headers are present on real hits).
-        ...(input.geo?.city ? { ipCity: input.geo.city } : {}),
-        ...(input.geo?.region ? { ipRegion: input.geo.region } : {}),
-        ...(input.geo?.country ? { ipCountry: input.geo.country } : {}),
-        // A human signal clears the fleet flag; we never re-flag a cleared one.
-        ...(externalReferer ? { isBot: false } : {}),
-      },
-      select: { id: true },
+      select: { id: true, lastSeenAt: true, pageviews: true, isBot: true },
     });
+
+    let visitorId: string;
+    if (!existing) {
+      // First-ever hit for this session: first-touch attribution is captured
+      // here, once, and never overwritten.
+      const created = await db.visitor.create({
+        data: {
+          sessionId,
+          userAgent: input.userAgent ?? null,
+          ipCity: input.geo?.city ?? null,
+          ipRegion: input.geo?.region ?? null,
+          ipCountry: input.geo?.country ?? null,
+          ipLatitude: input.geo?.latitude ?? null,
+          ipLongitude: input.geo?.longitude ?? null,
+          isBot: suspicious,
+          device: ua.device,
+          browser: ua.browser,
+          os: ua.os,
+          firstReferer: externalReferer,
+          firstRefererDomain: refDomain,
+          firstUtmSource: utmSource,
+          firstUtmMedium: utmMedium,
+          firstUtmCampaign: utmCampaign,
+          firstUtmTerm: utm("utm_term"),
+          firstUtmContent: utm("utm_content"),
+          firstLandingPage: page,
+          lastReferer: externalReferer,
+          lastRefererDomain: refDomain,
+          lastUtmSource: utmSource,
+          lastUtmMedium: utmMedium,
+          lastUtmCampaign: utmCampaign,
+          lastPage: page,
+          pageviews: 1,
+          sessionCount: 1,
+          firstSeenAt: now,
+          lastSeenAt: now,
+        },
+        select: { id: true },
+      });
+      visitorId = created.id;
+    } else {
+      const isNewSession = now.getTime() - existing.lastSeenAt.getTime() >= SESSION_GAP_MS;
+      const pageviews = existing.pageviews + 1;
+      // Browsing past the crawl-depth threshold is a human signal too.
+      const clearBot = existing.isBot && (!!externalReferer || pageviews >= HUMAN_PAGEVIEWS);
+      await db.visitor.update({
+        where: { id: existing.id },
+        data: {
+          lastSeenAt: now,
+          lastPage: page,
+          pageviews: { increment: 1 },
+          ...(isNewSession ? { sessionCount: { increment: 1 } } : {}),
+          device: ua.device,
+          browser: ua.browser,
+          os: ua.os,
+          // Backfill geo once we learn it (edge headers are present on real hits).
+          ...(input.geo?.city ? { ipCity: input.geo.city } : {}),
+          ...(input.geo?.region ? { ipRegion: input.geo.region } : {}),
+          ...(input.geo?.country ? { ipCountry: input.geo.country } : {}),
+          ...(input.geo?.latitude ? { ipLatitude: input.geo.latitude } : {}),
+          ...(input.geo?.longitude ? { ipLongitude: input.geo.longitude } : {}),
+          // Last-touch: only a real new source replaces it, never internal nav.
+          ...(externalReferer ? { lastReferer: externalReferer, lastRefererDomain: refDomain } : {}),
+          ...(utmSource ? { lastUtmSource: utmSource, lastUtmMedium: utmMedium ?? null, lastUtmCampaign: utmCampaign ?? null } : {}),
+          // A human signal clears the fleet flag; we never re-flag a cleared one.
+          ...(clearBot ? { isBot: false } : {}),
+        },
+      });
+      visitorId = existing.id;
+    }
 
     await db.pageView.create({
       data: {
-        visitorId: visitor.id,
+        visitorId,
         path: input.path.slice(0, 512),
         referrer: input.referrer?.slice(0, 512) ?? null,
       },
@@ -107,6 +214,40 @@ export async function linkVisitorEmail(sessionId: string | null, email: string):
   try {
     // Identifying by email is a definitive human signal — clear any bot flag.
     await db.visitor.updateMany({ where: { sessionId }, data: { email: clean, isBot: false } });
+  } catch {
+    /* best effort */
+  }
+}
+
+export type VisitorMilestone = "newsletter" | "pwa-install" | "pwa-uninstall" | "push-subscribe" | "order";
+
+/**
+ * Stamp a milestone on the session's Visitor row — newsletter signup, app
+ * install/uninstall, push opt-in, order. First-time stamps are kept (the date
+ * someone first subscribed shouldn't move); orders also bump the count.
+ * Best effort and a no-op without a session or visitor row.
+ */
+export async function markVisitorMilestone(sessionId: string | null, milestone: VisitorMilestone): Promise<void> {
+  if (!sessionId) return;
+  const now = new Date();
+  try {
+    const v = await db.visitor.findUnique({
+      where: { sessionId },
+      select: { id: true, newsletterSubAt: true, pwaInstalledAt: true, pushSubscribedAt: true, firstOrderAt: true },
+    });
+    if (!v) return;
+    const data =
+      milestone === "newsletter"
+        ? { newsletterSubAt: v.newsletterSubAt ?? now }
+        : milestone === "pwa-install"
+          ? { pwaInstalledAt: v.pwaInstalledAt ?? now, pwaUninstalledAt: null }
+          : milestone === "pwa-uninstall"
+            ? { pwaUninstalledAt: now }
+            : milestone === "push-subscribe"
+              ? { pushSubscribedAt: v.pushSubscribedAt ?? now }
+              : { firstOrderAt: v.firstOrderAt ?? now, orderCount: { increment: 1 } };
+    // Every milestone is a definitive human signal.
+    await db.visitor.update({ where: { id: v.id }, data: { ...data, isBot: false } });
   } catch {
     /* best effort */
   }
