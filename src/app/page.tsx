@@ -99,8 +99,14 @@ export default async function HomePage() {
             Road-tested Chevrolet &amp; Ford parts, matched to your exact vehicle — shipped across all 50 states and worldwide.
           </p>
 
-          {/* Two go-to-action buttons — full-width stacked on mobile, inline on wider */}
-          <div className="rise mt-5 flex w-full max-w-[320px] flex-col gap-2.5 [animation-delay:320ms] sm:max-w-none sm:flex-row sm:justify-center md:mt-6 md:gap-3">
+          {/* Go-to-action buttons.
+              Mobile (finder is hidden there): shop straight by marque.
+              Desktop: keep the finder-led CTAs. */}
+          <div className="rise mt-5 flex w-full max-w-[320px] flex-col gap-2.5 [animation-delay:320ms] md:hidden">
+            <Cta href="/parts/ford" label="Shop Ford parts" filled className="w-full justify-center" />
+            <Cta href="/parts/chevrolet" label="Shop Chevrolet parts" className="w-full justify-center" />
+          </div>
+          <div className="rise mt-5 hidden w-full flex-col gap-2.5 [animation-delay:320ms] sm:max-w-none sm:flex-row sm:justify-center md:mt-6 md:flex md:gap-3">
             <Cta href="#find" label="Find my vehicle" filled className="w-full justify-center sm:w-auto" />
             <Cta href="/parts" label="Browse the garage" className="w-full justify-center sm:w-auto" />
           </div>
