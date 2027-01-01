@@ -4,7 +4,8 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/auth";
 import { saveManualRails, type ManualRailConfig } from "@/lib/payment-methods";
 import { SETTINGS_TAG } from "@/lib/store-settings";
-import { MANUAL_RAIL_KEYS, type ManualRailKey } from "@/lib/payment-rails";
+import { MANUAL_RAIL_KEYS, isCryptoRail, type ManualRailKey } from "@/lib/payment-rails";
+import { bitcoinQrUrl } from "@/lib/crypto-qr";
 
 /** Persist the manual-rail config from the payments editor form. */
 export async function savePaymentsAction(formData: FormData) {
@@ -22,6 +23,14 @@ export async function savePaymentsAction(formData: FormData) {
       sortOrder: i,
     };
   });
+
+  // Crypto rails get a hosted receive QR built from the address, so the buyer,
+  // the chat message and the email all show a scannable code automatically.
+  for (const key of MANUAL_RAIL_KEYS) {
+    const r = rails[key];
+    if (!r || !isCryptoRail(key)) continue;
+    r.qrUrl = r.destination ? await bitcoinQrUrl(r.destination).catch(() => null) : null;
+  }
 
   await saveManualRails(rails);
   revalidatePath("/admin/settings/payments");

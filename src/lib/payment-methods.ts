@@ -42,6 +42,8 @@ export type ManualRailConfig = {
   enabled: boolean;
   /** Per-rail order-size floor (cents). Overrides the code default when set. */
   minSubtotalCents: number;
+  /** Hosted receive QR (crypto rails) — generated from the address on save. */
+  qrUrl?: string | null;
   sortOrder: number;
 };
 
@@ -97,7 +99,7 @@ export const DEFAULT_MANUAL_RAILS: ManualRailConfig[] = [
     destination: "",
     network: "Bitcoin (BTC) — on-chain",
     instructions:
-      "To pay {{amount}} in Bitcoin, send the BTC equivalent to {{destination}}. Then upload the transaction screenshot below. On-chain payments have no handle expiry — pay whenever you're ready and we confirm on confirmation.",
+      "To pay {{amount}} in Bitcoin, send the BTC equivalent of {{amount}} to {{destination}} — scan the QR code or copy the address. Then upload your transaction screenshot below. On-chain payments have no expiry; we confirm and ship once the transaction confirms.",
     enabled: true,
     minSubtotalCents: 0,
     sortOrder: 4,

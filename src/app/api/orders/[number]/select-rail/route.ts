@@ -10,7 +10,9 @@ import {
   railLabel,
   type RailKey,
 } from "@/lib/payment-rails";
-import { stripeEnabled } from "@/lib/payment-methods";
+import { railConfig, stripeEnabled } from "@/lib/payment-methods";
+import { postPaymentDetails } from "@/lib/order-payment";
+import { bitcoinQrUrl } from "@/lib/crypto-qr";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +45,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
       totalCents: true,
       subtotalCents: true,
       paymentDetailsState: true,
+      rail: true,
     },
   });
   if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
@@ -80,6 +83,38 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
       data: { rail: "STRIPE_CARD", stripePaymentIntent: session.id },
     });
     return NextResponse.json({ redirectUrl: session.url });
+  }
+
+  // ── Bitcoin: send the details automatically ─────────────────────────────────
+  // A wallet address never rotates (unlike Cash App/Zelle handles), so there is
+  // nothing for the owner to decide: the buyer gets the address, QR and amount
+  // immediately — on the order page, in chat and by email. Falls through to the
+  // manual path only if the wallet isn't configured.
+  if (railKey === "bitcoin") {
+    // Already sent for this order — a repeat click or replay must not re-email.
+    if (order.rail === "MANUAL_BITCOIN" && order.paymentDetailsState === "DETAILS_SENT") {
+      return NextResponse.json({ ok: true, chosen: railLabel(railKey), detailsSent: true });
+    }
+    const cfg = await railConfig("bitcoin");
+    if (cfg?.enabled && cfg.destination.trim()) {
+      await db.order.update({ where: { id: order.id }, data: { rail: RAIL_ENUM[railKey] as never } });
+      const qrUrl = cfg.qrUrl ?? (await bitcoinQrUrl(cfg.destination).catch(() => null));
+      const sent = await postPaymentDetails(order.number, {
+        destination: cfg.destination.trim(),
+        accountName: cfg.accountName.trim() || undefined,
+        network: cfg.network ?? undefined,
+        qrUrl: qrUrl ?? undefined,
+      });
+      if (sent.ok) {
+        await alertOwner({
+          title: `Bitcoin chosen · ${order.number}`,
+          message: `Bitcoin chosen for ${formatPrice(order.totalCents)}. Wallet address + QR sent to the buyer automatically — watch for the transaction screenshot.`,
+          tags: ["credit_card"],
+          path: `/admin/orders/${order.number}`,
+        });
+        return NextResponse.json({ ok: true, chosen: railLabel(railKey), detailsSent: true });
+      }
+    }
   }
 
   // ── Manual rails (default path) ─────────────────────────────────────────────

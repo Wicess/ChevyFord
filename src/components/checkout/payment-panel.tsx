@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
-import { Bitcoin, CreditCard, Loader2, ShieldCheck, Upload, Clock, CheckCircle2 } from "lucide-react";
+import { Bitcoin, Check, Copy, CreditCard, Loader2, ShieldCheck, Upload, Clock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -209,24 +209,32 @@ export function PaymentPanel(props: PaymentPanelProps) {
           <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
             Pay with {snapshot.label}
           </h2>
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground">
+          {snapshot.qrUrl ? (
+            // Receive-style QR: big white tile so it scans from another phone.
+            <div className="mx-auto mt-4 w-fit rounded-3xl bg-white p-3 shadow-sm ring-1 ring-black/5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- hosted PNG on R2 */}
+              <img
+                src={snapshot.qrUrl}
+                alt={`${snapshot.label} QR code — ${snapshot.handle ?? snapshot.destination}`}
+                className="size-56 object-contain sm:size-60"
+              />
+            </div>
+          ) : null}
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-3.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">
+                {snapshot.qrUrl ? `Our ${snapshot.label} address` : "Send to"}
+              </p>
+              <p className="mt-0.5 break-all font-mono text-sm font-semibold leading-snug">
+                {snapshot.handle ?? snapshot.destination}
+              </p>
+              {snapshot.network && <p className="mt-1 text-xs text-muted-foreground">{snapshot.network}</p>}
+            </div>
+            <CopyButton value={snapshot.handle ?? snapshot.destination} label={snapshot.qrUrl ? "address" : "details"} />
+          </div>
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">
             {snapshot.instructions}
           </p>
-          <div className="mt-3 rounded-md border border-border bg-muted/40 p-3">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Send to</p>
-            <p className="mt-0.5 break-all font-mono text-sm font-semibold">{snapshot.destination}</p>
-            {snapshot.network && (
-              <p className="mt-1 text-xs text-muted-foreground">{snapshot.network}</p>
-            )}
-          </div>
-          {snapshot.qrUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={snapshot.qrUrl}
-              alt={`${snapshot.label} QR code to pay`}
-              className="mx-auto mt-3 size-44 rounded-md border border-border bg-white object-contain p-2"
-            />
-          ) : null}
 
           {canExpire && (
             <div
@@ -296,5 +304,30 @@ export function PaymentPanel(props: PaymentPanelProps) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** One-tap copy for the pay-to address or handle — typing a BTC address is how payments get lost. */
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      toast.success(`Copied ${label}`);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error("Couldn't copy — press and hold to select it instead.");
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={`Copy ${label}`}
+      className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted active:scale-95"
+    >
+      {copied ? <Check className="size-5 text-emerald-600" /> : <Copy className="size-5" />}
+    </button>
   );
 }

@@ -129,6 +129,10 @@ export async function postPaymentDetails(
       sessionId: order.sessionId,
       name: order.shipFullName,
       body: chatLines.join("\n"),
+      // Crypto: the receive QR rides along so the buyer can scan it from chat.
+      ...(snapshot.qrUrl
+        ? { attachmentUrl: snapshot.qrUrl, attachmentType: "image", attachmentName: `${label} QR code.png` }
+        : {}),
       sender: "SYSTEM",
     }).catch(() => {});
 
@@ -162,6 +166,7 @@ export async function postPaymentDetails(
           ${net ? `<tr><td style="padding:6px 0;color:#666">Network</td><td style="padding:6px 0">${esc(net)}</td></tr>` : ""}
           <tr><td style="padding:6px 0;color:#666">Reference</td><td style="padding:6px 0;font-weight:600">${order.number}</td></tr>
         </table>
+        ${snapshot.qrUrl ? `<p style="margin:0 0 16px;text-align:center"><img src="${snapshot.qrUrl}" width="220" height="220" alt="${esc(label)} QR code for ${esc(destination)}" style="display:inline-block;width:220px;height:220px;border:1px solid #eee;border-radius:16px;padding:8px;background:#fff"><br><span style="font-size:12px;color:#666">Scan with your wallet app, or copy the address above.</span></p>` : ""}
         <p style="white-space:pre-wrap;margin:0 0 16px">${esc(snapshot.instructions)}</p>
         <p style="margin:0 0 16px"><a href="${orderUrl}" style="display:inline-block;background:#c2182b;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">Upload your payment screenshot</a></p>
         <p style="margin:0;color:#666;font-size:13px">Your invoice is attached. — ${SITE.name}<br><a href="${SITE_URL}" style="color:#c2182b">${SITE.domain}</a></p>
