@@ -1,23 +1,54 @@
 import type { ReactNode } from "react";
-import { getAdminUser, visibleAreas } from "@/lib/admin-guard";
-import { AdminShell } from "@/components/admin/admin-shell";
+import { getAdminUser } from "@/lib/admin-guard";
+import { db } from "@/lib/db";
+import { AdminSidebarContent } from "@/components/admin/admin-sidebar";
+import { AdminMobileTopbar } from "@/components/admin/admin-mobile-topbar";
+import { AdminWatermark } from "@/components/admin/admin-watermark";
+import { Wic3Signature } from "@/components/admin/wic3-signature";
 
 export const dynamic = "force-dynamic";
 
-/** Authenticated admin panel. Everything in this route group renders inside the
- *  shell and is gated by getAdminUser(). The /admin/login route is a sibling
- *  outside this group, so it is not wrapped. */
+/**
+ * Authenticated admin panel — same chrome as the WHAM back-office: fixed dark
+ * sidebar on desktop, fixed top bar + slide-in drawer on phones, drifting
+ * watermark behind the content. Everything in this route group is gated by
+ * getAdminUser(); /admin/login is a sibling outside the group.
+ */
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const user = await getAdminUser();
-  const areas = visibleAreas(user).map((a) => a.slug);
+
+  // Reviews waiting for approval show as a count on the Reviews link. One
+  // indexed count per admin page load — no polling, so Neon can still sleep.
+  const pendingReviews = await db.review
+    .count({ where: { status: "PENDING" } })
+    .catch(() => 0);
+
+  const sidebar = (
+    <AdminSidebarContent
+      role={user.role}
+      adminAreas={user.adminAreas}
+      pendingReviews={pendingReviews}
+    />
+  );
 
   return (
-    <AdminShell
-      areas={areas}
-      isSuperAdmin={user.role === "SUPERADMIN"}
-      user={{ name: user.name, email: user.email, role: user.role }}
-    >
-      {children}
-    </AdminShell>
+    <div className="relative min-h-screen overflow-hidden bg-zinc-50 font-sans text-zinc-900">
+      <AdminWatermark />
+
+      {/* Desktop fixed sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-brand-carbon text-zinc-200 lg:block">
+        {sidebar}
+      </aside>
+
+      {/* Mobile topbar with drawer */}
+      <AdminMobileTopbar>{sidebar}</AdminMobileTopbar>
+
+      {/* Offset to clear the desktop sidebar AND the mobile fixed topbar (h-14);
+          relative + z-10 so it sits above the fixed watermark. */}
+      <div className="relative z-10 flex min-h-screen flex-col pt-14 lg:pl-64 lg:pt-0">
+        <div className="flex-1">{children}</div>
+        <Wic3Signature />
+      </div>
+    </div>
   );
 }
