@@ -327,7 +327,8 @@ export async function getGuideParts(tags: string[], limit = 6): Promise<PartCard
 export async function getCategoriesWithCounts() {
   return unstable_cache(
     async () => {
-      const cats = await db.partCategory.findMany({ orderBy: { name: "asc" } });
+      // Admin "Position" (sortOrder) first, then name.
+      const cats = await db.partCategory.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
       const counts = await db.part.groupBy({
         by: ["categoryId"],
         where: visibilityWhere(),
@@ -339,6 +340,27 @@ export async function getCategoriesWithCounts() {
         .filter((c) => c.count > 0);
     },
     ["getCategoriesWithCounts"],
+    { tags: [PARTS_TAG], revalidate: CATALOG_TTL },
+  )();
+}
+
+/** One category's admin-editable fields (name, copy, SEO), cached with the catalog. */
+export async function getCategoryBySlug(slug: string) {
+  return unstable_cache(
+    async () =>
+      db.partCategory.findUnique({
+        where: { slug },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+          metaTitle: true,
+          metaDescription: true,
+          heroImageUrl: true,
+        },
+      }),
+    ["getCategoryBySlug", slug],
     { tags: [PARTS_TAG], revalidate: CATALOG_TTL },
   )();
 }
