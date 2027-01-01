@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { markVisitorMilestone } from "@/lib/analytics";
+import { parseUserAgent } from "@/lib/user-agent";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,11 +24,13 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ ok: false }, { status: 400 });
   const sessionId = req.cookies.get("amp_sid")?.value ?? null;
   const { endpoint, keys } = parsed.data;
+  const { device, browser, os } = parseUserAgent(req.headers.get("user-agent"));
+  const country = req.headers.get("x-vercel-ip-country");
 
   await db.pushSubscription.upsert({
     where: { endpoint },
-    create: { endpoint, p256dh: keys.p256dh, auth: keys.auth, sessionId, active: true },
-    update: { p256dh: keys.p256dh, auth: keys.auth, active: true, ...(sessionId ? { sessionId } : {}) },
+    create: { endpoint, p256dh: keys.p256dh, auth: keys.auth, sessionId, active: true, device, browser, os, country },
+    update: { p256dh: keys.p256dh, auth: keys.auth, active: true, device, browser, os, country, ...(sessionId ? { sessionId } : {}) },
   });
 
   await markVisitorMilestone(sessionId, "push-subscribe");

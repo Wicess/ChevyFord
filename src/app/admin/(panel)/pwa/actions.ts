@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/auth";
+import { requirePath } from "@/lib/admin-guard";
 import { broadcastPush, pushConfigured } from "@/lib/webpush";
 
 /** Send a one-off push broadcast to all subscribers (admin composer). */
 export async function broadcastPushAction(formData: FormData) {
-  await requireAdmin();
+  await requirePath("/admin/pwa");
   if (!pushConfigured()) {
     redirect("/admin/pwa?error=Push+is+not+configured+%28set+VAPID+keys%29");
   }

@@ -64,6 +64,9 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     data = { title: "American Muscle Parts Direct", body: event.data ? event.data.text() : "" };
   }
+  // Silent probe from the admin "Verify installs" button: it only checks the
+  // subscription is still alive. Never show anything for it.
+  if (data && data.__silent) return;
   const title = data.title || "American Muscle Parts Direct";
   const options = {
     body: data.body || "",

@@ -113,7 +113,17 @@ export function PwaInstallPrompt() {
     if (checkStandalone()) {
       markInstalledLocal();
       setInstalled(true);
-      logEvent("installed", "standalone");
+      // Standalone open = heartbeat for the admin's "still installed" view.
+      // Once per 12h is plenty; every open would be a request for nothing.
+      try {
+        const last = Number(localStorage.getItem("amp_pwa_beat") || "0");
+        if (Date.now() - last > 12 * 3600 * 1000) {
+          localStorage.setItem("amp_pwa_beat", String(Date.now()));
+          logEvent("installed", "standalone");
+        }
+      } catch {
+        logEvent("installed", "standalone");
+      }
       return;
     }
     if (isInstalledLocal()) setInstalled(true);

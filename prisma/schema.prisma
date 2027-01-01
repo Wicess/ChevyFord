@@ -635,8 +635,14 @@ model PushSubscription {
   sessionId String?
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  // Who/where, captured from the user agent + Vercel geo at subscribe time.
+  device    String?
+  browser   String?
+  os        String?
+  country   String?
 
   @@index([sessionId])
+  @@index([active])
 }
 
 // ─────────────────────────────────────────
