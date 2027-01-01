@@ -11,6 +11,7 @@ import { alertOwner } from "@/lib/alerts";
 import { linkVisitorEmail, markVisitorMilestone } from "@/lib/analytics";
 import { ensureCustomerUser } from "@/lib/customer";
 import { postShopMessage } from "@/lib/chat";
+import { autoSendBitcoinDetails } from "@/lib/order-payment";
 import { sendOrderEmails } from "@/lib/email";
 import { formatPrice } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants";
@@ -33,6 +34,9 @@ const schema = z.object({
     .max(32)
     .regex(/[0-9]/, "Enter a valid phone number"),
   couponCode: z.string().trim().max(40).optional(),
+  // The payment method picked at checkout. Only Bitcoin is acted on here (its
+  // details go out with the order); other rails are set via select-rail.
+  railKey: z.string().trim().max(32).optional(),
   shipping: z.object({
     fullName: z.string().trim().min(2).max(120),
     line1: z.string().trim().min(3).max(160),
@@ -58,7 +62,7 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  const { items, email, phone, couponCode, shipping } = parsed.data;
+  const { items, email, phone, couponCode, shipping, railKey } = parsed.data;
 
   if (!US_STATE_CODES.has(shipping.state.toUpperCase())) {
     return NextResponse.json(
@@ -138,6 +142,16 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  // Bitcoin picked at checkout → attach the wallet address + QR to the order
+  // now (WHAM flow), so the success page the buyer lands on already shows them.
+  // The chat + email are sent below, after the invoice, so the thread reads
+  // invoice → Bitcoin details. Null if the wallet isn't configured; the
+  // client then falls back to select-rail and the owner sends details.
+  const bitcoin =
+    railKey === "bitcoin"
+      ? await autoSendBitcoinDetails(order.number, { autoNotify: false, alert: false }).catch(() => null)
+      : null;
+
   // Non-blocking post-checkout work (runs after the response is sent):
   //  • alert the owner (ntfy/Telegram),
   //  • stitch this email to the visitor row so chat + analytics recognise them,
@@ -163,7 +177,7 @@ export async function POST(req: NextRequest) {
       }),
       alertOwner({
         title: `New order · ${order.number}`,
-        message: `${formatPrice(finalTotalCents)} from ${email}${appliedCoupon ? ` (coupon ${appliedCoupon.code})` : ""}. Send payment details.`,
+        message: `${formatPrice(finalTotalCents)} from ${email}${appliedCoupon ? ` (coupon ${appliedCoupon.code})` : ""}. ${bitcoin ? "Bitcoin — details sent automatically." : "Send payment details."}`,
         tags: ["moneybag"],
         path: `/admin/orders/${order.number}`,
       }),
@@ -186,16 +200,23 @@ export async function POST(req: NextRequest) {
         const u = await ensureCustomerUser(email, shipping.fullName);
         if (u) await db.order.update({ where: { id: order.id }, data: { userId: u.id } }).catch(() => {});
       })(),
-      postShopMessage({
-        email,
-        sessionId,
-        name: shipping.fullName,
-        body: `Thanks for your order ${order.number}! Here's your invoice. We'll send payment details next — you can track everything at ${SITE_URL}/orders/${order.number}`,
-        attachmentUrl: invoiceUrl,
-        attachmentType: "image/png",
-        attachmentName: `invoice-${order.number}.png`,
-        sender: "ADMIN",
-      }),
+      // Invoice first, then (Bitcoin only) the pay-to details as a second
+      // message — awaited in order so the thread never shows them reversed.
+      (async () => {
+        await postShopMessage({
+          email,
+          sessionId,
+          name: shipping.fullName,
+          body: bitcoin
+            ? `Thanks for your order ${order.number}! Here's your invoice. Your Bitcoin payment details are right below — you can also track everything at ${SITE_URL}/orders/${order.number}`
+            : `Thanks for your order ${order.number}! Here's your invoice. We'll send payment details next — you can track everything at ${SITE_URL}/orders/${order.number}`,
+          attachmentUrl: invoiceUrl,
+          attachmentType: "image/png",
+          attachmentName: `invoice-${order.number}.png`,
+          sender: "ADMIN",
+        }).catch(() => {});
+        if (bitcoin) await bitcoin.notify();
+      })(),
       sendOrderEmails(order.number),
     ]);
   });
@@ -205,5 +226,6 @@ export async function POST(req: NextRequest) {
     totalCents: finalTotalCents,
     discountCents,
     dropped: priced.dropped,
+    bitcoinSent: !!bitcoin,
   });
 }

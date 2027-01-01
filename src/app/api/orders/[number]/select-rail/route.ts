@@ -10,9 +10,8 @@ import {
   railLabel,
   type RailKey,
 } from "@/lib/payment-rails";
-import { railConfig, stripeEnabled } from "@/lib/payment-methods";
-import { postPaymentDetails } from "@/lib/order-payment";
-import { bitcoinQrUrl } from "@/lib/crypto-qr";
+import { stripeEnabled } from "@/lib/payment-methods";
+import { autoSendBitcoinDetails } from "@/lib/order-payment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -95,25 +94,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ number: st
     if (order.rail === "MANUAL_BITCOIN" && order.paymentDetailsState === "DETAILS_SENT") {
       return NextResponse.json({ ok: true, chosen: railLabel(railKey), detailsSent: true });
     }
-    const cfg = await railConfig("bitcoin");
-    if (cfg?.enabled && cfg.destination.trim()) {
-      await db.order.update({ where: { id: order.id }, data: { rail: RAIL_ENUM[railKey] as never } });
-      const qrUrl = cfg.qrUrl ?? (await bitcoinQrUrl(cfg.destination).catch(() => null));
-      const sent = await postPaymentDetails(order.number, {
-        destination: cfg.destination.trim(),
-        accountName: cfg.accountName.trim() || undefined,
-        network: cfg.network ?? undefined,
-        qrUrl: qrUrl ?? undefined,
-      });
-      if (sent.ok) {
-        await alertOwner({
-          title: `Bitcoin chosen · ${order.number}`,
-          message: `Bitcoin chosen for ${formatPrice(order.totalCents)}. Wallet address + QR sent to the buyer automatically — watch for the transaction screenshot.`,
-          tags: ["credit_card"],
-          path: `/admin/orders/${order.number}`,
-        });
-        return NextResponse.json({ ok: true, chosen: railLabel(railKey), detailsSent: true });
-      }
+    if (await autoSendBitcoinDetails(order.number)) {
+      return NextResponse.json({ ok: true, chosen: railLabel(railKey), detailsSent: true });
     }
   }
 

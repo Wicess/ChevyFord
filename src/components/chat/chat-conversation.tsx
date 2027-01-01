@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send, Paperclip, Check, FileText, Loader2, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MessageBody } from "./message-body";
 import { useChatUiStore } from "@/stores/chat-ui-store";
 
 export type ChatMsg = {
@@ -286,7 +287,7 @@ export function ChatConversation({
                         <span className="truncate">{m.attachmentName ?? "Attachment"}</span>
                       </a>
                     ) : null}
-                    {m.body?.trim() ? <span className="whitespace-pre-wrap">{m.body}</span> : null}
+                    {m.body?.trim() ? <span className="whitespace-pre-wrap break-words"><MessageBody body={m.body} /></span> : null}
                     <span
                       className={cn(
                         "mt-0.5 flex items-center justify-end gap-1 text-[10px]",

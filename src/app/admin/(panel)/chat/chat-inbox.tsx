@@ -34,6 +34,7 @@ import {
 import { cn } from "@/lib/utils";
 import { NewMessageDialog } from "./new-message-dialog";
 import { useViewportHeight } from "@/components/chat/use-viewport-height";
+import { MessageBody } from "@/components/chat/message-body";
 
 const CHAT_IDLE_MS = 60 * 1000;
 
@@ -1212,7 +1213,7 @@ export function ChatInbox({
                                     <span className="truncate">{m.attachmentName ?? "Attachment"}</span>
                                   </a>
                                 ) : null}
-                                {m.body.trim() && <div className="whitespace-pre-wrap break-words px-3.5 py-2">{m.body}</div>}
+                                {m.body.trim() && <div className="whitespace-pre-wrap break-words px-3.5 py-2"><MessageBody body={m.body} /></div>}
                               </>
                             )}
                           </div>

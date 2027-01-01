@@ -98,6 +98,14 @@ export function ChatWidget() {
     window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
   }, [pathname]);
 
+  // In-page CTAs (e.g. the payment card's "Message us in the chat") open the
+  // panel by dispatching `amp:open-chat` — the widget owns its open state.
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("amp:open-chat", onOpen);
+    return () => window.removeEventListener("amp:open-chat", onOpen);
+  }, []);
+
   // Auto-open for a returning visitor whose owner reply is waiting. Gated to
   // visitors already known to have a thread (the "engaged" marker, set once the
   // conversation has seen their thread) so first-time visitors never wake Neon.

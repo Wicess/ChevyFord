@@ -68,6 +68,7 @@ export default async function OrderPage({ params }: { params: Promise<Params> })
           snapshot={snapshot}
           proofImageUrl={order.proofImageUrl}
           chosenRailLabel={chosenRailLabel}
+          totalCents={order.totalCents}
         />
       </div>
 

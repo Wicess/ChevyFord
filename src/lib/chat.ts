@@ -1,4 +1,5 @@
 import "server-only";
+import { plainMessageText } from "@/lib/chat-text";
 import { createHmac } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
@@ -304,7 +305,7 @@ export async function postShopMessage(input: {
       where: { id: thread.id },
       data: {
         lastMessageAt: new Date(),
-        lastMessageText: input.attachmentUrl && body.trim() === "" ? "📎 Attachment" : body.slice(0, 200),
+        lastMessageText: input.attachmentUrl && body.trim() === "" ? "📎 Attachment" : plainMessageText(body).slice(0, 200),
         lastSender: sender,
         unreadForCustomer: { increment: 1 },
       },
@@ -827,7 +828,7 @@ export async function adminPostToThread(
       where: { id: thread.id },
       data: {
         lastMessageAt: new Date(),
-        lastMessageText: body ? body.slice(0, 200) : "📎 Attachment",
+        lastMessageText: body ? plainMessageText(body).slice(0, 200) : "📎 Attachment",
         lastSender: "ADMIN",
         adminLastSeenAt: new Date(),
         unreadForCustomer: { increment: 1 },
@@ -877,7 +878,7 @@ export async function deleteChatMessage(messageId: string): Promise<{ ok: boolea
     .update({
       where: { id: msg.threadId },
       data: {
-        lastMessageText: latest ? (latest.body.trim() || (latest.attachmentUrl ? "📎 Attachment" : "")).slice(0, 200) : null,
+        lastMessageText: latest ? (plainMessageText(latest.body).trim() || (latest.attachmentUrl ? "📎 Attachment" : "")).slice(0, 200) : null,
         lastSender: latest?.sender ?? null,
       },
     })
@@ -964,7 +965,7 @@ export async function emailAdminMessage(
     where: { id: messageId, threadId: thread.id, sender: "ADMIN", deletedAt: null },
     select: { body: true },
   });
-  const body = msg?.body?.trim();
+  const body = plainMessageText(msg?.body).trim();
   if (!body) return { ok: false, error: "Can't email that message" };
 
   const safe = body.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c] ?? c);

@@ -243,6 +243,7 @@ export function CheckoutForm({
       },
       items: list.map((i) => ({ slug: i.slug, qty: i.qty })),
       couponCode: coupon?.code,
+      railKey: rail ?? undefined,
     };
 
     setSubmitting(true);
@@ -271,7 +272,9 @@ export function CheckoutForm({
       // Pre-select the chosen rail so the buyer lands on the order page ready to pay
       // (Stripe → hosted checkout; a manual rail → its send-to instructions). If this
       // step fails the order still exists, so we route to it and they pick there.
-      if (rail) {
+      // Bitcoin is handled by checkout itself (details attached to the order and
+      // sent to chat + email) — only fall back to select-rail if it didn't.
+      if (rail && !(rail === "bitcoin" && data.bitcoinSent)) {
         try {
           const sel = await fetch(`/api/orders/${number}/select-rail`, {
             method: "POST",

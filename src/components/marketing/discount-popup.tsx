@@ -39,6 +39,9 @@ export function DiscountPopup() {
   const suppressed =
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/checkout") ||
+    // The order page IS the success page — never cover the payment details
+    // with a "first order" offer for someone who just ordered.
+    pathname?.startsWith("/orders") ||
     pathname?.startsWith("/account");
 
   // Decide whether to show

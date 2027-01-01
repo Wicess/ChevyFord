@@ -4,9 +4,10 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
-import { Bitcoin, Check, Copy, CreditCard, Loader2, ShieldCheck, Upload, Clock, CheckCircle2 } from "lucide-react";
+import { Bitcoin, Check, Copy, CreditCard, Loader2, MessageCircle, ShieldCheck, Upload, Clock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
+import { CONTACT_EMAIL } from "@/lib/constants";
 import {
   type RailKey,
   type InstructionSnapshot,
@@ -28,6 +29,8 @@ export type PaymentPanelProps = {
   /** The method the buyer already chose, while waiting on the owner to send the
    *  actual details. Null until they pick. */
   chosenRailLabel?: string | null;
+  /** Order total — the "Send $X via …" headline. */
+  totalCents: number;
 };
 
 function RailIcon({ rail }: { rail: OfferedRail }) {
@@ -70,7 +73,7 @@ function RailRow({
 }
 
 export function PaymentPanel(props: PaymentPanelProps) {
-  const { orderNumber, state, offeredRails, snapshot, proofImageUrl, chosenRailLabel } = props;
+  const { orderNumber, state, offeredRails, snapshot, proofImageUrl, chosenRailLabel, totalCents } = props;
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -198,48 +201,95 @@ export function PaymentPanel(props: PaymentPanelProps) {
   }
 
   // ── DETAILS_SENT / PROOF_SUBMITTED ──────────────────────────────────────────
+  // One "Complete your payment" card, same structure as WHAM's success page:
+  // amount + method, tap-to-copy address, payment reference, QR, instructions,
+  // chat CTA, then the screenshot upload — everything to pay in one place.
   const canExpire = snapshot ? railDetailsCanExpire(snapshot.railKey) : false;
   const expired = snapshot ? detailsExpired(snapshot.railKey, snapshot.sentAt) : false;
   const expiryAt = snapshot ? detailsExpiryAt(snapshot.sentAt) : null;
+  const isCrypto = snapshot?.railKey === "bitcoin";
+  const address = snapshot ? snapshot.handle ?? snapshot.destination : "";
 
   return (
-    <div className="space-y-4">
-      {snapshot && (
-        <div className="rounded-lg border border-border bg-card p-5">
-          <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
-            Pay with {snapshot.label}
-          </h2>
-          {snapshot.qrUrl ? (
-            // Receive-style QR: big white tile so it scans from another phone.
-            <div className="mx-auto mt-4 w-fit rounded-3xl bg-white p-3 shadow-sm ring-1 ring-black/5">
-              {/* eslint-disable-next-line @next/next/no-img-element -- hosted PNG on R2 */}
-              <img
-                src={snapshot.qrUrl}
-                alt={`${snapshot.label} QR code — ${snapshot.handle ?? snapshot.destination}`}
-                className="size-56 object-contain sm:size-60"
-              />
-            </div>
-          ) : null}
-          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-3.5">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">
-                {snapshot.qrUrl ? `Our ${snapshot.label} address` : "Send to"}
-              </p>
-              <p className="mt-0.5 break-all font-mono text-sm font-semibold leading-snug">
-                {snapshot.handle ?? snapshot.destination}
-              </p>
-              {snapshot.network && <p className="mt-1 text-xs text-muted-foreground">{snapshot.network}</p>}
-            </div>
-            <CopyButton value={snapshot.handle ?? snapshot.destination} label={snapshot.qrUrl ? "address" : "details"} />
+    <div
+      id="payment-details-card"
+      className="rounded-2xl border-2 border-brand-carbon bg-card p-5 shadow-xl dark:border-white/15 sm:p-6"
+    >
+      {snapshot ? (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-torch sm:tracking-[0.3em]">
+              Complete your payment
+            </p>
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800">
+              <ShieldCheck className="size-3" />
+              Channel ready
+            </span>
           </div>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">
+          <p className="mt-1 text-lg font-extrabold text-foreground">
+            Send {formatPrice(totalCents)} via {snapshot.label}
+          </p>
+          {snapshot.network && (
+            <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{snapshot.network}</p>
+          )}
+
+          <CopyRow
+            value={address}
+            toastLabel={isCrypto ? "Bitcoin address copied" : "Payment details copied"}
+            className="mt-3 border-border bg-muted/40 hover:bg-muted"
+          >
+            <span className="break-all font-mono text-sm font-semibold text-foreground">{address}</span>
+          </CopyRow>
+
+          {snapshot.accountName && (
+            <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Account name
+              </span>
+              <span className="text-sm font-bold text-foreground">{snapshot.accountName}</span>
+            </div>
+          )}
+
+          {/* Payment reference — the same code as the email and chat, so the
+              buyer's memo always matches the order. */}
+          <CopyRow
+            value={orderNumber}
+            toastLabel="Payment reference copied"
+            className="mt-2 border-amber-200 bg-amber-50 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/30"
+            iconClassName="text-amber-600"
+          >
+            <span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-300">
+                Payment reference · put in the note
+              </span>
+              <span className="mt-0.5 block break-all font-mono text-sm font-extrabold tracking-wider text-foreground">
+                {orderNumber}
+              </span>
+            </span>
+          </CopyRow>
+
+          {snapshot.qrUrl && (
+            <div className="mt-4 flex flex-col items-center gap-1.5">
+              <div className="rounded-xl border border-zinc-200 bg-white p-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element -- hosted PNG on R2 */}
+                <img
+                  src={snapshot.qrUrl}
+                  alt={`${snapshot.label} QR code for ${address}`}
+                  className="size-44 object-contain"
+                />
+              </div>
+              <span className="text-[11px] text-muted-foreground">Scan to pay from your wallet</span>
+            </div>
+          )}
+
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
             {snapshot.instructions}
           </p>
 
           {canExpire && (
             <div
               className={cn(
-                "mt-3 flex items-start gap-2 rounded-md border p-3 text-xs",
+                "mt-3 flex items-start gap-2 rounded-xl border p-3 text-xs",
                 expired
                   ? "border-destructive/40 bg-destructive/5 text-destructive"
                   : "border-amber-500/40 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200",
@@ -253,18 +303,51 @@ export function PaymentPanel(props: PaymentPanelProps) {
               </span>
             </div>
           )}
-        </div>
-      )}
 
-      {/* Proof upload */}
-      <div className="rounded-lg border border-border bg-card p-5">
-        <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em]">
+          {/* Questions go to the chat, where the team sees the order. */}
+          <div className="mt-3 rounded-xl border border-brand-torch/20 bg-brand-torch/5 p-3">
+            <p className="flex items-start gap-2 text-xs leading-snug text-muted-foreground">
+              <MessageCircle className="mt-0.5 size-3.5 shrink-0 text-brand-torch" />
+              <span>
+                <strong className="text-foreground">Any questions about your order or payment?</strong>{" "}
+                Message us in the chat — we&apos;ll answer you there.
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("amp:open-chat"))}
+              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-brand-carbon px-4 py-3 text-xs font-bold uppercase tracking-wider text-white transition-[background-color,transform] duration-150 hover:bg-brand-torch active:scale-[0.98] dark:bg-white dark:text-brand-carbon dark:hover:bg-brand-torch dark:hover:text-white"
+            >
+              <MessageCircle className="size-4" />
+              Message us in the chat
+            </button>
+          </div>
+
+          <div className="mt-3 flex items-start gap-2 rounded-xl bg-muted/50 px-3 py-2.5">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              We ship once payment is confirmed, and unused parts are covered by our 30-day returns.
+              Paid but something&rsquo;s off?{" "}
+              <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand-torch underline">
+                {CONTACT_EMAIL}
+              </a>{" "}
+              — we reply fast.
+            </p>
+          </div>
+        </>
+      ) : null}
+
+      {/* Proof upload — inside the same card, like WHAM. */}
+      <div className={cn(snapshot && "mt-4 border-t border-border pt-4")}>
+        <h2 className="text-sm font-bold text-foreground">
           {state === "PROOF_SUBMITTED" ? "Proof submitted" : "Upload proof of payment"}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {state === "PROOF_SUBMITTED"
-            ? "We're verifying your payment — you'll get a confirmation email shortly. Need to re-upload? Add a clearer screenshot below."
-            : "After you pay, upload a screenshot so we can confirm and ship."}
+            ? "We're verifying your payment — you'll get a confirmation shortly. Need to re-upload? Add a clearer screenshot below."
+            : isCrypto
+              ? "After you send it, upload a screenshot of the transaction (or reply in the chat with the TX ID) so we can verify and ship."
+              : "After you pay, upload a screenshot so we can confirm and ship."}
         </p>
 
         {proofImageUrl && (
@@ -287,7 +370,7 @@ export function PaymentPanel(props: PaymentPanelProps) {
         <Button
           type="button"
           variant="outline"
-          className="mt-4"
+          className="mt-4 w-full sm:w-auto"
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
         >
@@ -307,14 +390,26 @@ export function PaymentPanel(props: PaymentPanelProps) {
   );
 }
 
-/** One-tap copy for the pay-to address or handle — typing a BTC address is how payments get lost. */
-function CopyButton({ value, label }: { value: string; label: string }) {
+/** Full-width tap-to-copy row (WHAM pattern) — typing a BTC address is how payments get lost. */
+function CopyRow({
+  value,
+  toastLabel,
+  className,
+  iconClassName,
+  children,
+}: {
+  value: string;
+  toastLabel: string;
+  className?: string;
+  iconClassName?: string;
+  children: React.ReactNode;
+}) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      toast.success(`Copied ${label}`);
+      toast.success(toastLabel);
       setTimeout(() => setCopied(false), 1800);
     } catch {
       toast.error("Couldn't copy — press and hold to select it instead.");
@@ -324,10 +419,17 @@ function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       onClick={copy}
-      aria-label={`Copy ${label}`}
-      className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted active:scale-95"
+      className={cn(
+        "flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
+        className,
+      )}
     >
-      {copied ? <Check className="size-5 text-emerald-600" /> : <Copy className="size-5" />}
+      {children}
+      {copied ? (
+        <Check className="size-4 shrink-0 text-emerald-600" />
+      ) : (
+        <Copy className={cn("size-4 shrink-0 text-muted-foreground", iconClassName)} />
+      )}
     </button>
   );
 }
