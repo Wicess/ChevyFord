@@ -38,15 +38,15 @@ export default async function UsersPage() {
   });
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-4xl p-4 sm:p-6 lg:p-8">
       <PageHeader
         title="Team & access"
         subtitle="Create restricted admin logins. STAFF see only the areas you grant; ADMIN sees everything except this page."
       />
 
       {/* Create */}
-      <form action={createUserAction} className="mb-8 space-y-3 rounded-lg border bg-card p-4">
-        <h2 className="font-display text-base uppercase tracking-wide">Add a login</h2>
+      <form action={createUserAction} className="mb-8 space-y-3 rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+        <h2 className="text-base font-semibold tracking-tight">Add a login</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
@@ -88,7 +88,7 @@ export default async function UsersPage() {
       {/* Existing */}
       <div className="space-y-4">
         {users.map((u) => (
-          <div key={u.id} className="rounded-lg border bg-card p-4">
+          <div key={u.id} className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <p className="font-medium">{u.name ?? u.email}</p>

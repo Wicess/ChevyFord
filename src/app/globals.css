@@ -885,3 +885,12 @@
     animation: none;
   }
 }
+
+/* React 19 injects a hidden `$ACTION_ID` input as the FIRST child of every
+   server-action <form>. Tailwind's space-y-* then treats the first visible
+   child as a "second" child and pushes it down, leaving a gap at the top of
+   every admin form card. Drop that one margin (admin shell only). */
+.admin-light form > input[type="hidden"]:first-child + :not(input[type="hidden"]),
+.admin-light form > input[type="hidden"]:first-child + input[type="hidden"] + :not(input[type="hidden"]) {
+  margin-top: 0;
+}

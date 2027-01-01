@@ -11,16 +11,14 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="font-display text-2xl uppercase tracking-wide text-foreground sm:text-3xl">
-          {title}
-        </h1>
-        {subtitle ? (
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-        ) : null}
+    // Same header as the pages ported from WHAM: sentence-case title, muted
+    // subtitle, action stacked under it on phones.
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+        {subtitle ? <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{subtitle}</p> : null}
       </div>
-      {action}
+      {action ? <div className="shrink-0 self-start sm:self-auto">{action}</div> : null}
     </div>
   );
 }

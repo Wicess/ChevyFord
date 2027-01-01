@@ -123,7 +123,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
 
       {/* Researched content */}
       <section className="rounded-lg border bg-card p-4">
-        <h2 className="mb-1 font-display text-base uppercase tracking-wide">Researched content</h2>
+        <h2 className="mb-1 text-base font-semibold tracking-tight">Researched content</h2>
         <p className="mb-3 text-sm">
           Status: <strong>{contentStatus}</strong>
           {content ? ` · generated ${new Date(content.generatedAt).toLocaleString()} · ${content.sources.length} source${content.sources.length === 1 ? "" : "s"} · ${content.faqs.length} FAQs` : ""}
@@ -166,7 +166,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
 
         {/* Core */}
         <fieldset className="space-y-3 rounded-lg border bg-card p-4">
-          <legend className="px-1 font-display text-base uppercase tracking-wide">Details</legend>
+          <legend className="px-1 text-base font-semibold tracking-tight">Details</legend>
           <div className="space-y-1.5">
             <Label htmlFor="name">Name</Label>
             <Input id="name" name="name" defaultValue={part.name} required />
@@ -220,7 +220,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
 
         {/* Pricing + stock */}
         <fieldset className="space-y-3 rounded-lg border bg-card p-4">
-          <legend className="px-1 font-display text-base uppercase tracking-wide">Pricing &amp; stock</legend>
+          <legend className="px-1 text-base font-semibold tracking-tight">Pricing &amp; stock</legend>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="priceDollars">Price ($)</Label>
@@ -257,7 +257,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
 
         {/* Content */}
         <fieldset className="space-y-3 rounded-lg border bg-card p-4">
-          <legend className="px-1 font-display text-base uppercase tracking-wide">Content &amp; SEO</legend>
+          <legend className="px-1 text-base font-semibold tracking-tight">Content &amp; SEO</legend>
           <Textarea id="shortDescription" name="shortDescription" label="Short description" defaultValue={part.shortDescription} rows={2} />
           <Textarea id="description" name="description" label="Description" defaultValue={part.description} rows={6} />
           <Textarea id="installNotes" name="installNotes" label="Install / fitment notes" defaultValue={part.installNotes} rows={3} />
@@ -279,7 +279,7 @@ export default async function EditPartPage({ params, searchParams }: { params: P
 
       {/* Fitment editor */}
       <section className="rounded-lg border bg-card p-4">
-        <h2 className="mb-1 font-display text-base uppercase tracking-wide">
+        <h2 className="mb-1 text-base font-semibold tracking-tight">
           Fitment ({part.fitments.length})
         </h2>
         <p className="mb-4 text-xs text-muted-foreground">

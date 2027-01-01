@@ -49,12 +49,12 @@ export default async function SettingsPage() {
   const social = await getSocialLinks();
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-3xl p-4 sm:p-6 lg:p-8">
       <PageHeader title="Settings" subtitle="Store-level configuration." />
 
-      <form action={saveShippingAction} className="space-y-4 rounded-lg border bg-card p-4">
+      <form action={saveShippingAction} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
         <div>
-          <h2 className="font-display text-base uppercase tracking-wide">Shipping rate</h2>
+          <h2 className="text-base font-semibold tracking-tight">Shipping rate</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             One flat rate charged on every US order. Change it here and it updates the checkout
             estimate and the amount charged. International orders are quoted by hand.
@@ -76,10 +76,10 @@ export default async function SettingsPage() {
 
       <form
         action={savePwaRewardAction}
-        className="mt-6 space-y-4 rounded-lg border bg-card p-4"
+        className="mt-6 space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-6"
       >
         <div>
-          <h2 className="font-display text-base uppercase tracking-wide">App install reward</h2>
+          <h2 className="text-base font-semibold tracking-tight">App install reward</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             The discount customers unlock by installing the app. Stays in sync with the{" "}
             <code className="rounded bg-muted px-1 py-0.5 text-xs">{PWA_APP_DISCOUNT_CODE}</code>{" "}
@@ -129,10 +129,10 @@ export default async function SettingsPage() {
 
       <form
         action={saveSocialLinksAction}
-        className="mt-6 space-y-4 rounded-lg border bg-card p-4"
+        className="mt-6 space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-6"
       >
         <div>
-          <h2 className="font-display text-base uppercase tracking-wide">Social &amp; contact links</h2>
+          <h2 className="text-base font-semibold tracking-tight">Social &amp; contact links</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Add a link to show that icon in the footer. Leave a field blank to hide it — icons only
             appear once you set them.
@@ -169,8 +169,8 @@ export default async function SettingsPage() {
 
       <ChangePasswordForm />
 
-      <div className="mt-6 rounded-lg border bg-card p-4 text-sm">
-        <h2 className="mb-1 font-display text-base uppercase tracking-wide">Payment methods</h2>
+      <div className="mt-6 rounded-2xl border bg-card p-4 shadow-sm sm:p-6 text-sm">
+        <h2 className="mb-1 text-base font-semibold tracking-tight">Payment methods</h2>
         <p className="text-muted-foreground">
           Manual rails, instructions and minimums are managed on their own page.
         </p>

@@ -60,11 +60,11 @@ export default async function PromotionsPage({
   ]);
 
   return (
-    <div>
+    <div className="p-4 sm:p-6 lg:p-8">
       <PageHeader title="Promotions" subtitle="Discount codes, marketing partners and trackable UTM links." />
 
-      {saved ? <p className="mb-4 rounded-md bg-green-500/10 px-3 py-2 text-sm text-green-600">Saved.</p> : null}
-      {error ? <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null}
+      {saved ? <p className="mb-4 rounded-xl bg-green-500/10 px-3 py-2 text-sm text-green-600">Saved.</p> : null}
+      {error ? <p className="mb-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null}
 
       <div className="mb-5 flex gap-2 border-b">
         {TABS.map((t) => (
@@ -84,7 +84,7 @@ export default async function PromotionsPage({
       {/* ── COUPONS ── */}
       {tab === "coupons" ? (
         <div className="space-y-5">
-          <details className="rounded-lg border bg-card" open={coupons.length === 0}>
+          <details className="rounded-2xl border bg-card shadow-sm" open={coupons.length === 0}>
             <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium">+ New coupon</summary>
             <form action={createCouponAction} className="grid gap-3 border-t p-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="flex flex-col gap-1 text-sm">
@@ -133,9 +133,9 @@ export default async function PromotionsPage({
           </details>
 
           {coupons.length === 0 ? (
-            <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">No coupons yet.</p>
+            <p className="rounded-2xl border bg-card shadow-sm p-6 text-sm text-muted-foreground">No coupons yet.</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border bg-card">
+            <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="border-b bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
@@ -189,7 +189,7 @@ export default async function PromotionsPage({
       {/* ── PROMOTERS ── */}
       {tab === "promoters" ? (
         <div className="space-y-5">
-          <details className="rounded-lg border bg-card" open={promoters.length === 0}>
+          <details className="rounded-2xl border bg-card shadow-sm" open={promoters.length === 0}>
             <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium">+ New promoter</summary>
             <form action={createPromoterAction} className="grid gap-3 border-t p-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
@@ -209,11 +209,11 @@ export default async function PromotionsPage({
           </details>
 
           {promoters.length === 0 ? (
-            <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">No promoters yet.</p>
+            <p className="rounded-2xl border bg-card shadow-sm p-6 text-sm text-muted-foreground">No promoters yet.</p>
           ) : (
             <ul className="space-y-2">
               {promoters.map((p) => (
-                <li key={p.id} className="flex items-center justify-between rounded-lg border bg-card p-4">
+                <li key={p.id} className="flex items-center justify-between rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
                   <div>
                     <div className="flex items-center gap-2 font-medium">
                       {p.name} {p.archived ? <Badge variant="muted">Archived</Badge> : null}
@@ -237,7 +237,7 @@ export default async function PromotionsPage({
       {/* ── CAMPAIGNS ── */}
       {tab === "campaigns" ? (
         <div className="space-y-5">
-          <details className="rounded-lg border bg-card" open={campaigns.length === 0}>
+          <details className="rounded-2xl border bg-card shadow-sm" open={campaigns.length === 0}>
             <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium">+ New UTM campaign link</summary>
             <form action={createCampaignAction} className="grid gap-3 border-t p-4 sm:grid-cols-2 lg:grid-cols-3">
               <label className="flex flex-col gap-1 text-sm">
@@ -274,11 +274,11 @@ export default async function PromotionsPage({
           </details>
 
           {campaigns.length === 0 ? (
-            <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">No campaigns yet.</p>
+            <p className="rounded-2xl border bg-card shadow-sm p-6 text-sm text-muted-foreground">No campaigns yet.</p>
           ) : (
             <ul className="space-y-3">
               {campaigns.map((c) => (
-                <li key={c.id} className="rounded-lg border bg-card p-4">
+                <li key={c.id} className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 font-medium">
                       {c.name} {c.archived ? <Badge variant="muted">Archived</Badge> : null}

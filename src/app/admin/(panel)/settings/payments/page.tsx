@@ -15,13 +15,13 @@ export default async function PaymentsSettingsPage() {
   const stripe = stripeEnabled();
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-4xl p-4 sm:p-6 lg:p-8">
       <PageHeader
         title="Payment methods"
         subtitle="Manual rails are the default. A rail is offered to buyers only when it's enabled and has a destination."
       />
 
-      <div className="mb-6 rounded-lg border bg-card p-4 text-sm">
+      <div className="mb-6 rounded-2xl border bg-card p-4 shadow-sm sm:p-6 text-sm">
         <div className="flex items-center justify-between">
           <span className="font-medium">Stripe card payments (secondary)</span>
           <span
@@ -42,9 +42,9 @@ export default async function PaymentsSettingsPage() {
 
       <form action={savePaymentsAction} className="space-y-5">
         {rails.map((r) => (
-          <fieldset key={r.key} className="rounded-lg border bg-card p-4">
+          <fieldset key={r.key} className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
             <legend className="flex items-center gap-2 px-1">
-              <span className="font-display text-base uppercase tracking-wide">
+              <span className="text-base font-semibold tracking-tight">
                 {railLabel(r.key)}
               </span>
             </legend>

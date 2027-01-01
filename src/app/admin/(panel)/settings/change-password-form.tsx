@@ -20,7 +20,7 @@ export function ChangePasswordForm() {
   return (
     <form ref={formRef} action={formAction} className="mt-6 space-y-4 rounded-lg border bg-card p-4">
       <div>
-        <h2 className="font-display text-base uppercase tracking-wide">Admin password</h2>
+        <h2 className="text-base font-semibold tracking-tight">Admin password</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Change the password you use to sign in at <code className="rounded bg-muted px-1 py-0.5 text-xs">/admin/login</code>.
         </p>
