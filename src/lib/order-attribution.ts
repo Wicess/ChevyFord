@@ -1,7 +1,7 @@
 /**
  * Order source attribution.
  *
- * Reads the `amp_attr` cookie (set by the first PageViewTracker hit, or by the
+ * Reads the `amp_attr` cookie (set by PageTracker on the first useful visit, or by the
  * /r/[slug] redirect handler in Step 11) and combines it with the PageView log
  * for this session to produce a classified channel/source verdict that gets
  * stamped onto the Order at checkout time.

@@ -818,10 +818,18 @@ model CampaignClick {
   campaignId String
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   sessionId  String?
+  ip         String?
+  country    String?
+  city       String?
+  device     String?
+  browser    String?
+  os         String?
   referer    String?
+  userAgent  String?
   createdAt  DateTime @default(now())
 
   @@index([campaignId])
+  @@index([sessionId])
   @@index([createdAt])
 }
 
