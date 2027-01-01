@@ -4,5 +4,6 @@
  * emails, push/ntfy previews, thread-list snippets — unwrap them to the value.
  */
 export function plainMessageText(body: string | null | undefined): string {
+  if (/^\s*\[\[review:[^\]]+\]\]\s*$/.test(body ?? "")) return "⭐ Rate your order";
   return (body ?? "").replace(/\[\[copy:([^\]]+)\]\]/g, (_, v: string) => v.trim());
 }

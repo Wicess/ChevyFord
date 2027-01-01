@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { BadgeCheck, Star } from "lucide-react";
 import type { ReviewSummary } from "@/lib/reviews";
 
 function Stars({ n, className }: { n: number; className?: string }) {
@@ -57,7 +57,14 @@ export function ProductReviews({
             {r.body ? (
               <p className="mt-1 text-sm leading-relaxed text-foreground/90">{r.body}</p>
             ) : null}
-            <p className="mt-2 text-xs text-muted-foreground">— {r.authorName}</p>
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span>— {r.authorName}</span>
+              {r.isVerified ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                  <BadgeCheck className="size-3" aria-hidden /> Verified buyer
+                </span>
+              ) : null}
+            </p>
           </li>
         ))}
       </ul>

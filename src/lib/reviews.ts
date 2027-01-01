@@ -13,6 +13,8 @@ export type PublicReview = {
   rating: number;
   title: string | null;
   body: string | null;
+  /** Left from a confirmed-paid order's rating card — a proven purchase. */
+  isVerified: boolean;
   /** ISO string — this read is cached, and `unstable_cache` JSON-serializes
    *  Dates, so we normalize here (never expose a Date that becomes a string
    *  on a cache hit). Consumers format with `new Date(createdAt)`. */
@@ -43,6 +45,7 @@ export async function getPartReviews(partId: string): Promise<ReviewSummary> {
           rating: true,
           title: true,
           body: true,
+          isVerified: true,
           createdAt: true,
         },
       });
@@ -52,6 +55,7 @@ export async function getPartReviews(partId: string): Promise<ReviewSummary> {
         rating: r.rating,
         title: r.title,
         body: r.body,
+        isVerified: r.isVerified,
         createdAt: r.createdAt.toISOString(),
       }));
       const count = reviews.length;

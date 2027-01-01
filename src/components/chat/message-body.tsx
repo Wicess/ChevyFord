@@ -13,6 +13,12 @@ import { Linkify } from "./linkify";
 
 const COPY_RE = /\[\[copy:([^\]]+)\]\]/g;
 
+/** A message that is ONLY a `[[review:TOKEN]]` is the post-payment rating card. */
+const REVIEW_RE = /^\[\[review:([A-Za-z0-9_.-]+)\]\]$/;
+export function reviewCardToken(body: string | null | undefined): string | null {
+  return (body ?? "").trim().match(REVIEW_RE)?.[1] ?? null;
+}
+
 /**
  * Bare Bitcoin addresses (base58 `1…`/`3…` or bech32 `bc1…`) pasted into a
  * message by hand get the same chip as an explicit token. Tight patterns
@@ -59,6 +65,9 @@ function renderPlain(text: string, keyBase: string): ReactNode[] {
 }
 
 export function MessageBody({ body }: { body: string }) {
+  // The customer widget renders the real card before reaching here; the admin
+  // inbox (and anywhere else) gets a readable line instead of the raw token.
+  if (reviewCardToken(body)) return <>⭐ Rating card sent — the customer rates their order here</>;
   const text = body ?? "";
   const parts: ReactNode[] = [];
   let last = 0;

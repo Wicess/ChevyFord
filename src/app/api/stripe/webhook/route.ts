@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import type Stripe from "stripe";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { alertOwner } from "@/lib/alerts";
+import { sendReviewCard } from "@/lib/review-order";
 import { stripeEnabled } from "@/lib/payment-methods";
 
 export const runtime = "nodejs";
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
           tags: ["white_check_mark"],
           path: `/admin/orders/${order.number}`,
         });
+        after(() => sendReviewCard(order.id).catch((err) => console.error("[stripe] review card", err)));
       }
     }
   }

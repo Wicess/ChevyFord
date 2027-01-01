@@ -7,6 +7,7 @@ import { renderInvoicePngBuffer } from "@/lib/invoice";
 import { postShopMessage } from "@/lib/chat";
 import { railConfig } from "@/lib/payment-methods";
 import { alertOwner } from "@/lib/alerts";
+import { sendReviewCard } from "@/lib/review-order";
 import { bitcoinQrUrl } from "@/lib/crypto-qr";
 import { formatPrice } from "@/lib/utils";
 import { SITE, SITE_URL } from "@/lib/constants";
@@ -231,6 +232,9 @@ export async function markOrderPaid(number: string, note = "Manually confirmed b
     tags: ["white_check_mark"],
     path: `/admin/orders/${order.number}`,
   }).catch(() => {});
+  // The rating card goes into the buyer's chat once the money is confirmed —
+  // after the response, and never able to fail the confirmation itself.
+  after(() => sendReviewCard(order.id).catch((err) => console.error("[order paid] review card", err)));
   revalidatePath(`/admin/orders/${order.number}`);
   revalidatePath("/admin/orders");
   revalidatePath(`/orders/${order.number}`);

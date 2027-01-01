@@ -324,6 +324,7 @@ model Order {
   deliveredAt        DateTime?
   refundedAt         DateTime?
   reviewRequestSentAt DateTime?
+  reviews            Review[]
   recoveryEmailSentAt DateTime?
   paymentDetailsSentAt DateTime?
   paymentProofUrls   String[]  @default([])
@@ -431,7 +432,13 @@ model Review {
   body      String?
   status    ReviewStatus @default(PENDING)
   createdAt DateTime     @default(now())
+  // Buyer reviews from the in-chat rating card: tied to a paid order, so the
+  // reviewer provably bought the part ("Verified buyer"). One per part per order.
+  orderId    String?
+  order      Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  isVerified Boolean      @default(false)
 
+  @@unique([orderId, partId])
   @@index([partId])
   @@index([status])
 }

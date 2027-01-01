@@ -63,3 +63,35 @@ export function verifyOrderLoginToken(token: string | null | undefined): string 
     return null;
   }
 }
+
+/**
+ * Review tokens — let a buyer rate ONE paid order from the in-chat rating card
+ * (or the /review/[token] page) without signing in. Same HMAC as the sign-in
+ * token, but the signature covers a "review." prefix, so a review token can
+ * never be replayed as a sign-in token (or the other way round).
+ */
+const REVIEW_TTL_SEC = 60 * 60 * 24 * 45; // 45 days — long enough for the part to arrive and be fitted
+
+export function signReviewToken(orderNumber: string, email: string): string {
+  const payload = { n: orderNumber, e: email.trim().toLowerCase(), x: Math.floor(Date.now() / 1000) + REVIEW_TTL_SEC };
+  const payloadB64 = b64url(Buffer.from(JSON.stringify(payload), "utf8"));
+  return `${payloadB64}.${sign(`review.${payloadB64}`)}`;
+}
+
+export function verifyReviewToken(token: string | null | undefined): { number: string; email: string } | null {
+  if (!token || typeof token !== "string") return null;
+  const dot = token.indexOf(".");
+  if (dot <= 0) return null;
+  const payloadB64 = token.slice(0, dot);
+  const a = Buffer.from(token.slice(dot + 1));
+  const b = Buffer.from(sign(`review.${payloadB64}`));
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const p = JSON.parse(fromB64url(payloadB64).toString("utf8")) as { n?: unknown; e?: unknown; x?: unknown };
+    if (typeof p.n !== "string" || typeof p.e !== "string" || typeof p.x !== "number") return null;
+    if (p.x < Math.floor(Date.now() / 1000)) return null;
+    return { number: p.n, email: p.e };
+  } catch {
+    return null;
+  }
+}

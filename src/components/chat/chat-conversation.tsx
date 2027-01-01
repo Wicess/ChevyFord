@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send, Paperclip, Check, FileText, Loader2, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MessageBody } from "./message-body";
+import { MessageBody, reviewCardToken } from "./message-body";
+import { ChatReviewCard } from "./review-card";
 import { useChatUiStore } from "@/stores/chat-ui-store";
 
 export type ChatMsg = {
@@ -245,6 +246,18 @@ export function ChatConversation({
           messages.map((m) => {
             const mine = m.sender === "CUSTOMER";
             const isImage = (m.attachmentType ?? "").startsWith("image/") && m.attachmentUrl;
+            const reviewToken = !m.deleted ? reviewCardToken(m.body) : null;
+            if (reviewToken) {
+              // The post-payment rating card: its own card, not a grey system line.
+              return (
+                <div
+                  key={m.id}
+                  className="mr-auto overflow-hidden rounded-2xl rounded-bl-md bg-[var(--c-fill)] text-sm text-[var(--c-ink)] ring-1 ring-inset ring-[color:var(--c-line)] dark:bg-white/[0.06] dark:text-white dark:ring-white/10"
+                >
+                  <ChatReviewCard token={reviewToken} />
+                </div>
+              );
+            }
             return (
               <div
                 key={m.id}

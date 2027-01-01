@@ -18,9 +18,12 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const user = await getAdminUser();
 
   // Reviews waiting for approval show as a count on the Reviews link. One
-  // indexed count per admin page load — no polling, so Neon can still sleep.
+  // indexed read per admin page load — no polling, so Neon can still sleep.
+  // An order review is one row per part but one card on the page, so count
+  // each order once.
   const pendingReviews = await db.review
-    .count({ where: { status: "PENDING" } })
+    .findMany({ where: { status: "PENDING" }, select: { id: true, orderId: true }, take: 500 })
+    .then((rows) => new Set(rows.map((r) => r.orderId ?? r.id)).size)
     .catch(() => 0);
 
   const sidebar = (
