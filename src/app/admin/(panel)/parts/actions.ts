@@ -239,3 +239,32 @@ export async function removePartImageAction(formData: FormData) {
   if (part?.slug) revalidatePath(`/parts/${part.slug}`);
   revalidateTag(PARTS_TAG);
 }
+
+/**
+ * Delete a part from the admin list. A part with order history or reviews is
+ * unpublished instead, so past orders keep their link and approved reviews
+ * (which cascade with the part) are never lost. A real delete
+ * tombstones the slug (DeletedSlug) so the URL can answer 410 Gone rather than
+ * 404, which tells search engines the page was removed on purpose.
+ */
+export async function deletePartAction(id: string): Promise<{ ok: boolean; action?: "archived" | "deleted"; error?: string }> {
+  await requireAdmin();
+  const part = await db.part.findUnique({
+    where: { id },
+    select: { slug: true, _count: { select: { orderItems: true, reviews: true } } },
+  });
+  if (!part) return { ok: false, error: "Part not found" };
+  const keep = part._count.orderItems > 0 || part._count.reviews > 0;
+  if (keep) {
+    await db.part.update({ where: { id }, data: { active: false } });
+  } else {
+    await db.$transaction([
+      db.deletedSlug.upsert({ where: { slug: part.slug }, create: { slug: part.slug, kind: "part" }, update: { kind: "part" } }),
+      db.part.delete({ where: { id } }),
+    ]);
+  }
+  revalidatePath("/admin/parts");
+  revalidatePath(`/parts/${part.slug}`);
+  revalidateTag(PARTS_TAG);
+  return { ok: true, action: keep ? "archived" : "deleted" };
+}
