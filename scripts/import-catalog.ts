@@ -13,6 +13,14 @@
  *
  * --dry   parse + write the review sheet only (no R2 upload, no DB writes)
  * --force re-import parts whose slug already exists (re-uploads images)
+ * --overrides <json>  owner-curated fixes keyed by Telegram message id (the
+ *               group's first post): name, category, price, fitment, skip, draft,
+ *               or split a multi-item post into several listings
+ * --publish     import curated parts live (active) instead of as drafts; parts
+ *               with no price, or marked draft in the overrides, stay drafts
+ * --after <id>  only import posts newer than this Telegram message id — use the
+ *               last id of the previous export, so parts removed on purpose since
+ *               then are not brought back (a repost keeps its original, older id)
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -24,6 +32,9 @@ import { PART_CATEGORIES } from "@/lib/constants";
 
 type Group = { lead: number; caption: string; unix: string; images: string[] };
 type Parsed = {
+  lead: number;
+  draft?: boolean;
+  compareAtCents?: number | null;
   name: string;
   slug: string;
   priceCents: number | null;
@@ -54,6 +65,42 @@ const EXPORT_DIR = getArg("--export", "/home/wice2/Desktop/ChatExport_2026-12-26
 const DRY = args.includes("--dry");
 const FORCE = args.includes("--force");
 const LIMIT = Number(getArg("--limit", "0")) || 0;
+const AFTER = Number(getArg("--after", "0")) || 0;
+const OVERRIDES = getArg("--overrides");
+const PUBLISH = args.includes("--publish");
+
+type Override = Partial<
+  Pick<Parsed, "name" | "priceCents" | "compareAtCents" | "category" | "make" | "model" | "generation" | "trim" | "yearStart" | "yearEnd" | "condition" | "brand" | "draft">
+> & { skip?: boolean; split?: Override[] };
+
+/** Apply curated fixes. A split fans one post out into several listings that
+ *  share its photos and caption. Editing a name re-derives the slug. */
+function applyOverrides(list: Parsed[]): Parsed[] {
+  if (!OVERRIDES) return list;
+  const map = JSON.parse(readFileSync(OVERRIDES, "utf8")) as Record<string, Override>;
+  const out: Parsed[] = [];
+  const merge = (p: Parsed, o: Override): Parsed => {
+    const { skip: _skip, split: _split, ...fields } = o;
+    const next: Parsed = { ...p, ...fields, flags: [...p.flags] };
+    if (o.name) {
+      next.slug = slugify(o.name).slice(0, 70);
+      next.shortDescription = o.name;
+    }
+    if (o.make !== undefined || o.model !== undefined || o.yearStart !== undefined) next.flags = next.flags.filter((f) => !/^NO_(MAKE|MODEL|FITMENT)$/.test(f));
+    if (o.priceCents) next.flags = next.flags.filter((f) => f !== "NO_PRICE" && f !== "MULTI_PRICE");
+    return next;
+  };
+  for (const p of list) {
+    const o = map[String(p.lead)];
+    if (!o) { out.push(p); continue; }
+    if (o.skip) continue;
+    if (o.split?.length) {
+      const base = merge(p, { ...o, split: undefined });
+      for (const part of o.split) out.push(merge(base, part));
+    } else out.push(merge(p, o));
+  }
+  return out;
+}
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -249,13 +296,26 @@ function detectCategory(t: string): string {
 }
 
 function parsePrice(t: string): number | null {
-  // First $ amount; handles $1,000 / $1200 / $600 shipped / $500.
-  const m = t.match(/\$\s?([\d][\d,]*)(?:\.(\d{2}))?/);
-  if (!m) return null;
-  const dollars = Number(m[1].replace(/,/g, ""));
-  const cents = m[2] ? Number(m[2]) : 0;
-  if (!Number.isFinite(dollars) || dollars <= 0) return null;
-  return dollars * 100 + cents;
+  // Sellers type prices every way: "$1,000", "$600 shipped", "1100$", "Asking 700
+  // shipped", "Price 650". Take the first "$N", then "N$", then "asking/price N".
+  const patterns = [
+    /\$\s?(\d[\d,]*)(?:\.(\d{2}))?/,
+    /(\d[\d,]*)(?:\.(\d{2}))?\s?\$/,
+    /\b(?:asking|price)\s*(?:is|:)?\s*(\d[\d,]*)(?:\.(\d{2}))?/i,
+  ];
+  for (const re of patterns) {
+    const m = t.match(re);
+    if (!m) continue;
+    const dollars = Number(m[1]!.replace(/,/g, ""));
+    const cents = m[2] ? Number(m[2]) : 0;
+    if (Number.isFinite(dollars) && dollars > 0) return dollars * 100 + cents;
+  }
+  return null;
+}
+
+/** More than one price in a caption usually means several items in one post. */
+function priceCount(t: string): number {
+  return (t.match(/\$\s?\d[\d,]*|\d[\d,]*\s?\$/g) ?? []).length;
 }
 
 /** Extract eBay-style "Label\nValue" structured pairs into a specs map. */
@@ -327,6 +387,7 @@ function parse(g: Group): Parsed | null {
 
   const flags: string[] = [];
   if (priceCents === null) flags.push("NO_PRICE");
+  if (priceCount(caption) > 1) flags.push("MULTI_PRICE");
   if ((caption.match(/\$\s?\d/g) ?? []).length > 1) flags.push("MULTI_PRICE");
   if (!make) flags.push("NO_MAKE");
   if (!model) flags.push("NO_MODEL");
@@ -335,6 +396,7 @@ function parse(g: Group): Parsed | null {
   const short = caption.split(/\n/).filter(Boolean).slice(0, 2).join(" — ").slice(0, 200);
 
   return {
+    lead: g.lead,
     name,
     slug: slugify(name).slice(0, 70) || `part-${g.lead}`,
     priceCents,
@@ -437,8 +499,10 @@ async function uniqueSlug(base: string): Promise<string> {
 
 async function main() {
   console.log(`Catalog import from ${EXPORT_DIR}${DRY ? "  [DRY RUN]" : ""}`);
-  const groups = dedupe(loadGroups());
-  let parsed = groups.map(parse).filter((x): x is Parsed => x !== null);
+  // dedupe() keeps the earliest post's id, so a repost of an old listing stays
+  // on the old side of --after and is not imported again.
+  const groups = dedupe(loadGroups()).filter((g) => g.lead > AFTER);
+  let parsed = applyOverrides(groups.map(parse).filter((x): x is Parsed => x !== null));
   if (LIMIT) parsed = parsed.slice(0, LIMIT);
   console.log(`Groups: ${groups.length} → in-brand products: ${parsed.length}`);
 
@@ -472,6 +536,10 @@ async function main() {
   for (let i = 0; i < parsed.length; i++) {
     const p = parsed[i];
     try {
+      if (await db.deletedSlug.findUnique({ where: { slug: p.slug } })) {
+        skipped++; // removed on purpose — never resurrect
+        continue;
+      }
       const existing = await db.part.findUnique({ where: { slug: p.slug } });
       if (existing && !FORCE) {
         skipped++;
@@ -489,8 +557,10 @@ async function main() {
         slug,
         condition: p.condition,
         priceCents: p.priceCents ?? 0,
+        compareAtCents: p.compareAtCents ?? undefined,
         stock: 1,
-        active: false, // DRAFT — owner approves
+        // DRAFT unless --publish; never live without a price or when curated as a draft.
+        active: PUBLISH && !p.draft && (p.priceCents ?? 0) > 0,
         brand: p.brand ?? undefined,
         oemPartNumber: p.oemPartNumber ?? undefined,
         mpn: p.mpn ?? undefined,
@@ -519,7 +589,7 @@ async function main() {
   }
 
   console.log(`\nDone. parts: ${created} created/updated, ${skipped} skipped (exist); images: ${imgCount}; fitment rows: ${fitCount}`);
-  console.log("All parts imported as DRAFT (active:false). Review in /admin, then activate.");
+  console.log(PUBLISH ? "Curated parts imported LIVE; unpriced or draft-marked parts stay drafts." : "All parts imported as DRAFT (active:false). Review in /admin, then activate.");
 }
 
 main()
