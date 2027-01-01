@@ -6,8 +6,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowLeft,
-  Bitcoin,
-  CreditCard,
   Lock,
   Minus,
   Plus,
@@ -18,7 +16,7 @@ import {
   Tag,
 } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
-import { RAIL_LOGO } from "@/lib/payment-rails";
+import { RailPicker } from "@/components/payments/rail-picker";
 import { US_STATES } from "@/lib/us-states";
 import {
   readCart,
@@ -47,37 +45,6 @@ type OfferedRail = { key: RailKey; label: string; isCrypto: boolean };
 function estimateShipping(subtotal: number, flatCents: number, freeThresholdCents: number) {
   if (subtotal === 0 || subtotal >= freeThresholdCents) return 0;
   return flatCents;
-}
-
-function RailIcon({ rail }: { rail: OfferedRail }) {
-  const logo = RAIL_LOGO[rail.key];
-  // Brand logo on a white chip so the real mark (and its colours) always reads,
-  // in both light and dark mode. Falls back to a generic icon where there's no
-  // logo asset (e.g. the card rail).
-  if (logo) {
-    return (
-      <span className="flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/10">
-        <Image
-          src={logo}
-          alt={rail.label}
-          width={48}
-          height={28}
-          className="h-5 w-auto object-contain"
-        />
-      </span>
-    );
-  }
-  return (
-    <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground ring-1 ring-border">
-      {rail.key === "stripe-card" ? (
-        <CreditCard className="h-5 w-5" />
-      ) : rail.isCrypto ? (
-        <Bitcoin className="h-5 w-5" />
-      ) : (
-        <ShieldCheck className="h-5 w-5" />
-      )}
-    </span>
-  );
 }
 
 export function CheckoutForm({
@@ -476,35 +443,7 @@ export function CheckoutForm({
                 <p className="mb-3 text-sm text-muted-foreground">
                   Pick a method now; we&apos;ll show exactly where to send it after you place the order.
                 </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {rails.map((r) => {
-                    const active = rail === r.key;
-                    return (
-                      <button
-                        key={r.key}
-                        type="button"
-                        onClick={() => setRail(r.key)}
-                        aria-pressed={active}
-                        className={cn(
-                          "flex items-center gap-3 rounded-md border bg-background p-3 text-left transition",
-                          active
-                            ? "border-primary ring-1 ring-primary"
-                            : "border-border hover:border-primary/60 hover:bg-accent",
-                        )}
-                      >
-                        <span className={cn(active ? "text-primary" : "text-muted-foreground")}>
-                          <RailIcon rail={r} />
-                        </span>
-                        <span className="font-medium">{r.label}</span>
-                        {r.isCrypto && (
-                          <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                            Crypto
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                <RailPicker rails={rails} value={rail} onChange={setRail} />
               </>
             )}
           </section>

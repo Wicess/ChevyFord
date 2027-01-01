@@ -4,8 +4,9 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
-import { Bitcoin, Check, Copy, CreditCard, Loader2, MessageCircle, ShieldCheck, Upload, Clock, CheckCircle2 } from "lucide-react";
+import { Check, Copy, Loader2, MessageCircle, ShieldCheck, Upload, Clock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RailPicker } from "@/components/payments/rail-picker";
 import { cn, formatPrice } from "@/lib/utils";
 import { CONTACT_EMAIL } from "@/lib/constants";
 import {
@@ -33,13 +34,7 @@ export type PaymentPanelProps = {
   totalCents: number;
 };
 
-function RailIcon({ rail }: { rail: OfferedRail }) {
-  if (rail.key === "stripe-card") return <CreditCard className="h-5 w-5" />;
-  if (rail.isCrypto) return <Bitcoin className="h-5 w-5" />;
-  return <ShieldCheck className="h-5 w-5" />;
-}
-
-/** All payment options on a single row — compact icon-over-label chips. */
+/** All payment options on a single row — the shared animated picker. */
 function RailRow({
   rails,
   busy,
@@ -49,27 +44,7 @@ function RailRow({
   busy: string | null;
   onSelect: (key: RailKey) => void;
 }) {
-  return (
-    <div className="flex flex-nowrap gap-2">
-      {rails.map((rail) => (
-        <button
-          key={rail.key}
-          type="button"
-          disabled={!!busy}
-          onClick={() => onSelect(rail.key)}
-          className={cn(
-            "flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-md border border-border bg-background p-2.5 text-center transition",
-            "hover:border-primary hover:bg-accent disabled:opacity-60",
-          )}
-        >
-          <span className="text-primary">
-            {busy === rail.key ? <Loader2 className="h-5 w-5 animate-spin" /> : <RailIcon rail={rail} />}
-          </span>
-          <span className="w-full text-[11px] font-medium leading-tight">{rail.label}</span>
-        </button>
-      ))}
-    </div>
-  );
+  return <RailPicker rails={rails} value={null} onChange={onSelect} busyKey={busy as RailKey | null} disabled={!!busy} />;
 }
 
 export function PaymentPanel(props: PaymentPanelProps) {

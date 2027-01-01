@@ -6,7 +6,8 @@ import { InstallPWA } from "@/components/pwa/install-pwa";
 import { getGenerationHubLinks } from "@/lib/part-links";
 import type { LinkItem } from "@/lib/part-links";
 import { getManualRails, stripeEnabled } from "@/lib/payment-methods";
-import { RAIL_LOGO, railLabel, type RailKey } from "@/lib/payment-rails";
+import { railLabel, type RailKey } from "@/lib/payment-rails";
+import { AcceptedPayments } from "@/components/payments/accepted-payments";
 import { getSocialLinks } from "@/lib/social-links.server";
 import { SOCIAL_KEYS, SOCIAL_META, socialHref } from "@/lib/social-links";
 import { SocialIcon } from "@/components/layout/social-icons";
@@ -45,18 +46,13 @@ export async function Footer() {
     { marque: "Mustang", items: mustangGens },
   ].filter((g) => g.items.length > 0);
 
-  // Payment brands we actually accept → enabled rails with a destination set,
-  // plus the card rail when Stripe is live. Logos surface the brand marks.
-  const acceptedRails: { key: RailKey; label: string; logo: string | null }[] = manualRails
-    .filter((r) => r.enabled && r.destination.trim().length > 0)
-    .map((r) => ({ key: r.key, label: railLabel(r.key), logo: RAIL_LOGO[r.key] }));
-  if (stripeEnabled()) {
-    acceptedRails.push({
-      key: "stripe-card",
-      label: railLabel("stripe-card"),
-      logo: RAIL_LOGO["stripe-card"],
-    });
-  }
+  // Every payment method checkout offers (the enabled rails — same list the
+  // buyer picks from), plus cards when Stripe is live. Account rails get their
+  // details sent per order, so a saved destination isn't required to list them.
+  const acceptedRails: { key: RailKey; label: string }[] = manualRails
+    .filter((r) => r.enabled)
+    .map((r) => ({ key: r.key, label: railLabel(r.key) }));
+  if (stripeEnabled()) acceptedRails.push({ key: "stripe-card", label: railLabel("stripe-card") });
 
   // Social/contact links the owner has set — each only shows once configured.
   const socialItems = SOCIAL_KEYS.filter((k) => social[k]).map((k) => ({
@@ -240,34 +236,7 @@ export async function Footer() {
                   We accept
                 </h2>
                 <span className="mt-3 block h-px w-8 bg-primary/40 max-md:mx-auto" aria-hidden />
-                <ul className="mt-4 flex flex-wrap items-center gap-2 max-md:justify-center">
-                  {acceptedRails.map((r) => (
-                    <li key={r.key}>
-                      {r.logo ? (
-                        <span
-                          className="flex h-9 w-14 items-center justify-center rounded-md bg-white ring-1 ring-black/10"
-                          title={r.label}
-                        >
-                          <Image
-                            src={r.logo}
-                            alt={r.label}
-                            width={48}
-                            height={28}
-                            className="h-5 w-auto object-contain"
-                          />
-                        </span>
-                      ) : (
-                        <span
-                          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3 text-xs font-medium text-neutral-700 ring-1 ring-black/10"
-                          title={r.label}
-                        >
-                          <CreditCard className="h-4 w-4" strokeWidth={1.9} />
-                          Cards
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <AcceptedPayments rails={acceptedRails} />
               </div>
             )}
 
