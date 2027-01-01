@@ -3,6 +3,9 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { isBotUserAgent, isImpossibleUaVersion, isOffMarketDirectHit } from "@/lib/bot-detection";
 import { SITE_DOMAIN } from "@/lib/constants";
+import { parseUserAgent } from "@/lib/user-agent";
+
+export { parseUserAgent };
 
 /** A referrer that points somewhere other than our own domain (so a genuine
  *  inbound click from Google/social/blog counts as a human signal). Internal
@@ -50,26 +53,6 @@ const SESSION_GAP_MS = 30 * 60 * 1000; // 30 min idle → new session
 const HUMAN_PAGEVIEWS = 4;
 
 /** Device / browser / OS from a user agent — coarse on purpose (WHAM parity). */
-export function parseUserAgent(ua: string | null | undefined): { device: string; browser: string; os: string } {
-  const s = (ua ?? "").toLowerCase();
-  let device = "desktop";
-  if (/ipad|tablet/.test(s)) device = "tablet";
-  else if (/mobile|android|iphone|ipod/.test(s)) device = "mobile";
-  let browser = "Other";
-  if (/edg\//.test(s)) browser = "Edge";
-  else if (/opr\/|opera/.test(s)) browser = "Opera";
-  else if (/chrome|crios/.test(s)) browser = "Chrome";
-  else if (/firefox|fxios/.test(s)) browser = "Firefox";
-  else if (/safari/.test(s)) browser = "Safari";
-  let os = "Other";
-  if (/windows/.test(s)) os = "Windows";
-  else if (/iphone|ipad|ipod/.test(s)) os = "iOS";
-  else if (/android/.test(s)) os = "Android";
-  else if (/mac os x|macintosh/.test(s)) os = "macOS";
-  else if (/linux/.test(s)) os = "Linux";
-  return { device, browser, os };
-}
-
 function hostOf(url: string): string | null {
   try {
     return new URL(url).hostname;
@@ -198,6 +181,13 @@ export async function recordPageView(input: {
         visitorId,
         path: input.path.slice(0, 512),
         referrer: input.referrer?.slice(0, 512) ?? null,
+        sessionId,
+        refererDomain: refDomain,
+        device: ua.device,
+        browser: ua.browser,
+        os: ua.os,
+        country: input.geo?.country ?? null,
+        city: input.geo?.city ?? null,
       },
     });
   } catch {

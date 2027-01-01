@@ -450,6 +450,7 @@ model Visitor {
   userAgent   String?
   isBot       Boolean  @default(false)
   isVpn       Boolean  @default(false)
+  vpnType     String?
 
   // Milestones — each stamped once, by the endpoint that represents it.
   newsletterSubAt  DateTime?
@@ -506,8 +507,18 @@ model PageView {
   referrer  String?
   createdAt DateTime @default(now())
 
+  // Per-hit snapshot so analytics can group traffic without joining Visitor.
+  sessionId     String?
+  refererDomain String?
+  device        String?
+  browser       String?
+  os            String?
+  country       String?
+  city          String?
+
   @@index([visitorId])
   @@index([createdAt])
+  @@index([sessionId])
 }
 
 model NewsletterSubscriber {
