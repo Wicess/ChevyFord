@@ -4,13 +4,13 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import sharp from "sharp";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/auth";
 import { PARTS_TAG } from "@/lib/catalog";
 import { slugify } from "@/lib/utils";
-import { uploadObject, deleteObject, publicUrl } from "@/lib/r2";
+import { deleteObject, publicUrl } from "@/lib/r2";
 import { generatePartContent, saveOwnerContent } from "@/lib/part-content/index";
+import { addPartImage } from "@/lib/part-images";
 
 function cents(v: FormDataEntryValue | null): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -76,6 +76,11 @@ export async function updatePartAction(formData: FormData) {
   const slug = String(formData.get("slug") ?? "");
   if (slug) revalidatePath(`/parts/${slug}`);
   revalidateTag(PARTS_TAG); // bust the public catalog read cache
+  // Back to the list view the owner came from (WHAM behaviour); only a
+  // /admin/parts list URL is honoured so this can't become an open redirect.
+  const back = String(formData.get("back") ?? "");
+  const listBack = back.startsWith("/admin/parts") && !back.startsWith("/admin/parts/") ? back : null;
+  redirect(listBack ? `${listBack}${listBack.includes("?") ? "&" : "?"}saved=${encodeURIComponent(updated.name.slice(0, 60))}` : `/admin/parts/${id}/edit?saved=1`);
 }
 
 /** Quick active/draft toggle from the list. */
@@ -177,46 +182,18 @@ export async function createPartAction(formData: FormData) {
   redirect(`/admin/parts/${part.id}/edit?created=1`);
 }
 
-const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
-
 /** Upload a product photo to R2 (WebP) and attach it to the part. */
 export async function addPartImageAction(formData: FormData) {
   await requireAdmin();
   const partId = String(formData.get("partId") ?? "");
   if (!partId) return;
-  const part = await db.part.findUnique({ where: { id: partId }, select: { slug: true } });
-  if (!part) return;
   const file = formData.get("image");
-  if (!(file instanceof File) || file.size === 0) {
+  if (!(file instanceof File)) {
     redirect(`/admin/parts/${partId}/edit?imageError=${encodeURIComponent("Choose an image file")}`);
   }
-  const f = file as File;
-  if (f.size > MAX_IMAGE_BYTES) {
-    redirect(`/admin/parts/${partId}/edit?imageError=${encodeURIComponent("Image is larger than 12MB")}`);
-  }
-  let webp: Buffer;
-  try {
-    webp = await sharp(Buffer.from(await f.arrayBuffer()))
-      .rotate()
-      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
-  } catch {
-    redirect(`/admin/parts/${partId}/edit?imageError=${encodeURIComponent("That file is not a valid image")}`);
-  }
-  const last = await db.partImage.findFirst({
-    where: { partId },
-    orderBy: { position: "desc" },
-    select: { position: true },
-  });
-  const position = (last?.position ?? -1) + 1;
-  const key = `parts/${part.slug}/${Date.now()}-${position}.webp`;
   const alt = String(formData.get("alt") ?? "").trim() || null;
-  const { publicUrl: url } = await uploadObject({ key, body: webp!, contentType: "image/webp" });
-  await db.partImage.create({ data: { partId, url, alt, position } });
-  revalidatePath(`/admin/parts/${partId}/edit`);
-  if (part.slug) revalidatePath(`/parts/${part.slug}`);
-  revalidateTag(PARTS_TAG);
+  const res = await addPartImage(partId, file as File, alt);
+  if (!res.ok) redirect(`/admin/parts/${partId}/edit?imageError=${encodeURIComponent(res.error)}`);
 }
 
 /** Detach a product photo and delete the R2 object behind it. */

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
 import { PartDeleteButton } from "@/components/admin/part-delete-button";
 import { PartsFilterBar } from "@/components/admin/parts-filter-bar";
+import { SavedToast } from "@/components/admin/saved-toast";
 import { ListScrollRestore } from "@/components/admin/list-scroll-restore";
 import { togglePartActiveAction, createPartAction } from "./actions";
 
@@ -24,7 +25,7 @@ const STATUSES = [
 export default async function PartsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; cat?: string; status?: string; new?: string; createError?: string }>;
+  searchParams: Promise<{ q?: string; cat?: string; status?: string; new?: string; createError?: string; saved?: string }>;
 }) {
   await requirePath("/admin/parts");
   const sp = await searchParams;
@@ -32,6 +33,8 @@ export default async function PartsPage({
   const catSlug = sp.cat ?? "";
   const statusFilter = sp.status ?? "all";
   const createError = sp.createError;
+  // The list view to come back to after editing (filters kept).
+  const back = buildHref({ q, cat: catSlug, status: statusFilter });
 
   const where: Prisma.PartWhereInput = {};
   if (q) {
@@ -111,6 +114,7 @@ export default async function PartsPage({
       </section>
 
       {/* New part — a quick draft; photos, fitment and content go in the editor. */}
+      <SavedToast name={sp.saved} />
       <details
         open={sp.new === "1" || !!createError}
         className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
@@ -202,7 +206,7 @@ export default async function PartsPage({
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {parts.map((p) => (
-                <PartRow key={p.id} part={p} />
+                <PartRow key={p.id} part={p} back={back} />
               ))}
               {parts.length === 0 && (
                 <tr>
@@ -223,7 +227,7 @@ export default async function PartsPage({
             No parts match this filter.
           </div>
         ) : (
-          parts.map((p) => <PartCardMobile key={p.id} part={p} />)
+          parts.map((p) => <PartCardMobile key={p.id} part={p} back={back} />)
         )}
       </div>
     </div>
@@ -288,10 +292,11 @@ function PublishToggle({ part }: { part: PartRowData }) {
   );
 }
 
-function PartCardMobile({ part }: { part: PartRowData }) {
+function PartCardMobile({ part, back }: { part: PartRowData; back: string }) {
+  const editHref = `/admin/parts/${part.id}/edit?back=${encodeURIComponent(back)}`;
   return (
     <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-      <Link href={`/admin/parts/${part.id}/edit`} className="flex items-start gap-3 p-3 sm:p-4">
+      <Link href={editHref} className="flex items-start gap-3 p-3 sm:p-4">
         <Thumb src={part.images[0]?.url} alt={part.name} size="size-16 sm:size-20" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="line-clamp-2 break-words text-sm font-semibold leading-snug text-zinc-900">{part.name}</p>
@@ -320,7 +325,7 @@ function PartCardMobile({ part }: { part: PartRowData }) {
       <div className="flex items-center justify-end gap-1 border-t border-zinc-100 bg-zinc-50/60 px-3 py-2">
         <PublishToggle part={part} />
         <Link
-          href={`/admin/parts/${part.id}/edit`}
+          href={editHref}
           className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 ring-1 ring-zinc-200 hover:bg-rose-50 hover:text-brand-torch"
         >
           <Pencil className="size-3.5" /> Edit
@@ -331,11 +336,12 @@ function PartCardMobile({ part }: { part: PartRowData }) {
   );
 }
 
-function PartRow({ part }: { part: PartRowData }) {
+function PartRow({ part, back }: { part: PartRowData; back: string }) {
+  const editHref = `/admin/parts/${part.id}/edit?back=${encodeURIComponent(back)}`;
   return (
     <tr className="group transition-colors hover:bg-zinc-50/60">
       <td className="px-6 py-4">
-        <Link href={`/admin/parts/${part.id}/edit`} className="flex items-center gap-3">
+        <Link href={editHref} className="flex items-center gap-3">
           <Thumb src={part.images[0]?.url} alt={part.name} size="size-10" />
           <div className="min-w-0 max-w-[22rem]">
             <p className="truncate text-sm font-semibold text-zinc-900 group-hover:text-brand-torch">{part.name}</p>
@@ -372,7 +378,7 @@ function PartRow({ part }: { part: PartRowData }) {
         <div className="inline-flex items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
           <PublishToggle part={part} />
           <Link
-            href={`/admin/parts/${part.id}/edit`}
+            href={editHref}
             aria-label="Edit"
             className="grid size-8 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-rose-50 hover:text-brand-torch"
           >

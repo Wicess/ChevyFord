@@ -173,6 +173,8 @@ model Part {
   categoryId String?
   category   PartCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  // Optional product video (R2), shown as the last gallery item.
+  videoUrl   String?
   images     PartImage[]
   fitments   Fitment[]
   orderItems OrderItem[]

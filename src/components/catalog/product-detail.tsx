@@ -77,7 +77,7 @@ export function ProductDetail({
       {/* Hero: gallery + buy box */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
         <div className="mx-auto w-full max-w-lg lg:mx-0 lg:max-w-none lg:sticky lg:top-24 lg:self-start">
-          <PartGallery images={part.images} name={part.name} />
+          <PartGallery images={part.images} name={part.name} videoUrl={part.videoUrl} />
         </div>
 
         <div className="min-w-0">
