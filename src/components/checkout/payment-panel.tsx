@@ -36,6 +36,39 @@ function RailIcon({ rail }: { rail: OfferedRail }) {
   return <ShieldCheck className="h-5 w-5" />;
 }
 
+/** All payment options on a single row — compact icon-over-label chips. */
+function RailRow({
+  rails,
+  busy,
+  onSelect,
+}: {
+  rails: OfferedRail[];
+  busy: string | null;
+  onSelect: (key: RailKey) => void;
+}) {
+  return (
+    <div className="flex flex-nowrap gap-2">
+      {rails.map((rail) => (
+        <button
+          key={rail.key}
+          type="button"
+          disabled={!!busy}
+          onClick={() => onSelect(rail.key)}
+          className={cn(
+            "flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-md border border-border bg-background p-2.5 text-center transition",
+            "hover:border-primary hover:bg-accent disabled:opacity-60",
+          )}
+        >
+          <span className="text-primary">
+            {busy === rail.key ? <Loader2 className="h-5 w-5 animate-spin" /> : <RailIcon rail={rail} />}
+          </span>
+          <span className="w-full text-[11px] font-medium leading-tight">{rail.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PaymentPanel(props: PaymentPanelProps) {
   const { orderNumber, state, offeredRails, snapshot, proofImageUrl, chosenRailLabel } = props;
   const router = useRouter();
@@ -126,24 +159,8 @@ export function PaymentPanel(props: PaymentPanelProps) {
         </div>
         <div className="rounded-lg border border-border bg-card p-5">
           <p className="text-sm text-muted-foreground">Prefer a different method?</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {offeredRails.map((rail) => (
-              <button
-                key={rail.key}
-                type="button"
-                disabled={!!busy}
-                onClick={() => selectRail(rail.key)}
-                className={cn(
-                  "flex items-center gap-3 rounded-md border border-border bg-background p-3 text-left transition",
-                  "hover:border-primary hover:bg-accent disabled:opacity-60",
-                )}
-              >
-                <span className="text-primary">
-                  {busy === rail.key ? <Loader2 className="h-5 w-5 animate-spin" /> : <RailIcon rail={rail} />}
-                </span>
-                <span className="font-medium">{rail.label}</span>
-              </button>
-            ))}
+          <div className="mt-3">
+            <RailRow rails={offeredRails} busy={busy} onSelect={selectRail} />
           </div>
         </div>
       </div>
@@ -172,28 +189,8 @@ export function PaymentPanel(props: PaymentPanelProps) {
             and we ship.
           </p>
         ) : (
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {offeredRails.map((rail) => (
-              <button
-                key={rail.key}
-                type="button"
-                disabled={!!busy}
-                onClick={() => selectRail(rail.key)}
-                className={cn(
-                  "flex items-center gap-3 rounded-md border border-border bg-background p-3 text-left transition",
-                  "hover:border-primary hover:bg-accent disabled:opacity-60",
-                )}
-              >
-                <span className="text-primary">
-                  {busy === rail.key ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <RailIcon rail={rail} />
-                  )}
-                </span>
-                <span className="font-medium">{rail.label}</span>
-              </button>
-            ))}
+          <div className="mt-4">
+            <RailRow rails={offeredRails} busy={busy} onSelect={selectRail} />
           </div>
         )}
       </div>
