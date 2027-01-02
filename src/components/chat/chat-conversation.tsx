@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send, Paperclip, Check, FileText, Loader2, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MessageBody, reviewCardToken } from "./message-body";
+import { MessageBody, reviewCardToken, type EngageKind } from "./message-body";
 import { ChatReviewCard } from "./review-card";
 import { useChatUiStore } from "@/stores/chat-ui-store";
 
@@ -29,6 +29,25 @@ const SAFETY_POLL_MS = 30_000;
 const DISCOVER_POLL_MS = 6_000; // faster until a thread (and its topic) exists
 const ENGAGED_KEY = "amp-chat-engaged";
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+
+/**
+ * Tell the owner the customer copied something out of (or opened a link in) a
+ * shop message — their inbox recolors that bubble. Once per message+kind per
+ * page load; the server keeps only the first stamp anyway. keepalive so a link
+ * tap that navigates away still delivers the ping.
+ */
+const reportedEngage = new Set<string>();
+function reportEngage(messageId: string, kind: EngageKind) {
+  const key = `${messageId}:${kind}`;
+  if (reportedEngage.has(key) || messageId.startsWith("tmp")) return;
+  reportedEngage.add(key);
+  void fetch("/api/chat/engage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messageId, kind }),
+    keepalive: true,
+  }).catch(() => reportedEngage.delete(key));
+}
 
 /**
  * The conversation itself — transcript + composer + the realtime/send plumbing.
@@ -304,8 +323,13 @@ export function ChatConversation({
                       </a>
                     ) : null}
                     {m.body?.trim() ? (
-                      <span className={cn("block whitespace-pre-wrap break-words", isImage && "px-3 pt-2")}>
-                        <MessageBody body={m.body} />
+                      <span
+                        className={cn("block whitespace-pre-wrap break-words", isImage && "px-3 pt-2")}
+                        // A manual long-press/drag copy out of a shop message counts
+                        // too, not just the copy chips.
+                        onCopy={mine ? undefined : () => reportEngage(m.id, "copy")}
+                      >
+                        <MessageBody body={m.body} onEngage={mine ? undefined : (k) => reportEngage(m.id, k)} />
                       </span>
                     ) : null}
                     <span

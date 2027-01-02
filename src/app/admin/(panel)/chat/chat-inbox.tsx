@@ -60,6 +60,9 @@ type Message = {
   deliveredAt?: string | null;
   readAt?: string | null;
   editedAt?: string | null;
+  /** When the customer copied from / opened a link in this shop message. */
+  copiedAt?: string | null;
+  linkOpenedAt?: string | null;
   deleted?: boolean;
   attachmentUrl?: string | null;
   attachmentType?: string | null;
@@ -1087,6 +1090,9 @@ export function ChatInbox({
                   // only what the customer typed belongs on the left.
                   const auto = m.sender === "SYSTEM";
                   const fromShop = mine || auto;
+                  // The customer copied the handle/amount or opened the pay link —
+                  // the bubble turns green so the owner sees it was picked up.
+                  const engaged = fromShop && !m.deleted && !!(m.copiedAt || m.linkOpenedAt);
                   const isEditing = editing?.id === m.id;
                   const isImage = (m.attachmentType ?? "").startsWith("image/") && m.attachmentUrl;
                   return (
@@ -1196,9 +1202,16 @@ export function ChatInbox({
                               m.deleted
                                 ? "rounded-2xl border border-dashed px-3.5 py-2 text-muted-foreground"
                                 : mine
-                                  ? cn("rounded-2xl rounded-br-md bg-primary text-primary-foreground shadow-sm", m.pending && "opacity-70")
+                                  ? cn(
+                                      "rounded-2xl rounded-br-md text-primary-foreground shadow-sm transition-colors duration-500",
+                                      engaged ? "bg-emerald-600" : "bg-primary",
+                                      m.pending && "opacity-70",
+                                    )
                                   : auto
-                                    ? "rounded-2xl rounded-br-md bg-primary/[0.07] text-foreground shadow-sm ring-1 ring-primary/20"
+                                    ? cn(
+                                        "rounded-2xl rounded-br-md text-foreground shadow-sm ring-1 transition-colors duration-500",
+                                        engaged ? "bg-emerald-50 ring-emerald-500/50 dark:bg-emerald-500/10" : "bg-primary/[0.07] ring-primary/20",
+                                      )
                                     : "rounded-2xl rounded-bl-md bg-card text-foreground shadow-sm ring-1 ring-border",
                             )}
                           >
@@ -1230,6 +1243,17 @@ export function ChatInbox({
                         <span className={cn("px-1 text-[10px] tabular-nums text-muted-foreground", fromShop ? "text-right" : "")}>
                           {mine ? <Receipt m={m} /> : auto ? <>Sent automatically · {exactTime(m.createdAt)}</> : exactTime(m.createdAt)}
                           {m.editedAt && !m.deleted ? <span className="italic"> · edited</span> : null}
+                          {engaged ? (
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                              {" · "}
+                              {[
+                                m.copiedAt ? `Copied ${exactTime(m.copiedAt)}` : null,
+                                m.linkOpenedAt ? `Link opened ${exactTime(m.linkOpenedAt)}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          ) : null}
                         </span>
                       </div>
 

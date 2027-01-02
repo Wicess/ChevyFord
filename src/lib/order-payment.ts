@@ -139,7 +139,8 @@ export async function postPaymentDetails(
           `${label}${accountName ? ` · ${accountName}` : ""} — ${destIsUrl ? "tap to pay:" : "send to:"}`,
           destIsUrl ? destination : `[[copy:${destination}]]`,
           net ? `Network: ${net}` : null,
-          `Amount: ${amount}`,
+          // The plain figure copies cleanly into a payment app's amount field.
+          `Amount: [[copy:${(order.totalCents / 100).toFixed(2)}]]`,
           `Reference / note: [[copy:${order.number}]]`,
           "",
           snapshot.instructions,

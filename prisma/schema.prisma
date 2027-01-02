@@ -628,6 +628,12 @@ model ChatMessage {
   readAt         DateTime?
   editedAt       DateTime?
   deletedAt      DateTime?
+  /// First time the CUSTOMER copied something out of this shop message (a copy
+  /// chip tap or a manual text copy) and first time they opened a link in it.
+  /// The admin inbox recolors the bubble, so the owner sees the Cash App handle
+  /// or pay link was actually picked up, not just "read" (WHAM parity).
+  copiedAt       DateTime?
+  linkOpenedAt   DateTime?
   createdAt      DateTime   @default(now())
 
   @@index([threadId])

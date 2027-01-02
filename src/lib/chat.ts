@@ -188,6 +188,34 @@ export async function findThreadPublicId(identity: ChatIdentity): Promise<string
   return t?.publicId ?? null;
 }
 
+/**
+ * The customer copied something out of a shop message (Cash App handle, BTC
+ * address, amount, order number) or opened a link in it. Stamps copiedAt /
+ * linkOpenedAt ONCE so the owner's inbox recolors that bubble — "they actually
+ * picked up the payment details", which a read tick can't tell you.
+ *
+ * Scoped to the caller's own thread and to shop messages (ADMIN + automatic
+ * SYSTEM ones like payment details), so nobody can mark someone else's
+ * messages. First stamp wins, so repeat taps are a no-op write.
+ */
+export async function recordCustomerEngage(messageId: string, kind: "copy" | "link"): Promise<void> {
+  const publicId = await findThreadPublicId(await resolveIdentity());
+  if (!publicId) return;
+  const field = kind === "copy" ? "copiedAt" : "linkOpenedAt";
+  const res = await db.chatMessage.updateMany({
+    where: {
+      id: messageId,
+      thread: { publicId },
+      sender: { in: ["ADMIN", "SYSTEM"] },
+      deletedAt: null,
+      [field]: null,
+    },
+    data: { [field]: new Date() },
+  });
+  // Wake the admin inbox so the bubble turns green live, not on the next poll.
+  if (res.count > 0) signalAdmin();
+}
+
 /** A customer sends a message. Resolves/creates their thread, appends it, bumps
  *  the owner's unread counter and fires an owner alert. */
 export async function sendCustomerMessage(input: {
@@ -325,14 +353,17 @@ export async function postShopMessage(input: {
  * is waiting. Returns 0 when the visitor has no thread yet. One indexed lookup;
  * callers gate it to visitors already known to have a thread (cost discipline).
  */
-export async function getCustomerUnread(): Promise<{ publicId: string; unread: number }> {
+export async function getCustomerUnread(): Promise<{ publicId: string; unread: number; signalTopic: string | null }> {
   const { userId, email, sessionId } = await resolveIdentity();
+  const select = { id: true, publicId: true, unreadForCustomer: true } as const;
   const thread =
-    (userId ? await db.chatThread.findFirst({ where: { userId }, select: { publicId: true, unreadForCustomer: true } }) : null) ??
-    (email ? await db.chatThread.findFirst({ where: { email }, select: { publicId: true, unreadForCustomer: true } }) : null) ??
-    (sessionId ? await db.chatThread.findFirst({ where: { sessionId }, select: { publicId: true, unreadForCustomer: true } }) : null);
-  if (!thread) return { publicId: "", unread: 0 };
-  return { publicId: thread.publicId, unread: thread.unreadForCustomer };
+    (userId ? await db.chatThread.findFirst({ where: { userId }, select }) : null) ??
+    (email ? await db.chatThread.findFirst({ where: { email }, select }) : null) ??
+    (sessionId ? await db.chatThread.findFirst({ where: { sessionId }, select }) : null);
+  if (!thread) return { publicId: "", unread: 0, signalTopic: null };
+  // The topic lets the closed widget listen for the owner's next message on ntfy
+  // (no DB, no function invocations while idle) and pop open the moment it lands.
+  return { publicId: thread.publicId, unread: thread.unreadForCustomer, signalTopic: customerSignalTopic(thread.id) };
 }
 
 export type PollMessage = {
@@ -768,6 +799,7 @@ export async function getAdminThreadView(publicId: string): Promise<AdminThreadV
       id: true, sender: true, body: true, createdAt: true,
       attachmentUrl: true, attachmentType: true, attachmentName: true,
       deliveredAt: true, readAt: true, editedAt: true, deletedAt: true,
+      copiedAt: true, linkOpenedAt: true,
     },
   });
 
@@ -797,6 +829,8 @@ export async function getAdminThreadView(publicId: string): Promise<AdminThreadV
       deliveredAt: m.deliveredAt?.toISOString() ?? null,
       readAt: m.readAt?.toISOString() ?? null,
       editedAt: m.deletedAt ? null : m.editedAt?.toISOString() ?? null,
+      copiedAt: m.copiedAt?.toISOString() ?? null,
+      linkOpenedAt: m.linkOpenedAt?.toISOString() ?? null,
       deleted: !!m.deletedAt,
       deletedAt: m.deletedAt?.toISOString() ?? null,
     })),
