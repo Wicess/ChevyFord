@@ -1082,11 +1082,16 @@ export function ChatInbox({
               ) : (
                 messages.map((m) => {
                   const mine = m.sender === "ADMIN";
+                  // Automatic shop messages (payment details, invoice, receipt) were
+                  // sent on the shop's behalf, so they sit on the shop's side too —
+                  // only what the customer typed belongs on the left.
+                  const auto = m.sender === "SYSTEM";
+                  const fromShop = mine || auto;
                   const isEditing = editing?.id === m.id;
                   const isImage = (m.attachmentType ?? "").startsWith("image/") && m.attachmentUrl;
                   return (
-                    <div key={m.id} className={cn("group flex items-end gap-1", mine ? "justify-end" : "justify-start")}>
-                      {mine && !m.deleted && !isEditing && (
+                    <div key={m.id} className={cn("group flex items-end gap-1", fromShop ? "justify-end" : "justify-start")}>
+                      {fromShop && !m.deleted && !isEditing && (
                         <div className="relative flex opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                           <button
                             type="button"
@@ -1112,17 +1117,19 @@ export function ChatInbox({
                                 style={{ position: "fixed", top: menuCoords.top, left: menuCoords.left, width: 160 }}
                                 className="z-[100] overflow-hidden rounded-xl border bg-popover py-1 shadow-xl"
                               >
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditing({ id: m.id, body: m.body });
-                                    setMenuFor(null);
-                                    setMenuCoords(null);
-                                  }}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-muted"
-                                >
-                                  <Pencil className="size-3.5" /> Edit
-                                </button>
+                                {mine && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditing({ id: m.id, body: m.body });
+                                      setMenuFor(null);
+                                      setMenuCoords(null);
+                                    }}
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-muted"
+                                  >
+                                    <Pencil className="size-3.5" /> Edit
+                                  </button>
+                                )}
                                 {m.body.trim() && (
                                   <button
                                     type="button"
@@ -1190,7 +1197,9 @@ export function ChatInbox({
                                 ? "rounded-2xl border border-dashed px-3.5 py-2 text-muted-foreground"
                                 : mine
                                   ? cn("rounded-2xl rounded-br-md bg-primary text-primary-foreground shadow-sm", m.pending && "opacity-70")
-                                  : "rounded-2xl rounded-bl-md bg-card text-foreground shadow-sm ring-1 ring-border",
+                                  : auto
+                                    ? "rounded-2xl rounded-br-md bg-primary/[0.07] text-foreground shadow-sm ring-1 ring-primary/20"
+                                    : "rounded-2xl rounded-bl-md bg-card text-foreground shadow-sm ring-1 ring-border",
                             )}
                           >
                             {m.deleted ? (
@@ -1218,13 +1227,13 @@ export function ChatInbox({
                             )}
                           </div>
                         )}
-                        <span className={cn("px-1 text-[10px] tabular-nums text-muted-foreground", mine ? "text-right" : "")}>
-                          {mine ? <Receipt m={m} /> : exactTime(m.createdAt)}
+                        <span className={cn("px-1 text-[10px] tabular-nums text-muted-foreground", fromShop ? "text-right" : "")}>
+                          {mine ? <Receipt m={m} /> : auto ? <>Sent automatically · {exactTime(m.createdAt)}</> : exactTime(m.createdAt)}
                           {m.editedAt && !m.deleted ? <span className="italic"> · edited</span> : null}
                         </span>
                       </div>
 
-                      {!mine && !m.deleted && (
+                      {!fromShop && !m.deleted && (
                         <div className="relative flex opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                           <button
                             type="button"

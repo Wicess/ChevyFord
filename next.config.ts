@@ -53,11 +53,25 @@ const nextConfig: NextConfig = {
     // 'unsafe-inline' on scripts/styles stays because Next's runtime bootstrap
     // and Tailwind class attributes need it; a per-request nonce can be layered
     // on later. Stripe origins are included for the optional card rail.
+    // The site answers on both the bare domain and www (one redirects to the
+    // other), but 'self' only covers the host the page is on. Chat messages store
+    // absolute links such as the invoice image at SITE_URL/orders/<n>/invoice, so
+    // a page on www loading an image from the bare domain was blocked and showed
+    // as a broken image. Allow both spellings of the site's own origin.
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "https://americanmusclepartsdirect.com";
+    const siteHost = (() => {
+      try {
+        return new URL(siteUrl).hostname.replace(/^www\./, "");
+      } catch {
+        return "americanmusclepartsdirect.com";
+      }
+    })();
+    const selfOrigins = siteHost.includes(".") ? `https://${siteHost} https://www.${siteHost}` : "";
     const csp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: blob: https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.unsplash.com https://*.googleusercontent.com https://flagcdn.com",
+      `img-src 'self' ${selfOrigins} data: blob: https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.unsplash.com https://*.googleusercontent.com https://flagcdn.com`,
       "media-src 'self' blob: https://*.r2.dev https://*.r2.cloudflarestorage.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       // ntfy.sh powers the chat inbox's EventSource so it refreshes on a real

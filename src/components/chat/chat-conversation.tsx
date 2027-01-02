@@ -262,12 +262,15 @@ export function ChatConversation({
               <div
                 key={m.id}
                 className={cn(
-                  "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed",
+                  "max-w-[85%] rounded-2xl text-sm leading-relaxed",
+                  // Image messages (invoice, receipt, photos) fill the bubble edge to
+                  // edge instead of sitting inside a padded frame.
+                  isImage && !m.deleted ? "w-[85%] overflow-hidden p-0 sm:w-72" : "px-3 py-2",
                   mine
                     ? "ml-auto rounded-br-md bg-[linear-gradient(180deg,hsl(var(--primary)),hsl(350_84%_42%))] text-primary-foreground shadow-[0_8px_20px_-10px_hsl(var(--primary))]"
-                    : m.sender === "SYSTEM"
-                      ? "mx-auto bg-[var(--c-fill)] text-xs text-[var(--c-ink-3)] dark:bg-white/5 dark:text-white/50"
-                      : "mr-auto rounded-bl-md bg-[var(--c-fill)] text-[var(--c-ink)] ring-1 ring-inset ring-[color:var(--c-line)] dark:bg-white/[0.06] dark:text-white dark:ring-white/10",
+                    : // Automatic messages (invoice, payment details, receipt) come from
+                      // the shop, so they read exactly like a message from the team.
+                      "mr-auto rounded-bl-md bg-[var(--c-fill)] text-[var(--c-ink)] ring-1 ring-inset ring-[color:var(--c-line)] dark:bg-white/[0.06] dark:text-white dark:ring-white/10",
                 )}
               >
                 {m.deleted ? (
@@ -277,12 +280,12 @@ export function ChatConversation({
                 ) : (
                   <>
                     {isImage ? (
-                      <a href={m.attachmentUrl!} target="_blank" rel="noopener noreferrer" className="block">
+                      <a href={m.attachmentUrl!} target="_blank" rel="noopener noreferrer" className="block bg-white">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={m.attachmentUrl!}
                           alt={m.attachmentName ?? "Attachment"}
-                          className="mb-1 max-h-72 w-full rounded-lg border border-[color:var(--c-line)] object-contain"
+                          className="block h-auto w-full"
                           loading="lazy"
                         />
                       </a>
@@ -300,10 +303,15 @@ export function ChatConversation({
                         <span className="truncate">{m.attachmentName ?? "Attachment"}</span>
                       </a>
                     ) : null}
-                    {m.body?.trim() ? <span className="whitespace-pre-wrap break-words"><MessageBody body={m.body} /></span> : null}
+                    {m.body?.trim() ? (
+                      <span className={cn("block whitespace-pre-wrap break-words", isImage && "px-3 pt-2")}>
+                        <MessageBody body={m.body} />
+                      </span>
+                    ) : null}
                     <span
                       className={cn(
                         "mt-0.5 flex items-center justify-end gap-1 text-[10px]",
+                        isImage && (mine || m.editedAt ? "px-3 pb-1.5" : "hidden"),
                         mine ? "text-primary-foreground/70" : "text-[var(--c-ink-3)]",
                       )}
                     >
