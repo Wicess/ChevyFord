@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion, useMotionValue } from "framer-motion";
@@ -14,6 +14,13 @@ const LAUNCHER_POS_KEY = "amp-chat-launcher-pos";
 // Set once the visitor is known to have a chat thread; gates the auto-open
 // unread probe so first-time visitors never hit the DB on load.
 const ENGAGED_KEY = "amp-chat-engaged";
+// The thread's ntfy signal topic, remembered so a returning visitor's closed
+// widget can listen for new owner messages without asking the server first.
+const TOPIC_KEY = "amp-chat-topic";
+const NTFY_ORIGIN = "https://ntfy.sh";
+// Pages where a chat popping open would get in the way of paying. The badge
+// still counts up there; the panel opens once they leave.
+const NO_AUTO_OPEN = ["/checkout"];
 // The full-page version of this chat, inside the customer's account.
 const FULL_CHAT_PATH = "/account/messages";
 
@@ -22,6 +29,10 @@ export function ChatWidget() {
   const router = useRouter();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
+  // Owner messages the customer hasn't seen yet — drives the launcher badge.
+  const [unread, setUnread] = useState(0);
+  const [topic, setTopic] = useState<string | null>(null);
+  const noAutoOpen = NO_AUTO_OPEN.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   // Mobile keyboard handling. On phones the soft keyboard shrinks the visual
   // viewport without moving fixed elements, so without this the composer hides
@@ -106,39 +117,81 @@ export function ChatWidget() {
     return () => window.removeEventListener("amp:open-chat", onOpen);
   }, []);
 
-  // Auto-open for a returning visitor whose owner reply is waiting. Gated to
-  // visitors already known to have a thread (the "engaged" marker, set once the
-  // conversation has seen their thread) so first-time visitors never wake Neon.
-  // One non-mutating probe on mount + whenever the tab regains focus; it does
-  // not mark anything read — opening the panel (which polls) does that.
+  // Unread probe: one non-mutating read (it never marks anything read — the
+  // open panel's poll does that). Gated to visitors known to have a thread (the
+  // "engaged" marker, set by the conversation and at checkout) so first-time
+  // visitors never wake Neon. Runs on mount, when the tab regains focus, and
+  // when the ntfy signal below says the owner did something.
+  const probeUnread = useCallback(async () => {
+    try {
+      if (localStorage.getItem(ENGAGED_KEY) !== "1") return;
+    } catch {
+      return;
+    }
+    try {
+      const res = await fetch("/api/chat/unread", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { unread?: number; signalTopic?: string | null };
+      setUnread(data.unread ?? 0);
+      if (data.signalTopic) {
+        setTopic(data.signalTopic);
+        try {
+          localStorage.setItem(TOPIC_KEY, data.signalTopic);
+        } catch {
+          /* storage unavailable — we just re-learn it next probe */
+        }
+      }
+    } catch {
+      /* offline — skip */
+    }
+  }, []);
+
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    let cancelled = false;
-    const checkUnread = async () => {
-      if (cancelled || open) return;
-      try {
-        if (localStorage.getItem(ENGAGED_KEY) !== "1") return;
-      } catch {
-        return;
-      }
-      try {
-        const res = await fetch("/api/chat/unread", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { unread?: number };
-        if (!cancelled && (data.unread ?? 0) > 0) setOpen(true);
-      } catch {
-        /* offline — skip */
-      }
-    };
-    void checkUnread();
+    try {
+      setTopic(localStorage.getItem(TOPIC_KEY));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open) return;
+    void probeUnread();
     const onVisible = () => {
-      if (document.visibilityState === "visible") void checkUnread();
+      if (document.visibilityState === "visible") void probeUnread();
     };
     document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisible);
-    };
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [open, probeUnread]);
+
+  // Realtime while the panel is CLOSED: hold one EventSource on the thread's
+  // ntfy topic. It costs nothing on Vercel or Neon while idle; a ping (owner
+  // sent/edited/read) triggers a single unread probe. Hidden tabs ignore pings
+  // and catch up via the focus probe. The open panel runs its own stream, so
+  // this one closes while it's open.
+  useEffect(() => {
+    if (open || !topic || typeof EventSource === "undefined") return;
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource(`${NTFY_ORIGIN}/${encodeURIComponent(topic)}/sse`);
+      es.onmessage = () => {
+        if (document.visibilityState === "visible") void probeUnread();
+      };
+    } catch {
+      es = null;
+    }
+    return () => es?.close();
+  }, [open, topic, probeUnread]);
+
+  // A waiting owner message opens the chat wherever the customer is — except
+  // checkout, where it waits (badge showing) until they move on.
+  useEffect(() => {
+    if (unread > 0 && !open && !noAutoOpen) setOpen(true);
+  }, [unread, open, noAutoOpen]);
+
+  // Opening the panel shows (and marks read) everything, so the badge clears.
+  useEffect(() => {
+    if (open) setUnread(0);
   }, [open]);
 
   // Mirror open state to the shared store so the bottom-anchored PWA prompts
@@ -236,7 +289,7 @@ export function ChatWidget() {
       {/* ───────── Launcher (drag to reposition) ───────── */}
       <motion.button
         type="button"
-        aria-label={open ? "Close chat" : "Chat with us"}
+        aria-label={open ? "Close chat" : unread > 0 ? `Chat with us — ${unread} unread message${unread === 1 ? "" : "s"}` : "Chat with us"}
         onClick={() => {
           // Ignore the click that ends a drag; only a real tap toggles the panel.
           if (didDrag.current) {
@@ -286,6 +339,14 @@ export function ChatWidget() {
         <span className="relative z-10 grid size-full place-items-center rounded-full bg-[#0b0d11] text-primary shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-colors duration-200 hover:text-white">
           <MessageCircle className="size-6" />
         </span>
+        {unread > 0 && (
+          <span
+            aria-hidden
+            className="absolute -right-0.5 -top-0.5 z-20 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-none text-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] ring-2 ring-[#0b0d11] tabular-nums"
+          >
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
       </motion.button>
     </>
   );
