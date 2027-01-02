@@ -7,7 +7,7 @@ import { uploadObject } from "@/lib/r2";
 import { postShopMessage } from "@/lib/chat";
 import { sendEmail } from "@/lib/email";
 import { formatPrice } from "@/lib/utils";
-import { SITE, SITE_DOMAIN, SITE_URL } from "@/lib/constants";
+import { CONTACT_EMAIL, SITE, SITE_DOMAIN, SITE_URL } from "@/lib/constants";
 import { INVOICE_LOGO_DATA_URI, INVOICE_LOGO_W, INVOICE_LOGO_H } from "@/lib/brand-logo-data";
 import { RAIL_FROM_ENUM, railLabel } from "@/lib/payment-rails";
 import { sendReviewCard } from "@/lib/review-order";
@@ -28,7 +28,7 @@ import { sendReviewCard } from "@/lib/review-order";
  */
 
 const W = 1080;
-const H = 1240;
+const H = 1290;
 const INK = "#0a0b0d";
 const MUTED = "#6b7280";
 const LINE = "#e5e7eb";
@@ -126,6 +126,9 @@ function Receipt({ data }: { data: ReceiptData }) {
 
         <div style={{ marginTop: "auto", marginBottom: 44, display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div style={{ display: "flex", fontSize: 30, fontWeight: 800 }}>Thank you for your order</div>
+          <div style={{ marginTop: 12, display: "flex", fontSize: 24, color: MUTED }}>
+            Questions? Email&nbsp;<span style={{ color: INK, fontWeight: 700 }}>{CONTACT_EMAIL}</span>
+          </div>
           <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 12, fontSize: 24, color: MUTED }}>
             <div style={{ width: 10, height: 10, borderRadius: 999, background: GOLD }} />
             {SITE_DOMAIN}
@@ -225,6 +228,7 @@ export async function sendPaidReceipt(orderId: string): Promise<void> {
   const orderUrl = `${SITE_URL}/orders/${order.number}`;
   await sendEmail({
     to: order.email,
+    replyTo: CONTACT_EMAIL,
     subject: `Payment received for order ${order.number} — ${SITE.shortName}`,
     text: [
       `We received your payment of ${data.amount} for order ${order.number}${data.method ? ` (${data.method})` : ""}.`,
@@ -233,6 +237,8 @@ export async function sendPaidReceipt(orderId: string): Promise<void> {
       "",
       `View your order: ${orderUrl}`,
       "",
+      `Questions? Email ${CONTACT_EMAIL} or just reply to this email.`,
+      "",
       `— ${SITE.name}`,
     ].join("\n"),
     html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.6;color:#111;max-width:560px">
@@ -240,6 +246,7 @@ export async function sendPaidReceipt(orderId: string): Promise<void> {
       <p style="margin:0 0 16px;color:#666">We received <strong style="color:#111">${data.amount}</strong> for order <strong style="color:#111">${order.number}</strong>${data.method ? ` via ${data.method}` : ""}. We're preparing your parts to ship, and you'll get your tracking number as soon as it's on the way.</p>
       ${url ? `<p style="margin:0 0 16px;text-align:center"><img src="${url}" width="360" alt="Payment receipt for order ${order.number}: ${data.amount} paid" style="display:inline-block;width:100%;max-width:360px;height:auto;border:1px solid #eee;border-radius:16px"></p>` : ""}
       <p style="margin:0 0 16px"><a href="${orderUrl}" style="display:inline-block;background:#c2182b;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">View your order</a></p>
+      <p style="margin:0 0 16px;color:#666">Questions? Email <a href="mailto:${CONTACT_EMAIL}" style="color:#c2182b">${CONTACT_EMAIL}</a> or just reply to this email.</p>
       <p style="margin:0;color:#666;font-size:13px">— ${SITE.name}<br><a href="${SITE_URL}" style="color:#c2182b">${SITE.domain}</a></p>
     </div>`,
     attachments: png ? [{ filename: `receipt-${order.number}.png`, content: png }] : undefined,
